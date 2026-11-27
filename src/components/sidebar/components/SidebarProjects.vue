@@ -5,6 +5,7 @@
       v-if="canCreateProject"
       class="sidebar-header-add"
       @create="emit('create-project')"
+      @import-jira="emit('import-jira')"
     />
   </div>
   <div class="sidebar-list-scroll">
@@ -78,6 +79,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   navigate: [];
   'create-project': [];
+  'import-jira': [];
   'open-notifications': [target: ProjectNotificationTarget];
 }>();
 const { t } = useI18n();
