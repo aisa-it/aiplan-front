@@ -42,15 +42,16 @@
         </v-btn>
       </template>
 
-      <template #item.edit>
+      <template #item.edit="{ item }">
         <v-btn
           :aria-label="t('common.actions.edit')"
           :title="t('common.actions.edit')"
+          :disabled="!item.slug"
           icon
           :color="actionIconColor"
           variant="text"
           density="compact"
-          disabled
+          @click.stop="formEditor = { slug: item.slug }"
         >
           <EditIcon color="currentColor" aria-hidden="true" />
         </v-btn>
@@ -81,6 +82,14 @@
       </template>
     </v-data-table>
 
+    <FormEditorDialog
+      v-if="formEditor"
+      :workspace-slug="workspaceSlug"
+      :form-slug="formEditor.slug"
+      @saved="refresh"
+      @close="formEditor = null"
+    />
+
     <DeleteFormDialog
       v-model="formToDelete"
       :deleting="deleting"
@@ -92,7 +101,7 @@
 <script setup lang="ts">
 import type { DtoFormLight } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import dayjs from 'dayjs';
-import { computed, ref, toRef, watch } from 'vue';
+import { computed, inject, onScopeDispose, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useTheme } from 'vuetify';
 
@@ -102,6 +111,8 @@ import PaginationDefault from '@/components/pagination/PaginationDefault.vue';
 import BinIcon from '@/components/sidebar/icons/BinIcon.vue';
 import { toast } from '@/modules/toast/toast';
 import DeleteFormDialog from '../components/DeleteFormDialog.vue';
+import FormEditorDialog from '../components/FormEditorDialog.vue';
+import { createFormHandlerKey } from '../composables/form-create-handler';
 import { useFormsList } from '../composables/useFormsList';
 
 const props = defineProps<{ workspaceSlug: string }>();
@@ -111,12 +122,24 @@ const actionIconColor = computed(() =>
   theme.current.value.dark ? '#fff' : 'icon',
 );
 
-const { searchQuery, filteredForms, loading, loadFailed, deleting, deleteForm } =
+const { searchQuery, filteredForms, loading, loadFailed, deleting, deleteForm, refresh } =
   useFormsList(toRef(props, 'workspaceSlug'));
 
 const page = ref(1);
 const rowsPerPage = ref(10);
 const formToDelete = ref<DtoFormLight | null>(null);
+const formEditor = ref<{ slug?: string } | null>(null);
+
+const createFormHandler = inject(createFormHandlerKey, null);
+if (createFormHandler) {
+  const openCreateForm = () => {
+    formEditor.value ??= {};
+  };
+  createFormHandler.value = openCreateForm;
+  onScopeDispose(() => {
+    if (createFormHandler.value === openCreateForm) createFormHandler.value = null;
+  });
+}
 
 const headers = computed(() => [
   { key: 'title', title: t('forms.columns.title'), sortable: true },
@@ -158,6 +181,7 @@ watch(
   () => {
     page.value = 1;
     formToDelete.value = null;
+    formEditor.value = null;
   },
 );
 
