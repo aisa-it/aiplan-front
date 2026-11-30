@@ -1,0 +1,312 @@
+.jira-import-overlay {
+  width: 70vw;
+}
+
+.jira-attachments-overlay {
+  width: 40vw;
+}
+
+.jira-import-card {
+  --jira-import-field-fill: #e4ebf5;
+  --jira-import-primary: #3f75ff;
+  --jira-import-history-border: #dde2ea;
+  padding: 16px;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(var(--v-theme-on-surface), 0.3);
+}
+
+.jira-import-card.v-theme--dark {
+  --jira-import-field-fill: #474a52;
+  --jira-import-primary: #5685fb;
+  --jira-import-history-border: #8b8b98;
+}
+
+.jira-import-header {
+  min-height: 48px;
+}
+
+.jira-import-heading {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.15px;
+  line-height: 24px;
+}
+
+.jira-import-current,
+.jira-import-back {
+  color: var(--jira-import-primary);
+}
+
+.jira-import-primary.v-btn,
+.jira-import-cancel.v-btn,
+.jira-import-back.v-btn {
+  min-width: 0;
+  padding-inline: 12px;
+  border-radius: 8px;
+  letter-spacing: 0.75px;
+}
+
+.jira-import-primary.v-btn {
+  color: white;
+  background-color: var(--jira-import-primary);
+}
+
+.jira-import-cancel.v-btn {
+  color: white;
+  background-color: #ff5c5c;
+}
+
+.jira-import-steps {
+  gap: 8px;
+  padding-top: 8px;
+  margin-bottom: 16px;
+}
+
+.jira-import-steps .import-icons-bg {
+  fill: var(--jira-import-field-fill);
+}
+
+.jira-import-steps .import-icons {
+  fill: rgb(var(--v-theme-surface));
+}
+
+.jira-import-card
+  .v-field--variant-underlined .v-field__outline::before {
+  border-bottom: 1px solid rgb(var(--v-theme-border));
+  opacity: 1;
+}
+
+.jira-import-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.jira-import-settings > .jira-import-heading,
+.jira-import-status-heading {
+  margin-block: 15px;
+}
+
+.jira-import-select .v-field {
+  --v-input-control-height: 40px;
+}
+
+.jira-import-select .v-field__input {
+  font-size: 14px;
+}
+
+.jira-import-select .v-input__details {
+  min-height: 20px;
+  padding: 4px 0 0;
+  font-size: 11px;
+}
+
+.jira-import-select .v-input__details .v-messages__message {
+  letter-spacing: 0.75px;
+}
+
+.jira-import-select.v-input--error .v-field__outline::before,
+.jira-import-auth-fields .v-input--error .v-field__outline::before {
+  border-bottom: 2px solid #dc3e3e;
+}
+
+.jira-import-select.v-input--error .v-input__details,
+.jira-import-auth-fields .v-input--error .v-input__details {
+  color: #dc3e3e;
+}
+
+.jira-import-select.v-input--error .v-field__append-inner::before {
+  content: '\F0028' / '';
+  margin-inline-end: 4px;
+  color: #dc3e3e;
+  font: 16px/1 'Material Design Icons';
+}
+
+.jira-import-select.v-select--active-menu .v-field__outline::before {
+  border-bottom-width: 2px;
+}
+
+.jira-import-select.v-select--active-menu:not(.v-input--error)
+  .v-field__outline::before,
+.jira-import-select:not(.v-input--error)
+  .v-field:hover .v-field__outline::before {
+  border-bottom-color: var(--jira-import-primary);
+}
+
+.jira-import-select-menu {
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(var(--v-theme-on-surface), 0.35);
+}
+
+.jira-import-select-menu .v-list {
+  padding-block: 0;
+}
+
+.jira-import-select-menu .v-list-item {
+  min-height: 32px;
+  padding: 4px 16px;
+}
+
+.jira-import-select-menu .v-list-item-title {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: normal;
+}
+
+.jira-import-steps li:not(:last-child) {
+  flex: 1;
+}
+
+.jira-import-steps li:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  margin-inline: 8px;
+  background-color: rgba(var(--v-theme-on-surface), 0.08);
+}
+
+.jira-import-auth-content {
+  display: flex;
+  gap: 8px;
+}
+
+.jira-import-auth-fields .v-input {
+  margin-bottom: 8px;
+}
+
+.jira-import-auth-fields .v-field {
+  --v-input-control-height: 40px;
+}
+
+.jira-import-auth-fields .v-input__details {
+  min-height: 20px;
+  padding: 4px 0 0;
+  font-size: 11px;
+}
+
+.jira-import-auth-fields .v-field__input,
+.jira-import-auth-fields .v-field-label:not(.v-field-label--floating) {
+  font-size: 14px;
+}
+
+.jira-import-auth-fields .v-field__append-inner .v-icon {
+  font-size: 18px;
+}
+
+.jira-import-auth-fields input:-webkit-autofill {
+  box-shadow: 0 0 0 1000px var(--jira-import-field-fill) inset;
+  -webkit-text-fill-color: rgb(var(--v-theme-text));
+}
+
+.jira-import-auth-actions {
+  margin-top: 10px;
+}
+
+.jira-import-priority {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.jira-import-priority-caption {
+  padding-top: 12px;
+}
+
+.jira-import-history-project {
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.jira-import-history-project:disabled {
+  opacity: 0.6;
+}
+
+.jira-import-history-project:hover:not(:disabled) {
+  color: var(--jira-import-primary);
+}
+
+.jira-import-history {
+  max-height: 360px;
+}
+
+.jira-import-history-item {
+  padding: 8px 16px;
+  border: 1px solid var(--jira-import-history-border);
+  border-radius: 8px;
+}
+
+.jira-import-history-state {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 2.5px;
+}
+
+.jira-import-state-warning {
+  color: #f2994a;
+}
+
+.jira-import-state-success {
+  color: #05bd8d;
+}
+
+.jira-import-state-error {
+  color: #dc3e3e;
+}
+
+.jira-attachments-list {
+  max-height: 80vh;
+  overflow: auto;
+}
+
+@media (max-width: 760px) {
+  .jira-attachments-overlay {
+    width: 80vw;
+  }
+}
+
+@media (max-width: 1400px) {
+  .jira-import-overlay {
+    width: 80vw;
+  }
+}
+
+@media (max-width: 1010px) {
+  .jira-import-auth-content {
+    flex-direction: column;
+  }
+
+  .jira-import-step-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .jira-import-history {
+    max-height: 220px;
+  }
+}
+
+@media (max-width: 720px) {
+  .jira-import-overlay {
+    width: 90vw;
+    max-width: 90vw;
+    margin-inline: 0;
+  }
+
+  .jira-import-steps li:not(:last-child)::after {
+    margin-inline: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .jira-import-priority {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .jira-import-priority-caption {
+    display: none;
+  }
+}
