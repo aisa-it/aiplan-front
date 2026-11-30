@@ -121,8 +121,11 @@
               :isEdit="isEdit"
               :file="attachment"
               :off-success-notification="offSuccessNotification"
+              :status="attachment.status"
+              :progress="attachment.progress"
               class="inline-block"
               @copy-link="handleCopyLinkFile"
+              @cancel="(name) => draftUploader?.cancel(name)"
               @open="
                 openDoc = true;
                 file = attachment;
@@ -209,7 +212,15 @@
 
 <script setup lang="ts">
 //core
-import { computed, onBeforeUnmount, onMounted, Ref, ref, watch } from 'vue';
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  Ref,
+  ref,
+  shallowRef,
+  watch,
+} from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRoute } from 'vue-router';
 import { copyToClipboard } from 'quasar';
@@ -332,25 +343,32 @@ interface DraftAttachment {
 }
 
 const draftFiles = ref<DraftAttachment[]>([]);
+// Черновики заливаются отдельным аплоадером уже после создания сущности,
+// его состояние нужно карточкам для прогресса
+const draftUploader = shallowRef<ReturnType<typeof useTusUploader>>();
 
 const attachments = computed(() => {
   if (props.draftMode) {
-    return draftFiles.value.map((f) => ({
-      id: f.id,
-      asset: {
-        name: f.name,
-        size: f.size,
+    const states = draftUploader.value?.uploadsState.value ?? [];
+    return draftFiles.value.map((f) => {
+      const state = states.find((s) => s.name === f.name);
+      return {
         id: f.id,
-        content_type: f.file.type,
-        // Без url предпросмотр ушёл бы на /api/auth/file/<локальный-uuid> за 404:
-        // черновик ещё не залит и серверного id у него нет.
-        url: f.previewUrl,
-      },
-      created_at: f.createdAt,
-      draft: true,
-      status: 'pending',
-      progress: 0,
-    }));
+        asset: {
+          name: f.name,
+          size: f.size,
+          id: f.id,
+          content_type: f.file.type,
+          // Без url предпросмотр ушёл бы на /api/auth/file/<локальный-uuid> за 404:
+          // черновик ещё не залит и серверного id у него нет.
+          url: f.previewUrl,
+        },
+        created_at: f.createdAt,
+        draft: true,
+        status: state?.status,
+        progress: state?.progress,
+      };
+    });
   }
 
   return rows.value;
@@ -383,6 +401,7 @@ const uploadDraftAttachments = async (entityId: string) => {
     },
     offSuccessNotification: props.offSuccessNotification,
   });
+  draftUploader.value = uploader;
   for (const draft of draftFiles.value) {
     uploader.enqueue(draft.file);
   }

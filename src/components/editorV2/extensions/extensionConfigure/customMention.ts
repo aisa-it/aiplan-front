@@ -23,21 +23,18 @@ function filterValidMembers(list: DtoProjectMemberLight[]) {
   return list.filter((m) => m.member?.is_active && m.member?.username);
 }
 
-const members = [...projectMembers.value, ...workspaceUsers.value];
+// Списки участников подгружаются позже импорта модуля, поэтому читаем их
+// из сторов при каждом рендере, а не один раз.
+const findMember = (attrs: Record<string, any>) =>
+  [...projectMembers.value, ...workspaceUsers.value].find(
+    (u) => u.member?.id === attrs.id || u.member?.email === attrs.label,
+  );
 
 export const useMention = (
   getMembers?: (search: string) => Promise<Array<DtoProjectMemberLight> | void>,
 ) => {
   const suggestion = {
-    items: async ({ query, editor }) => {
-      if (!query && editor?.getText?.() === '@') {
-        editor
-          .chain()
-          .setContent('<p><span style="font-size: 14px;">@</span></p>', false)
-          .focus('end')
-          .run();
-      }
-
+    items: async ({ query }) => {
       let items: Array<DtoProjectMemberLight> = [];
 
       if (getMembers) {
@@ -56,20 +53,17 @@ export const useMention = (
     },
 
     render: () => {
-      let component: VueRenderer;
+      let component: VueRenderer | undefined;
+      // Попапа может не быть: без clientRect (позиция курсора ещё не
+      // известна) он не создаётся, поэтому все обращения — через popup?.
       let popup: any;
 
-      return {
-        onStart: (props: any) => {
-          component = new VueRenderer(EditorMentionList, {
-            props,
-            editor: props.editor,
-          });
+      const showPopup = (props: any) => {
+        if (!props.clientRect || !component) {
+          return;
+        }
 
-          if (!props.clientRect) {
-            return;
-          }
-
+        if (!popup) {
           popup = tippy('body', {
             getReferenceClientRect: props.clientRect,
             appendTo: () => props.editor.view.dom.offsetParent,
@@ -79,41 +73,52 @@ export const useMention = (
             trigger: 'manual',
             placement: 'bottom-start',
           });
+          return;
+        }
+
+        popup[0]?.setProps({
+          getReferenceClientRect: props.clientRect,
+        });
+
+        if (!popup[0]?.state?.isVisible || !popup[0]?.state?.isShown) {
+          popup[0]?.show();
+        }
+      };
+
+      return {
+        onStart: (props: any) => {
+          component = new VueRenderer(EditorMentionList, {
+            props,
+            editor: props.editor,
+          });
+
+          showPopup(props);
         },
 
         onUpdate(props: any) {
-          component.updateProps(props);
-
-          if (!props.clientRect) {
-            return;
-          }
-
-          popup[0]?.setProps({
-            getReferenceClientRect: props.clientRect,
-          });
-
-          if (!popup[0]?.state?.isVisible || !popup[0]?.state?.isShown) {
-            popup[0]?.show();
-          }
+          component?.updateProps(props);
+          showPopup(props);
         },
 
         onKeyDown(props: any) {
           if (props.event.key === 'Escape') {
-            popup[0]?.hide();
+            popup?.[0]?.hide();
 
             return true;
           }
 
-          if (!popup[0]?.state?.isVisible || !popup[0]?.state?.isShown) {
-            popup[0]?.show();
+          if (!popup?.[0]?.state?.isVisible || !popup?.[0]?.state?.isShown) {
+            popup?.[0]?.show();
           }
 
-          return component?.ref?.onKeyDown(props);
+          return component?.ref?.onKeyDown?.(props) ?? false;
         },
 
         onExit() {
-          popup[0]?.destroy();
+          popup?.[0]?.destroy();
+          popup = undefined;
           component?.destroy();
+          component = undefined;
         },
       };
     },
@@ -125,22 +130,14 @@ export const useMention = (
     },
     suggestion,
     renderText({ options, node }) {
-      const userName = members?.find(
-        (u) =>
-          u.member?.id === node.attrs.id ||
-          u.member?.email === node.attrs.label,
-      );
+      const userName = findMember(node.attrs);
 
       return `${options.suggestion.char ?? '@'}${
         userName?.member?.username ?? node.attrs.id
       }`;
     },
     renderHTML({ options, node }) {
-      const userName = members?.find(
-        (u) =>
-          u.member?.id === node.attrs.id ||
-          u.member?.email === node.attrs.label,
-      );
+      const userName = findMember(node.attrs);
       //TODO: options.suggestion.char почему-то стал отдавать undefined, временно закрыл @
       return [
         'span',

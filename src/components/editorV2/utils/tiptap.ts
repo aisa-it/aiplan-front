@@ -1074,18 +1074,18 @@ export const ListItemExtend = ListItem.extend({
   // Нативный node view вместо Vue-компонента: на длинных списках сотни
   // Vue-инстансов заметно тормозили редактор. DOM-структура и классы
   // сохранены — стили в css/editor.scss работают как раньше.
+  // white-space не переопределяем: с normal браузер подменяет набранный
+  // пробел на неразрывный, и он уходит в документ.
   addNodeView() {
     return ({ node }) => {
       const dom = document.createElement('li');
       dom.className = 'list-item';
-      dom.style.whiteSpace = 'normal';
 
       const mark = document.createElement('span');
       mark.className = 'list-item__mark';
 
       const contentDOM = document.createElement('div');
       contentDOM.className = 'list-content';
-      contentDOM.style.whiteSpace = 'inherit';
 
       dom.append(mark, contentDOM);
 
@@ -1094,7 +1094,7 @@ export const ListItemExtend = ListItem.extend({
         const style = getListMarkStyle(listItem);
         if (style === currentStyle) return;
         currentStyle = style;
-        dom.style.cssText = `white-space: normal;${style}`;
+        dom.style.cssText = style;
       };
       applyMarkStyle(node);
 

@@ -1,7 +1,7 @@
 import { TextSelection } from '@tiptap/pm/state';
+import { CellSelection } from '@tiptap/pm/tables';
 import { generateJSON } from '@tiptap/core';
 import { Editor } from '@tiptap/vue-3';
-import { EventBus } from 'quasar';
 import {
   adaptColorToTheme,
   parseCssColor,
@@ -10,10 +10,8 @@ import {
 import { bgColorMap, colorMap } from 'src/utils/editorColorMap';
 import { parseDocAnchorLink } from 'src/utils/links';
 import { scrollToAnchorId } from 'src/utils/scrollToAnchor';
-import { Ref, inject } from 'vue';
+import { Ref } from 'vue';
 import { handleTipTapPaste } from './handleTipTapPaste';
-
-const bus = inject('bus') as EventBus;
 
 export const isEditorEmpty = (editor) => {
   if (!editor || typeof editor.childCount !== 'number') return true;
@@ -91,7 +89,13 @@ export const getEditorProps = (
     const { state, dispatch } = view;
     const { from, to } = state.selection;
 
-    if (event.key === 'Backspace' && from !== to) {
+    // Выделенные ячейки таблицы очищает табличный обработчик: deleteRange
+    // видит только одну ячейку из выделения.
+    if (
+      event.key === 'Backspace' &&
+      from !== to &&
+      !(state.selection instanceof CellSelection)
+    ) {
       dispatch(state.tr.deleteRange(from, to));
       event.preventDefault();
       return true;
@@ -99,7 +103,11 @@ export const getEditorProps = (
 
     if (event.key === 'Tab') {
       event.preventDefault();
-      editorInstance.value.chain().focus().sinkListItem('listItem').run();
+      // Shift+Tab — вынос пункта наружу, его выполняет keymap списка;
+      // вложение здесь свело бы вынос на нет.
+      if (!event.shiftKey) {
+        editorInstance.value.chain().focus().sinkListItem('listItem').run();
+      }
     }
 
     if (event.key === ' ' && editorInstance.value.isActive('link')) {
@@ -108,58 +116,6 @@ export const getEditorProps = (
 
     if (event.key === 'Enter') {
       const editor = editorInstance.value;
-
-      // TODO Убрать как функции или подключить через composable
-
-      function isCursorInsideSpoiler(): boolean {
-        const { state } = editorInstance.value;
-        const { $from } = state.selection;
-        for (let depth = 0; depth < $from.depth; depth++) {
-          const node = $from.node(depth);
-          if (node.type.name === 'spoiler') {
-            return true;
-          }
-        }
-        return false;
-      }
-
-      function isLastEmptyParagraph(): boolean {
-        const { state } = editorInstance.value;
-        const { $from } = state.selection;
-        const lastNode = $from.node($from.depth);
-
-        console.log('Последний узел', lastNode);
-        if (
-          lastNode.type.name !== 'paragraph' ||
-          lastNode.textContent.trim() !== ''
-        ) {
-          return false;
-        }
-        console.log('Проверка не прошла');
-
-        // Проверка на последний параграф
-        // return lastNode.type.name !== 'paragraph' ||
-        //   lastNode.textContent.trim() !== ''
-        //   ? false
-        //   : true;
-      }
-
-      const clearSpoilerVars = (): void => {
-        const { state } = editorInstance.value;
-        const { $from } = state.selection;
-        bus.emit(
-          'focusSpoiler',
-          $from.pos,
-          { bgColor: '', textColor: '' },
-          false,
-          false,
-        );
-      };
-
-      if (isCursorInsideSpoiler() && isLastEmptyParagraph()) {
-        console.log('Enter внутри спойлера!');
-        clearSpoilerVars();
-      }
 
       if (editor.isActive('subscript')) {
         editor.chain().focus().unsetSubscript().run();

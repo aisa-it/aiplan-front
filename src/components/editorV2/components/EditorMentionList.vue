@@ -82,6 +82,10 @@ const onKeyDown = ({ event }: { event: KeyboardEvent }) => {
   return false;
 };
 
+// Suggestion-плагин вызывает обработчик через ref компонента, а <script setup>
+// наружу ничего не отдаёт без явного expose.
+defineExpose({ onKeyDown });
+
 const upHandler = () => {
   selectedIndex.value =
     (selectedIndex.value + props.items.length - 1) % props.items.length;

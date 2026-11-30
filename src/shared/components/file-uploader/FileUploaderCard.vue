@@ -7,7 +7,7 @@
             v-if="progress || status"
             class="flex justify-center align-center items-center relative w-full h-full"
           >
-            <div v-if="progress" class="absolute">
+            <div v-if="isUploading" class="absolute">
               <DefaultLoader />
             </div>
             <q-btn
@@ -48,7 +48,7 @@
               :download="handleDownload"
             >
               <q-btn
-                v-if="!progress && !status && !file.draft"
+                v-if="!isUploading && !status && !file.draft"
                 flat
                 dense
                 @click="$emit('copyLink', file)"
@@ -58,7 +58,9 @@
                 <HintTooltip>Скопировать ссылку</HintTooltip>
               </q-btn>
               <q-btn
-                v-if="!progress && !status && (!file.draft || downloadHandler)"
+                v-if="
+                  !isUploading && !status && (!file.draft || downloadHandler)
+                "
                 unelevated
                 dense
                 @click="handleDownload()"
@@ -69,7 +71,7 @@
               </q-btn>
 
               <q-btn
-                v-if="!progress && !status && isPossibleToOpen(file)"
+                v-if="!isUploading && !status && isPossibleToOpen(file)"
                 unelevated
                 dense
                 @click="$emit('open')"
@@ -80,7 +82,7 @@
               </q-btn>
 
               <q-btn
-                v-if="progress"
+                v-if="isUploading"
                 padding="2px 2px"
                 flat
                 round
@@ -93,7 +95,7 @@
 
               <q-btn
                 v-if="
-                  (!progress && status === 'error') || status === 'cancelled'
+                  (!isUploading && status === 'error') || status === 'cancelled'
                 "
                 unelevated
                 dense
@@ -105,7 +107,7 @@
               </q-btn>
 
               <q-btn
-                v-if="!progress && isEdit"
+                v-if="!isUploading && isEdit"
                 padding="4px 4px"
                 flat
                 dense
@@ -134,7 +136,10 @@
             </div>
           </div>
           <div class="file-info-block file-date">
-            <span class="abbriviated-text">{{
+            <span v-if="isUploading" class="abbriviated-text">
+              {{ uploadPercent }}%
+            </span>
+            <span v-else class="abbriviated-text">{{
               formatDate(file.created_at)
             }}</span>
             <span style="font-weight: 800">{{
@@ -142,7 +147,14 @@
             }}</span>
           </div>
           <q-linear-progress
-            v-if="
+            v-if="isUploading"
+            size="sm"
+            animationSpeed="200"
+            :value="uploadPercent / 100"
+            color="primary"
+          />
+          <q-linear-progress
+            v-else-if="
               downloadProgress !== undefined || internalProgress !== undefined
             "
             size="sm"
@@ -158,7 +170,7 @@
 
 <script setup lang="ts">
 //core
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 //icons
 import ZoomIcon from 'components/icons/ZoomIcon.vue';
@@ -224,6 +236,12 @@ const api = useAiplanStore();
 const { setNotificationView } = useNotificationStore();
 
 const iconColor = ref('');
+
+// pending тоже считается загрузкой: файл в очереди, прогресс ещё 0
+const isUploading = computed(
+  () => props.status === 'uploading' || props.status === 'pending',
+);
+const uploadPercent = computed(() => Math.round(props.progress || 0));
 const internalProgress = ref<number | undefined>(undefined);
 
 const handleDownload = async () => {
@@ -304,7 +322,7 @@ const getStatusColor = () => {
 };
 
 const isPossibleToOpen = (value: IAttachmentCard) => {
-  if (props.progress || internalProgress.value !== undefined) return false;
+  if (isUploading.value || internalProgress.value !== undefined) return false;
 
   return isFilePreviewable(value.asset.name, ATTACHMENT_SUPPORTED_FORMATS);
 };
