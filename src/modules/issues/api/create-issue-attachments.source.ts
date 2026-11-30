@@ -42,7 +42,7 @@ const startUpload = async (issueId: string, file: File) => {
   if (!pathname.startsWith(UPLOAD_ENDPOINT)) {
     throw new Error('The attachment upload returned an unexpected path');
   }
-  // Keep upload traffic on the same origin, including when Vite proxies the API.
+
   return pathname + search;
 };
 
