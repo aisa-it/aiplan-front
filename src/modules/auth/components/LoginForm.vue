@@ -83,6 +83,7 @@ import PasswordRestoreDialog from './PasswordRestoreDialog.vue';
 import { AuthService } from '../api/auth.service';
 import { useUtilsStore } from '@/stores/utils-store';
 import router from '@/router';
+import { getPendingSearchPath } from '@/modules/search-issues/model/search-entry';
 
 const props = defineProps<{ isRegister?: boolean }>();
 
@@ -114,7 +115,7 @@ const login = async () => {
         captchaPayload.value,
       );
     }
-    await router.push('/');
+    await router.push(getPendingSearchPath(router) ?? '/');
   } catch (e) {
     loginError.value = true;
   } finally {

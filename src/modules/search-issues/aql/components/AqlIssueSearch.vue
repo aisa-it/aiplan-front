@@ -1,0 +1,120 @@
+<template>
+  <div class="flex h-full min-h-0 min-w-0 flex-col gap-2">
+    <div class="flex shrink-0 items-start gap-2">
+      <slot name="prepend" />
+      <div class="flex min-w-0 flex-1 flex-col gap-2">
+        <div class="flex min-w-0 items-start gap-2 max-sm:flex-wrap">
+          <AqlEditor
+            ref="editor"
+            class="min-w-0 flex-1 max-sm:basis-full"
+            :model-value="text"
+            :error="error"
+            @update:model-value="setText"
+            @submit="submit"
+          />
+          <v-btn color="primary" :disabled="!text.trim()" :loading="loading" @click="submit">{{ t('searchIssues.search') }}</v-btn>
+          <v-btn icon variant="text" color="icon" density="compact" :aria-label="t('searchIssues.refresh')" :disabled="!executed || loading" @click="setPage(pagination)">
+            <RefreshIcon />
+            <v-tooltip activator="parent">{{ t('searchIssues.refresh') }}</v-tooltip>
+          </v-btn>
+          <AqlHelpPopup />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div v-if="executed && !loading">
+            <i18n-t keypath="searchIssues.aql.found" tag="span">
+              <template #count><b>{{ count }}</b></template>
+            </i18n-t>
+            <span v-if="duration !== null" class="ms-1 text-medium-emphasis">{{ t('searchIssues.aql.timing', { time: formatDuration(duration) }) }}</span>
+          </div>
+          <div class="ms-auto flex flex-wrap items-center">
+            <v-btn variant="text" color="icon" density="compact" :disabled="!text.trim()" @click="copyAql(text)">
+              <LinkIcon :width="18" :height="18" class="me-1" />
+              {{ t('searchIssues.copyLink') }}
+            </v-btn>
+            <SearchExportButton aql :disabled="!text.trim()" :run="download" />
+            <v-menu :close-on-content-click="false" location="bottom end">
+              <template #activator="{ props: activator }">
+                <v-btn v-bind="activator" variant="text" color="icon" density="compact">
+                  <Filterv2Icon :width="18" :height="18" class="me-1" />{{ t('issues.filters.columns') }}
+                </v-btn>
+              </template>
+              <v-card width="300" max-width="85vw" class="p-3">
+                <IssueColumnPicker :options="columnOptions" :selected="columns" :drag-icon="quasarIcons.dragIndicator" :menu-icon="quasarIcons.expandMore" @change="updateColumns" />
+              </v-card>
+            </v-menu>
+          </div>
+        </div>
+      </div>
+    </div>
+    <SearchResultsTable
+      :rows="rows"
+      :total="count"
+      :pagination="pagination"
+      :sort="sort"
+      :columns="columns"
+      :resize="resize"
+      :page-sizes="pageSizes"
+      :hide-pagination="executed === null"
+      :loading="loading"
+      @page="setPage"
+      @sort="setSort"
+    >
+      <template #empty>
+        <p v-if="executed === null" class="text-medium-emphasis">{{ t('searchIssues.aql.idle') }}</p>
+        <p v-else class="text-xl">{{ t('issues.groups.empty') }}</p>
+      </template>
+    </SearchResultsTable>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import RefreshIcon from '@/components/icons/RefreshIcon.vue';
+import Filterv2Icon from '@/components/icons/Filterv2Icon.vue';
+import { quasarIcons } from '../../icons/quasar-icons';
+import LinkIcon from '@/components/icons/LinkIcon.vue';
+import IssueColumnPicker from '@/modules/issues/components/IssueColumnPicker.vue';
+import type { useIssueColumnResize } from '@/modules/issues/composables/useIssueColumnResize';
+import { SEARCH_COLUMNS, type SearchColumn } from '../../model/search.types';
+import { useSearchLinks } from '../../model/search-links';
+import SearchExportButton from '../../components/SearchExportButton.vue';
+import SearchResultsTable from '../../components/SearchResultsTable.vue';
+import type { useAqlIssueSearch } from '../composables/useAqlIssueSearch';
+import AqlEditor from './AqlEditor.vue';
+import AqlHelpPopup from './AqlHelpPopup.vue';
+
+const props = defineProps<{
+  controller: ReturnType<typeof useAqlIssueSearch>;
+  pageSizes: readonly number[];
+  active: boolean;
+  resize: ReturnType<typeof useIssueColumnResize>;
+}>();
+const columns = defineModel<SearchColumn[]>('columns', { required: true });
+const { t, locale } = useI18n();
+const { copyAql } = useSearchLinks();
+const editor = ref<InstanceType<typeof AqlEditor>>();
+const {
+  text, executed, rows, pagination, count, duration, loading, error, sort,
+  setText, run, setPage, setSort, download,
+} = props.controller;
+
+const columnOptions = computed(() => SEARCH_COLUMNS.map((key) => ({ key, title: t('issues.columns.' + key) })));
+const updateColumns = (value: readonly string[]) => {
+  columns.value = value.filter((key): key is SearchColumn => SEARCH_COLUMNS.some((column) => column === key));
+};
+const submit = () => {
+  if (!loading.value) void run();
+};
+const formatDuration = (ms: number) => ms < 1000
+  ? t('searchIssues.aql.milliseconds', { value: Math.round(ms) })
+  : t('searchIssues.aql.seconds', {
+    value: new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(ms / 1000),
+  });
+watch(() => props.active, async (active) => {
+  if (active) {
+    await nextTick();
+    editor.value?.focus();
+  }
+}, { immediate: true });
+</script>

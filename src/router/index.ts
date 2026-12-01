@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { getStringParam } from '@/utils/object';
+import { AQL_SEARCH_ROUTE, FILTER_SEARCH_ROUTE } from '@/modules/search-issues/model/search-entry';
 import { applyLoadedProject } from './guards/load-project.guard';
 import { startRouteLoad } from './guards/route-load';
 import {
@@ -29,6 +30,18 @@ const router = createRouter({
           path: 'profile',
           name: 'global-profile',
           component: () => import('@/pages/Profile.vue'),
+          beforeEnter: redirectToWorkspaceGuard,
+        },
+        {
+          path: 's',
+          name: AQL_SEARCH_ROUTE,
+          component: () => import('@/pages/GeneralWorkspacePage.vue'),
+          beforeEnter: redirectToWorkspaceGuard,
+        },
+        {
+          path: 'filters/:filterId',
+          name: FILTER_SEARCH_ROUTE,
+          component: () => import('@/pages/GeneralWorkspacePage.vue'),
           beforeEnter: redirectToWorkspaceGuard,
         },
         {

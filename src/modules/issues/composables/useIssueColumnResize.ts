@@ -4,6 +4,7 @@ import type { IssueColumnKey } from '../model/issue-list.types';
 const MIN_WIDTH = 60;
 const MAX_WIDTH = 1600;
 const STORAGE_PREFIX = 'issue-table-columns:';
+const QUASAR_OBJECT_PREFIX = '__q_objt|';
 
 export const isResizableIssueColumn = (key: IssueColumnKey) =>
   key === 'sequence_id' ||
@@ -18,8 +19,11 @@ export const useIssueColumnResize = (contextKey: () => string) => {
   const storageKey = () => `${STORAGE_PREFIX}${contextKey()}`;
   const load = () => {
     try {
+      const stored = localStorage.getItem(storageKey()) ?? '{}';
       const parsed: unknown = JSON.parse(
-        localStorage.getItem(storageKey()) ?? '{}',
+        stored.startsWith(QUASAR_OBJECT_PREFIX)
+          ? stored.slice(QUASAR_OBJECT_PREFIX.length)
+          : stored,
       );
       widths.value =
         parsed && typeof parsed === 'object' && !Array.isArray(parsed)

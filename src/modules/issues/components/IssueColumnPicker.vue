@@ -42,7 +42,7 @@
             class="min-w-0 truncate"
             :title="option.key.startsWith('property:') ? option.title : undefined"
           >{{ option.title }}</span>
-          <v-icon icon="mdi-drag" size="20" class="issue-columns-drag" @click.stop />
+          <v-icon :icon="dragIcon ?? 'mdi-drag'" size="20" class="issue-columns-drag" @click.stop />
         </div>
       </div>
     </template>
@@ -63,6 +63,7 @@ interface ColumnOption { key: IssueColumnKey; title: string }
 const props = defineProps<{
   options: ColumnOption[];
   selected: IssueColumnKey[];
+  dragIcon?: string[];
 }>();
 const emit = defineEmits<{ change: [IssueColumnKey[]] }>();
 const { t } = useI18n();

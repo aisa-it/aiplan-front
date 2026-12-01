@@ -6,6 +6,7 @@ export function isEmail(val: string) {
 
 export function allowedNotFoundServices(url: string): boolean {
   const allowedPaths = [
+    '/api/auth/filters/:filterId',
     '/api/auth/workspaces/:workspace/doc/:docId/comments/:commentId',
     '/api/auth/workspaces/:workspace/projects/:projectId/issues/:issueId/comments/:commentId',
   ];

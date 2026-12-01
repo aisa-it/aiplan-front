@@ -15,6 +15,7 @@ import paginationEn from '@/components/pagination/i18n/en';
 import profileEn from '@/modules/profile/i18n/en';
 import projectActivityEn from '@/modules/activities/renders/entities/project-activity/i18n/en';
 import projectsEn from '@/modules/projects/i18n/en';
+import searchIssuesEn from '@/modules/search-issues/i18n/en';
 import selectWorkspaceEn from '@/components/select-workspace/i18n/en';
 import sidebarEn from '@/components/sidebar/i18n/en';
 import sprintActivityEn from '@/modules/activities/renders/entities/sprint-activity/i18n/en';
@@ -39,6 +40,7 @@ const messages = {
   profile: profileEn,
   projectActivity: projectActivityEn,
   projects: projectsEn,
+  searchIssues: searchIssuesEn,
   selectWorkspace: selectWorkspaceEn,
   sidebar: sidebarEn,
   sprintActivity: sprintActivityEn,
