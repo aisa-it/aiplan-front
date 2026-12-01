@@ -92,6 +92,17 @@
           >{{ formatTime(new Date(), member?.user_timezone) }}
           {{ getCityFromTimezone(member?.user_timezone) }}</span
         >
+
+        <div
+          v-if="rewards.length"
+          class="award-list"
+          :class="{ 'award-list_center': isPopupTextCenter }"
+        >
+          <div v-for="reward in rewards" :key="reward.id" class="award-badge">
+            <span class="award-badge__icon">{{ reward.icon }}</span>
+            <span class="award-badge__text">{{ reward.title }}</span>
+          </div>
+        </div>
       </div>
     </div>
   </q-menu>
@@ -99,10 +110,12 @@
 
 <script setup lang="ts">
 //core
-import { ref } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 //utils
 import { getUrlFile } from 'src/utils/helpers';
 import { formatTime, getCityFromTimezone } from 'src/utils/time';
+//composables
+import { useUserRewards } from 'src/composables/useUserRewards';
 //components
 import UserStatus from './selects/components/UserStatus.vue';
 import HatXmasIcon from './icons/HatXmasIcon.vue';
@@ -128,6 +141,7 @@ const props = withDefaults(
 );
 
 //state
+const { rewards } = useUserRewards(() => props.member?.id);
 const userMenu = ref();
 const userStatusProps = ref({
   class: 'q-ml-sm',
@@ -137,6 +151,9 @@ const userStatusProps = ref({
   'status-end-time': props.member?.status_end_date,
   icon: true,
 });
+
+// Награды приходят после открытия и меняют высоту меню.
+watch(rewards, () => nextTick(() => userMenu.value?.updatePosition()));
 
 //methods
 const showMenu = () => {
@@ -190,6 +207,44 @@ defineExpose({
   gap: 8px;
   align-items: center;
   justify-content: center;
+}
+
+.award-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+  max-height: 92px;
+  overflow-y: auto;
+
+  &_center {
+    justify-content: center;
+  }
+}
+
+.award-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid #b8860b;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ffe58a 0%, #f5b301 55%, #d98e00 100%);
+  color: #3d2a00;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+
+  &__icon {
+    font-size: 13px;
+    line-height: 1;
+  }
+
+  &__text {
+    overflow-wrap: anywhere;
+  }
 }
 
 .hat-overlay {
