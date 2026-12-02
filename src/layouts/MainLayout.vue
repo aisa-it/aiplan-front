@@ -9,13 +9,15 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue'
 import MainHeader from '@/components/headers/MainHeader.vue'
 import MainSidebar from '@/components/sidebar/MainSidebar.vue'
 import { useBreadcrumbs } from '@/composables/useBreadcrumbs'
+import { createFormHandlerKey } from '@/modules/forms/composables/form-create-handler'
 
 const { setBreadcrumbs, addBreadcrumb, reset } = useBreadcrumbs()
 const mobileMenuOpen = ref(false)
+provide(createFormHandlerKey, shallowRef<(() => void) | null>(null))
 
 // Временный пример заполенения крошек, не факт что будем наполнять крошки в компонентах
 onMounted(() => {
