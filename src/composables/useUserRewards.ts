@@ -12,17 +12,16 @@ export interface IUserReward {
 
 const usersApi = new (withInterceptors(Users))();
 
-// Карточку пользователя открывают наведением, поэтому ответ живёт в кеше:
-// повторное наведение на ту же аватарку не должно ходить в сеть.
-const CACHE_TTL = 5 * 60 * 1000;
-const cache = new Map<
-  string,
-  { at: number; request: Promise<IUserReward[]> }
->();
+// Карточку пользователя открывают наведением. Запомненные награды показываются
+// сразу, но старше FRESH_MS перечитываются: выдать или снять награду могли в
+// другой вкладке, и карточка не должна врать до перезагрузки страницы.
+const FRESH_MS = 10 * 1000;
+const cache = new Map<string, { at: number; data: IUserReward[] }>();
+const inflight = new Map<string, Promise<IUserReward[]>>();
 
 export const fetchUserRewards = (userId: string): Promise<IUserReward[]> => {
-  const cached = cache.get(userId);
-  if (cached && Date.now() - cached.at < CACHE_TTL) return cached.request;
+  const running = inflight.get(userId);
+  if (running) return running;
 
   const request = usersApi
     .request<IUserReward[]>({
@@ -32,13 +31,15 @@ export const fetchUserRewards = (userId: string): Promise<IUserReward[]> => {
       type: ContentType.Json,
       format: 'json',
     })
-    .then((res) => res.data ?? [])
-    .catch(() => {
-      cache.delete(userId);
-      return [];
-    });
+    .then((res) => {
+      const data = res.data ?? [];
+      cache.set(userId, { at: Date.now(), data });
+      return data;
+    })
+    .catch(() => cache.get(userId)?.data ?? [])
+    .finally(() => inflight.delete(userId));
 
-  cache.set(userId, { at: Date.now(), request });
+  inflight.set(userId, request);
   return request;
 };
 
@@ -53,7 +54,13 @@ export const useUserRewards = (
 
   onMounted(async () => {
     const id = toValue(userId);
-    if (id) rewards.value = await fetchUserRewards(id);
+    if (!id) return;
+
+    const cached = cache.get(id);
+    if (cached) rewards.value = cached.data;
+    if (!cached || Date.now() - cached.at > FRESH_MS) {
+      rewards.value = await fetchUserRewards(id);
+    }
   });
 
   return { rewards };

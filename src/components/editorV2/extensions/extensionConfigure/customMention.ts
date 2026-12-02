@@ -1,6 +1,6 @@
 // Mention List
 import EditorMentionList from '../../components/EditorMentionList.vue';
-import tippy from 'tippy.js';
+import tippy, { Instance } from 'tippy.js';
 
 // TipTap
 import { Mention } from '@tiptap/extension-mention';
@@ -29,6 +29,56 @@ const findMember = (attrs: Record<string, any>) =>
   [...projectMembers.value, ...workspaceUsers.value].find(
     (u) => u.member?.id === attrs.id || u.member?.email === attrs.label,
   );
+
+type PopperState = NonNullable<Instance['popperInstance']>['state'];
+
+// Отступ меню от курсора (offset tippy по умолчанию) плюс зазор до края.
+const MENU_GAP = 18;
+const MENU_MIN_HEIGHT = 80;
+
+// Меню вставляется внутрь редактора, и контейнеры со скроллом его обрезают.
+// Если список не помещается ни под курсором, ни над ним, высота меню
+// ограничивается местом на большей стороне, а flip ставит его туда.
+const fitMenuHeight = {
+  name: 'fitMenuHeight',
+  enabled: true,
+  phase: 'beforeMain' as const,
+  fn({ state }: { state: PopperState }) {
+    const menu =
+      state.elements.popper.querySelector<HTMLElement>('.mention-menu');
+    if (!menu) return;
+
+    const chrome = state.rects.popper.height - menu.offsetHeight;
+    const natural =
+      state.rects.popper.height + menu.scrollHeight - menu.clientHeight;
+    const ref = state.elements.reference.getBoundingClientRect();
+
+    let top = 0;
+    let bottom = window.innerHeight;
+    for (const parent of state.scrollParents.popper) {
+      if (!(parent instanceof Element)) continue;
+      const clientTop = parent.getBoundingClientRect().top + parent.clientTop;
+      top = Math.max(top, clientTop);
+      bottom = Math.min(bottom, clientTop + parent.clientHeight);
+    }
+
+    const below = bottom - ref.bottom - MENU_GAP;
+    const above = ref.top - top - MENU_GAP;
+
+    if (natural <= Math.max(below, above)) {
+      menu.style.maxHeight = '';
+      state.rects.popper.height = natural;
+      return;
+    }
+
+    const menuHeight = Math.max(
+      Math.max(below, above) - chrome,
+      MENU_MIN_HEIGHT,
+    );
+    menu.style.maxHeight = `${menuHeight}px`;
+    state.rects.popper.height = chrome + menuHeight;
+  },
+};
 
 export const useMention = (
   getMembers?: (search: string) => Promise<Array<DtoProjectMemberLight> | void>,
@@ -72,6 +122,7 @@ export const useMention = (
             interactive: true,
             trigger: 'manual',
             placement: 'bottom-start',
+            popperOptions: { modifiers: [fitMenuHeight] },
           });
           return;
         }

@@ -1,5 +1,5 @@
 <template>
-  <div class="mention-menu" :class="classPrevent">
+  <div ref="menuRef" class="mention-menu" :class="classPrevent">
     <template v-if="items.length">
       <q-btn
         v-for="(item, index) in items"
@@ -45,7 +45,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { Editor } from '@tiptap/vue-3';
 // utils
 import aiplan from 'src/utils/aiplan';
@@ -59,6 +59,7 @@ const props = defineProps<{
 }>();
 
 const selectedIndex = ref(0);
+const menuRef = ref<HTMLElement | null>(null);
 const classPrevent = computed(() => {
   return props.editor?.options.classPrevent;
 });
@@ -136,6 +137,15 @@ watch(
     autoSelect();
   },
 );
+
+// Высота меню бывает ограничена местом в редакторе — выбранный стрелками
+// пункт держим в видимой области.
+watch(selectedIndex, async () => {
+  await nextTick();
+  menuRef.value
+    ?.querySelector('.mention-menu__item.is-selected')
+    ?.scrollIntoView({ block: 'nearest' });
+});
 </script>
 <style>
 .tippy-box {
