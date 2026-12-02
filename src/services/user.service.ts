@@ -19,6 +19,10 @@ export const UserService = {
     return (await usersApi.getCurrentUserProjectMemberships(projectIds, { signal })).data;
   },
 
+  async getCurrentUserWorkspaceMemberships(workspaceIds: string[], signal?: AbortSignal) {
+    return (await usersApi.getCurrentUserWorkspaceMemberships(workspaceIds, { signal })).data;
+  },
+
   async updateCurrentUser(
     data: UpdateCurrentUserRequest,
     params?: RequestParams,

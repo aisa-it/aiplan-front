@@ -24,14 +24,23 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ActionMenu from '@/components/menus/ActionMenu.vue';
 import PlusIcon from '@/components/icons/PlusIcon.vue';
+import { useUserStore } from '@/stores/user-store';
+import { useUtilsStore } from '@/stores/utils-store';
+import { checkPermissionByWs } from '@/utils/permissions';
 
 defineOptions({ inheritAttrs: false });
-const emit = defineEmits<{ create: [] }>();
+const emit = defineEmits<{ create: []; 'import-jira': [] }>();
 const { t } = useI18n();
+const userStore = useUserStore();
+const utilsStore = useUtilsStore();
 
 const items = computed(() => [
   { label: t('projects.createProject'), onClick: () => emit('create') },
   { label: t('projects.createForm') },
-  { label: t('projects.importJira') },
+  ...(checkPermissionByWs(userStore.workspaceRoleName, 'jira-import') ? [{
+    label: t('projects.importJira'),
+    disabledReason: utilsStore.isDemo ? t('importJira.demoUnavailable') : undefined,
+    onClick: () => emit('import-jira'),
+  }] : []),
 ]);
 </script>

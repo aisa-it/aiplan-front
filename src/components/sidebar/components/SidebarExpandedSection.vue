@@ -29,6 +29,7 @@
         v-if="section === 'projects' && canCreateProject"
         class="sidebar-header-add"
         @create="emit('create-project')"
+        @import-jira="emit('import-jira')"
       />
       <SidebarContextMenu
         v-if="section === 'sprints'"
@@ -100,6 +101,7 @@ const emit = defineEmits<{
   toggle: [event: Event];
   navigate: [];
   'create-project': [];
+  'import-jira': [];
   'open-notifications': [target: ProjectNotificationTarget];
 }>();
 const { t } = useI18n();

@@ -9,6 +9,7 @@ import docActivityEn from '@/modules/activities/renders/entities/doc-activity/i1
 import editorEn from '@/modules/editor/i18n/en';
 import formsEn from '@/modules/forms/i18n/en';
 import guidedToursEn from '@/modules/guided-tours/i18n/en';
+import importJiraEn from '@/modules/import-jira/i18n/en';
 import issueActivityEn from '@/modules/activities/renders/entities/issue-activity/i18n/en';
 import issuesEn from '@/modules/issues/i18n/en';
 import paginationEn from '@/components/pagination/i18n/en';
@@ -33,6 +34,7 @@ const messages = {
   editor: editorEn,
   forms: formsEn,
   guidedTours: guidedToursEn,
+  importJira: importJiraEn,
   issueActivity: issueActivityEn,
   issues: issuesEn,
   pagination: paginationEn,
