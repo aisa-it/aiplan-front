@@ -37,11 +37,11 @@
                 <v-btn v-bind="activator" variant="outlined" color="icon" density="compact">
                   <Filterv2Icon :width="18" :height="18" class="me-1" />
                   {{ t('searchIssues.aql.columns') }}
-                  <v-icon :icon="columnsOpen ? quasarIcons.expandLess : quasarIcons.expandMore" size="20" class="ms-2" />
+                  <v-icon :icon="columnsOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20" class="ms-2" />
                 </v-btn>
               </template>
               <v-card width="300" max-width="85vw" class="p-3">
-                <IssueColumnPicker :options="columnOptions" :selected="columns" :drag-icon="quasarIcons.dragIndicator" :menu-icon="quasarIcons.expandMore" @change="updateColumns" />
+                <IssueColumnPicker :options="columnOptions" :selected="columns" @change="updateColumns" />
               </v-card>
             </v-menu>
           </div>
@@ -74,7 +74,6 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import RefreshIcon from '@/components/icons/RefreshIcon.vue';
 import Filterv2Icon from '@/components/icons/Filterv2Icon.vue';
-import { quasarIcons } from '../../icons/quasar-icons';
 import LinkIcon from '@/components/icons/LinkIcon.vue';
 import IssueColumnPicker from '@/modules/issues/components/IssueColumnPicker.vue';
 import type { useIssueColumnResize } from '@/modules/issues/composables/useIssueColumnResize';

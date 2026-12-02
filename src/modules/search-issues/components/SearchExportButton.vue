@@ -16,7 +16,7 @@
       </v-btn>
     </template>
     <v-card min-width="300" class="px-3 py-2">
-      <v-checkbox v-bind="searchCheckboxIcons" v-model="includeProperties" color="primary" base-color="icon" :label="t('searchIssues.exportProperties')" density="compact" hide-details />
+      <v-checkbox v-model="includeProperties" color="primary" base-color="icon" :label="t('searchIssues.exportProperties')" density="compact" hide-details />
       <div class="flex justify-end">
         <v-btn variant="text" color="primary" :loading="loading" @click="download">
           {{ t('searchIssues.download') }}
@@ -30,7 +30,6 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import FileZIPIcon from '@/components/icons/FileZIPIcon.vue';
-import { searchCheckboxIcons } from '../icons/quasar-icons';
 
 const props = defineProps<{ run: (includeProperties: boolean) => Promise<boolean>; disabled?: boolean; aql?: boolean }>();
 const { t } = useI18n();

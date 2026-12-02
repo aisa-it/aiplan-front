@@ -4,108 +4,104 @@
       ref="tableRoot"
       :class="{ 'min-h-0 overflow-y-auto': !grouped, 'flex-1': !grouped && (loading || !rows.length) }"
     >
-      <v-defaults-provider :defaults="{ VCheckboxBtn: searchCheckboxIcons }">
-        <v-data-table-server
-          v-show="rows.length && !loading"
-          :headers="headers"
-          :items="rows"
-          :items-length="total"
-          :items-per-page="pagination.rowsPerPage"
-          :page="pagination.page"
-          :sort-by="sortBy"
-          :sort-asc-icon="quasarIcons.arrowUpward"
-          :sort-desc-icon="quasarIcons.arrowDownward"
-          :show-select="selected !== undefined"
-          :model-value="pageSelection"
-          select-strategy="page"
-          item-value="id"
-          :item-selectable="(row) => Boolean(row.id)"
-          density="compact"
-          hide-default-footer
-          hide-no-data
-          hover
-          class="search-results__table"
-          @update:model-value="updateSelection"
-          @update:sort-by="updateSort"
-          @click:row="openRow"
-        >
-          <template #item.sequence_id="{ item }">
-            <a
-              v-if="issueSearchLink(item)"
-              :href="issueSearchLink(item)"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="whitespace-nowrap text-inherit no-underline"
-              @click.stop
-            >{{ item.project_detail?.identifier }} - {{ item.sequence_id }}</a>
-            <span v-else>{{ item.project_detail?.identifier }} - {{ item.sequence_id }}</span>
-          </template>
-          <template #item.name="{ item }">
-            <div class="flex min-w-0 items-center gap-4 py-1">
-              <div class="min-w-0 flex-1">
-                <div class="truncate">
+      <v-data-table-server
+        v-show="rows.length && !loading"
+        :headers="headers"
+        :items="rows"
+        :items-length="total"
+        :items-per-page="pagination.rowsPerPage"
+        :page="pagination.page"
+        :sort-by="sortBy"
+        :show-select="selected !== undefined"
+        :model-value="pageSelection"
+        select-strategy="page"
+        item-value="id"
+        :item-selectable="(row) => Boolean(row.id)"
+        density="compact"
+        hide-default-footer
+        hide-no-data
+        hover
+        class="search-results__table"
+        @update:model-value="updateSelection"
+        @update:sort-by="updateSort"
+        @click:row="openRow"
+      >
+        <template #item.sequence_id="{ item }">
+          <a
+            v-if="issueSearchLink(item)"
+            :href="issueSearchLink(item)"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="whitespace-nowrap text-inherit no-underline"
+            @click.stop
+          >{{ item.project_detail?.identifier }} - {{ item.sequence_id }}</a>
+          <span v-else>{{ item.project_detail?.identifier }} - {{ item.sequence_id }}</span>
+        </template>
+        <template #item.name="{ item }">
+          <div class="flex min-w-0 items-center gap-4 py-1">
+            <div class="min-w-0 flex-1">
+              <div class="truncate">
+                <SearchHighlightedText v-if="item.name_highlighted" :text="item.name_highlighted" />
+                <span v-else>{{ item.name }}</span>
+                <v-tooltip activator="parent" location="top" max-width="480">
                   <SearchHighlightedText v-if="item.name_highlighted" :text="item.name_highlighted" />
                   <span v-else>{{ item.name }}</span>
-                  <v-tooltip activator="parent" location="top" max-width="480">
-                    <SearchHighlightedText v-if="item.name_highlighted" :text="item.name_highlighted" />
-                    <span v-else>{{ item.name }}</span>
-                  </v-tooltip>
-                </div>
-                <div
-                  v-if="item.desc_highlighted && boldMatch.test(item.desc_highlighted)"
-                  class="search-results__snippet"
-                >
-                  <SearchHighlightedText :text="item.desc_highlighted" :limit="110" />
-                  <v-tooltip activator="parent" location="top" max-width="480">
-                    <SearchHighlightedText :text="item.desc_highlighted" />
-                  </v-tooltip>
-                </div>
+                </v-tooltip>
               </div>
-              <a
-                v-if="issueSearchLink(item, true) && item.parent_detail?.sequence_id"
-                :href="issueSearchLink(item, true)"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="shrink-0 no-underline"
-                @click.stop
+              <div
+                v-if="item.desc_highlighted && boldMatch.test(item.desc_highlighted)"
+                class="search-results__snippet"
               >
-                <ParentIssueChip :issue="item" compact />
-              </a>
+                <SearchHighlightedText :text="item.desc_highlighted" :limit="110" />
+                <v-tooltip activator="parent" location="top" max-width="480">
+                  <SearchHighlightedText :text="item.desc_highlighted" />
+                </v-tooltip>
+              </div>
             </div>
-          </template>
-          <template #item.priority="{ item }">
-            <span v-if="item.priority && item.priority !== 'null'" class="flex items-center gap-1">
-              <PrioritySingleIcon :type="item.priority" />
-              {{ t('issues.create.priorities.' + item.priority) }}
-            </span>
-            <span v-else>{{ item.priority === 'null' ? t('issues.filters.noGrouping') : t('searchIssues.notSelected') }}</span>
-          </template>
-          <template #item.state="{ item }">
-            <span v-if="item.state_detail" class="flex min-w-0 items-center gap-2">
-              <span class="size-3 shrink-0 rounded-full" :style="{ backgroundColor: item.state_detail.color }" />
-              <span class="truncate" :title="item.state_detail.name">{{ item.state_detail.name }}</span>
-            </span>
-          </template>
-          <template #item.target_date="{ item }"><DateColumn :date="item.target_date" /></template>
-          <template #item.created_at="{ item }"><DateColumn :date="item.created_at" /></template>
-          <template #item.updated_at="{ item }"><DateColumn :date="item.updated_at" /></template>
-          <template #item.author="{ item }"><AuthorColumn :user="item.author_detail" /></template>
-          <template #item.assignees="{ item }"><AssigneesColumn :users="item.assignee_details" /></template>
-          <template #item.watchers="{ item }"><AssigneesColumn :users="item.watcher_details" /></template>
-          <template #item.labels="{ item }"><LabelsColumn :labels="item.label_details" /></template>
-          <template
-            v-for="header in resizable"
-            :key="header.key"
-            #[`header.${header.key}`]="{ column, getSortIcon }"
-          >
-            <div class="v-data-table-header__content min-w-0">
-              <span class="truncate">{{ column.title }}</span>
-              <v-icon class="v-data-table-header__sort-icon" :icon="getSortIcon(column)" />
-            </div>
-            <IssueColumnResizer @start="resize.startResize($event, header.key)" @reset="resize.resetWidth(header.key)" />
-          </template>
-        </v-data-table-server>
-      </v-defaults-provider>
+            <a
+              v-if="issueSearchLink(item, true) && item.parent_detail?.sequence_id"
+              :href="issueSearchLink(item, true)"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="shrink-0 no-underline"
+              @click.stop
+            >
+              <ParentIssueChip :issue="item" compact />
+            </a>
+          </div>
+        </template>
+        <template #item.priority="{ item }">
+          <span v-if="item.priority && item.priority !== 'null'" class="flex items-center gap-1">
+            <PrioritySingleIcon :type="item.priority" />
+            {{ t('issues.create.priorities.' + item.priority) }}
+          </span>
+          <span v-else>{{ item.priority === 'null' ? t('issues.filters.noGrouping') : t('searchIssues.notSelected') }}</span>
+        </template>
+        <template #item.state="{ item }">
+          <span v-if="item.state_detail" class="flex min-w-0 items-center gap-2">
+            <span class="size-3 shrink-0 rounded-full" :style="{ backgroundColor: item.state_detail.color }" />
+            <span class="truncate" :title="item.state_detail.name">{{ item.state_detail.name }}</span>
+          </span>
+        </template>
+        <template #item.target_date="{ item }"><DateColumn :date="item.target_date" /></template>
+        <template #item.created_at="{ item }"><DateColumn :date="item.created_at" /></template>
+        <template #item.updated_at="{ item }"><DateColumn :date="item.updated_at" /></template>
+        <template #item.author="{ item }"><AuthorColumn :user="item.author_detail" /></template>
+        <template #item.assignees="{ item }"><AssigneesColumn :users="item.assignee_details" /></template>
+        <template #item.watchers="{ item }"><AssigneesColumn :users="item.watcher_details" /></template>
+        <template #item.labels="{ item }"><LabelsColumn :labels="item.label_details" /></template>
+        <template
+          v-for="header in resizable"
+          :key="header.key"
+          #[`header.${header.key}`]="{ column, getSortIcon }"
+        >
+          <div class="v-data-table-header__content min-w-0">
+            <span class="truncate">{{ column.title }}</span>
+            <v-icon class="v-data-table-header__sort-icon" :icon="getSortIcon(column)" />
+          </div>
+          <IssueColumnResizer @start="resize.startResize($event, header.key)" @reset="resize.resetWidth(header.key)" />
+        </template>
+      </v-data-table-server>
       <div v-if="!rows.length || loading" class="flex min-h-32 items-center justify-center" :class="{ 'h-full': !grouped }">
         <DefaultLoader v-if="loading" />
         <slot v-else name="empty">{{ t('issues.groups.empty') }}</slot>
@@ -146,7 +142,6 @@ import { isResizableIssueColumn, type useIssueColumnResize } from '@/modules/iss
 import { useSyncedHorizontalScroll } from '@/modules/issues/composables/useSyncedHorizontalScroll';
 import { ISSUE_TABLE_COLUMNS } from '@/modules/issues/constants/issue-table-columns';
 import { SEARCH_COLUMNS, selectedOnPage, withSearchIdColumn, type SearchColumn, type SearchPage, type SearchSort } from '../model/search.types';
-import { quasarIcons, searchCheckboxIcons } from '../icons/quasar-icons';
 import { issueSearchLink } from '../model/search-links';
 import SearchHighlightedText from './SearchHighlightedText.vue';
 
@@ -169,10 +164,7 @@ const paginationDefaults = {
   VPagination: {
     color: 'icon',
     activeColor: 'primary',
-    prevIcon: quasarIcons.keyboardArrowLeft,
-    nextIcon: quasarIcons.keyboardArrowRight,
   },
-  VSelect: { menuIcon: quasarIcons.arrowDropDown },
 };
 const tableRoot = ref<HTMLElement | null>(null);
 const scrollbar = ref<HTMLElement | null>(null);

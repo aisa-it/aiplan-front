@@ -6,13 +6,12 @@
     variant="underlined"
     hide-details
     clearable
-    :clear-icon="quasarIcons.cancel"
     class="mb-2"
   >
     <template #append-inner>
       <v-menu v-model="open" :close-on-content-click="false">
         <template #activator="{ props: activator }">
-          <v-btn v-bind="activator" :icon="quasarIcons.event" variant="text" color="icon" density="compact" :aria-label="label" />
+          <v-btn v-bind="activator" icon="mdi-calendar" variant="text" color="icon" density="compact" :aria-label="label" />
         </template>
         <v-locale-provider :locale="locale" :messages="{ en, ru }">
           <v-card>
@@ -20,14 +19,11 @@
               :model-value="days"
               multiple="range"
               :first-day-of-week="1"
-              :prev-icon="quasarIcons.chevronLeft"
-              :next-icon="quasarIcons.chevronRight"
-              :mode-icon="quasarIcons.arrowDropDown"
               hide-header
               @update:model-value="selectDays"
             />
             <v-card-actions class="justify-between">
-              <v-btn :icon="quasarIcons.today" variant="text" color="icon" :aria-label="t('searchIssues.today')" @click="selectDays([new Date()])" />
+              <v-btn icon="mdi-calendar-today" variant="text" color="icon" :aria-label="t('searchIssues.today')" @click="selectDays([new Date()])" />
               <v-btn variant="text" color="primary" @click="open = false">{{ t('searchIssues.close') }}</v-btn>
             </v-card-actions>
           </v-card>
@@ -42,7 +38,6 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { en, ru } from 'vuetify/locale';
 import dayjs from 'dayjs';
-import { quasarIcons } from '../icons/quasar-icons';
 import type { DateRange } from '../model/search-filter-form';
 
 defineProps<{ label: string }>();

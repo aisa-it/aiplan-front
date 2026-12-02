@@ -15,7 +15,7 @@
           :aria-pressed="selectedId === filter.id"
           @click="pick(filter)"
         >
-          <v-icon :icon="selectedId === filter.id ? quasarIcons.radioChecked : quasarIcons.radioUnchecked" :color="selectedId === filter.id ? 'primary' : 'icon'" size="17" />
+          <v-icon :icon="selectedId === filter.id ? '$radioOn' : '$radioOff'" :color="selectedId === filter.id ? 'primary' : 'icon'" size="17" />
           <span class="truncate text-sm" :title="filter.name">{{ filter.name }}</span>
         </button>
         <v-btn
@@ -48,7 +48,6 @@ import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AddIcon from '@/components/icons/AddIcon.vue';
 import BinIcon from '@/components/sidebar/icons/BinIcon.vue';
-import { quasarIcons } from '../icons/quasar-icons';
 import DefaultLoader from '@/components/loaders/DefaultLoader.vue';
 import { useUserStore } from '@/stores/user-store';
 import { addPersonalFilter } from '../api/search-filters.service';

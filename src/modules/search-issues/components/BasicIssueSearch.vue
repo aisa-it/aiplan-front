@@ -23,11 +23,10 @@
           </v-btn>
         </template>
         <v-card width="320" max-width="90vw" class="flex flex-col gap-3 p-3">
-          <IssueColumnPicker :options="columnOptions" :selected="columns" :drag-icon="quasarIcons.dragIndicator" :menu-icon="quasarIcons.arrowDropDown" @change="updateColumns" />
+          <IssueColumnPicker :options="columnOptions" :selected="columns" @change="updateColumns" />
           <v-select
             :model-value="query.groupBy ?? 'none'"
             :items="groupOptions"
-            :menu-icon="quasarIcons.arrowDropDown"
             :label="t('issues.filters.grouping')"
             density="compact"
             hide-details
@@ -52,7 +51,7 @@
         @toggle="(group) => { hidden[group.key] = group.expanded }"
       >
         <template #toggle-icon="{ expanded }">
-          <v-icon :icon="expanded ? quasarIcons.expandLess : quasarIcons.keyboardArrowDown" size="20" />
+          <v-icon :icon="expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20" />
         </template>
         <template #default="{ group }">
           <div
@@ -118,7 +117,6 @@ import { useI18n } from 'vue-i18n';
 import type { DtoIssueWithCount } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import RefreshIcon from '@/components/icons/RefreshIcon.vue';
 import Filterv2Icon from '@/components/icons/Filterv2Icon.vue';
-import { quasarIcons } from '../icons/quasar-icons';
 import DefaultLoader from '@/components/loaders/DefaultLoader.vue';
 import IssueColumnPicker from '@/modules/issues/components/IssueColumnPicker.vue';
 import GroupedIssueTables from '@/modules/issues/components/grouped/GroupedIssueTables.vue';

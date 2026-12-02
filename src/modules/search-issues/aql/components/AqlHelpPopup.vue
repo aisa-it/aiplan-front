@@ -16,7 +16,7 @@
           @click="opened.query = !opened.query"
         >
           <span>{{ t('searchIssues.aql.help.query') }}</span>
-          <v-icon :icon="opened.query ? quasarIcons.expandLess : quasarIcons.expandMore" size="18" />
+          <v-icon :icon="opened.query ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="18" />
         </button>
         <div v-show="opened.query" class="aql-help__body">
           <ul class="aql-help__notes">
@@ -45,7 +45,7 @@
           @click="opened.examples = !opened.examples"
         >
           <span>{{ t('searchIssues.aql.help.examples') }}</span>
-          <v-icon :icon="opened.examples ? quasarIcons.expandLess : quasarIcons.expandMore" size="18" />
+          <v-icon :icon="opened.examples ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="18" />
         </button>
         <div v-show="opened.examples" class="aql-help__body">
           <div
@@ -67,7 +67,7 @@
           @click="opened.operators = !opened.operators"
         >
           <span>{{ t('searchIssues.aql.help.operators') }}</span>
-          <v-icon :icon="opened.operators ? quasarIcons.expandLess : quasarIcons.expandMore" size="18" />
+          <v-icon :icon="opened.operators ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="18" />
         </button>
         <div v-show="opened.operators" class="aql-help__body">
           <div class="aql-help__table">
@@ -87,7 +87,7 @@
           @click="opened.fields = !opened.fields"
         >
           <span>{{ t('searchIssues.aql.help.fields') }}</span>
-          <v-icon :icon="opened.fields ? quasarIcons.expandLess : quasarIcons.expandMore" size="18" />
+          <v-icon :icon="opened.fields ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="18" />
         </button>
         <div v-show="opened.fields" class="aql-help__body">
           <template v-for="group in fieldGroups" :key="group.title">
@@ -138,7 +138,7 @@
           @click="opened.functions = !opened.functions"
         >
           <span>{{ t('searchIssues.aql.help.functions') }}</span>
-          <v-icon :icon="opened.functions ? quasarIcons.expandLess : quasarIcons.expandMore" size="18" />
+          <v-icon :icon="opened.functions ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="18" />
         </button>
         <div v-show="opened.functions" class="aql-help__body">
           <div class="aql-help__table">
@@ -157,7 +157,6 @@
 import { reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import HelpIcon from '@/components/icons/HelpIcon.vue';
-import { quasarIcons } from '../../icons/quasar-icons';
 
 const { t } = useI18n();
 

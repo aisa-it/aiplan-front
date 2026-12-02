@@ -1,6 +1,5 @@
 <template>
   <v-autocomplete
-    v-bind="searchFieldIcons"
     v-model="selected"
     v-model:search="term"
     :items="items"
@@ -44,7 +43,6 @@ export interface SearchOption {
 <script setup lang="ts">
 import { computed, onScopeDispose, ref, watch } from 'vue';
 import { watchDebounced } from '@vueuse/core';
-import { searchFieldIcons } from '../icons/quasar-icons';
 import UserAvatar from '@/components/user-avatar/UserAvatar.vue';
 
 const props = defineProps<{

@@ -47,7 +47,6 @@
   >
     <template #prepend-item>
       <v-checkbox
-        v-bind="searchCheckboxIcons"
         :model-value="Boolean(filter.only_active)"
         :label="t('issues.filters.onlyActive')"
         color="primary"
@@ -60,7 +59,6 @@
     </template>
   </SearchFilterSelect>
   <v-select
-    v-bind="searchFieldIcons"
     :model-value="filter.priorities ?? []"
     :label="t('searchIssues.filterPriorities')"
     :items="priorityOptions"
@@ -85,7 +83,6 @@
 import { computed, onScopeDispose, reactive, ref, toRaw, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AiplanFilterParams, DtoUserLight } from '@aisa-it/aiplan-api-ts/src/data-contracts';
-import { searchCheckboxIcons, searchFieldIcons } from '../icons/quasar-icons';
 import { useWorkspacesStore } from '@/stores/workspaces-store';
 import { useUserStore } from '@/stores/user-store';
 import { getUserName } from '@/utils/helpers';

@@ -17,7 +17,7 @@
         >
           <v-icon
             v-if="!aql"
-            :icon="active?.id === filter.id ? quasarIcons.radioChecked : quasarIcons.radioUnchecked"
+            :icon="active?.id === filter.id ? '$radioOn' : '$radioOff'"
             :color="active?.id === filter.id ? 'primary' : 'icon'"
             size="18"
           />
@@ -81,7 +81,6 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BinIcon from '@/components/sidebar/icons/BinIcon.vue';
-import { quasarIcons } from '../icons/quasar-icons';
 import DefaultLoader from '@/components/loaders/DefaultLoader.vue';
 import LinkIcon from '@/components/icons/LinkIcon.vue';
 import EditIcon from '@/components/icons/EditIcon.vue';

@@ -75,7 +75,6 @@
           <v-card-actions class="flex-wrap items-end gap-2">
             <div class="me-auto flex flex-col gap-1">
               <v-checkbox
-                v-bind="searchCheckboxIcons"
                 v-model="isPublic"
                 :label="t('searchIssues.publicFilter')"
                 color="primary"
@@ -110,7 +109,6 @@ import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
 import type { SearchIssueFilters } from '../model/search-issue-filters';
 import CloseIcon from '@/components/icons/CloseIcon.vue';
-import { searchCheckboxIcons } from '../icons/quasar-icons';
 import MenuIcon from '@/components/icons/MenuIcon.vue';
 import LinkIcon from '@/components/icons/LinkIcon.vue';
 import { toast } from '@/modules/toast';
