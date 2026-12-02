@@ -62,6 +62,7 @@ export default {
     input: "Запрос AQL",
     placeholder: "Запрос AQL, например: priority = high ORDER BY created DESC",
     helpButton: "Справка по поиску",
+    columns: "Столбцы",
     idle: "Введите запрос и нажмите «Поиск»",
     found: "Найдено задач: {count}",
     timing: "за {time}",

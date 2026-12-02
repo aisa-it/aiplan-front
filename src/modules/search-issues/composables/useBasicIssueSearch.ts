@@ -5,12 +5,18 @@ import {
   getEntityId, getIssueGroupKey, type IssueGroup,
 } from '@/modules/issues/model/issue-groups';
 import { searchIssues, searchIssueGroups, type BasicSearchQuery, type SearchGroupResponse } from '../api/search.service';
-import { filterForSearchGroup, type SearchIssueFilters } from '../model/search-issue-filters';
+import { filterForSearchGroup, searchFilterKey, type SearchIssueFilters } from '../model/search-issue-filters';
 import type { SearchGroupBy, SearchPage, SearchScope, SearchSort } from '../model/search.types';
+
+interface SearchGroupRequest {
+  page: SearchPage;
+  sort: SearchSort;
+}
 
 export interface SearchGroup extends IssueGroup {
   rowsPerPage: number;
   sort: SearchSort;
+  requested?: SearchGroupRequest;
   failed: boolean;
 }
 
@@ -79,6 +85,7 @@ export const useBasicIssueSearch = (
     loading.value = true;
     failed.value = false;
     const params = { ...query.value };
+    const previousGroups = new Map(groups.value.map((group) => [group.key, group]));
     const body = filters();
     try {
       if (params.groupBy) {
@@ -89,6 +96,18 @@ export const useBasicIssueSearch = (
           .map((group) => makeGroup(groupBy, group, result.limit || params.rowsPerPage));
         rows.value = [];
         total.value = result.count;
+
+        for (const group of groups.value) {
+          const previous = previousGroups.get(group.key);
+          if (!previous) continue;
+          const previousPage = previous.requested?.page ?? previous;
+          const sort = previous.requested?.sort ?? previous.sort;
+          const { rowsPerPage } = previousPage;
+          const page = Math.min(previousPage.page, Math.max(1, Math.ceil(group.total / rowsPerPage)));
+          if (page !== 1 || rowsPerPage !== group.rowsPerPage || sort.column || !sort.descending) {
+            void loadGroup(group, { page, rowsPerPage }, sort);
+          }
+        }
       } else {
         const result = await searchIssues(body, params, controller.signal);
         if (controller.signal.aborted) return;
@@ -114,11 +133,11 @@ export const useBasicIssueSearch = (
     sort: SearchSort = group.sort,
   ) => {
     const groupBy = query.value.groupBy;
-    if (!groupBy) return;
+    if (!groupBy || !enabled()) return;
     groupRequests.get(group.key)?.abort();
     const controller = new AbortController();
     groupRequests.set(group.key, controller);
-    patchGroup(group.key, { loading: true, failed: false });
+    patchGroup(group.key, { loading: true, failed: false, requested: { page: { ...page }, sort: { ...sort } } });
     const body = filters();
     const params = { ...page, ...sort };
     const groupedFilter = filterForSearchGroup(body, groupBy, getEntityId(group.entity));
@@ -130,7 +149,7 @@ export const useBasicIssueSearch = (
           return { rows: match?.issues ?? [], count: match?.count ?? 0 };
         });
       if (controller.signal.aborted) return;
-      patchGroup(group.key, { items: result.rows, total: result.count, ...page, sort });
+      patchGroup(group.key, { items: result.rows, total: result.count, ...page, sort, requested: undefined });
     } catch {
       if (!controller.signal.aborted) patchGroup(group.key, { failed: true });
     } finally {
@@ -141,25 +160,39 @@ export const useBasicIssueSearch = (
     }
   };
 
+  const retryGroup = (group: SearchGroup) => {
+    const { requested } = group;
+    if (group.failed && requested) void loadGroup(group, requested.page, requested.sort);
+  };
+
   const setPage = (page: SearchPage) => {
     Object.assign(query.value, page);
     void load();
   };
   const setSort = (sort: SearchSort) => {
     query.value = { ...query.value, ...sort, page: 1 };
+    groups.value = [];
     void load();
   };
   const setGroup = (groupBy?: SearchGroupBy) => {
+    if (query.value.groupBy === groupBy) return;
     query.value = { ...query.value, groupBy, page: 1 };
+    groups.value = [];
     void load();
   };
 
   watchDebounced(text, () => setSort({ column: undefined, descending: true }), { debounce: 700 });
-  watch([scope, appliedFilter, enabled], () => {
-    query.value.page = 1;
+  const searchContext = computed(() => JSON.stringify([
+    scope()?.workspaceId, scope()?.workspaceSlug, searchFilterKey(appliedFilter()),
+  ]));
+  watch([searchContext, enabled], ([current], [previous]) => {
+    if (current !== previous) {
+      query.value.page = 1;
+      groups.value = [];
+    }
     void load();
-  }, { immediate: true, deep: true });
+  }, { immediate: true });
   onScopeDispose(cancel);
 
-  return { text, query, rows, groups, total, loading, failed, showScopeHint, filters, load, loadGroup, setPage, setSort, setGroup };
+  return { text, query, rows, groups, total, loading, failed, showScopeHint, filters, load, loadGroup, retryGroup, setPage, setSort, setGroup };
 };

@@ -18,18 +18,20 @@
     :entry="entry"
     @close="close"
     @entry-consumed="finishEntry"
+    @aql-address="setAqlInAddress"
   />
 </template>
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, ref, shallowRef, watch } from 'vue';
+import { useEventListener } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter, type LocationQueryRaw, type RouteLocationNormalizedLoaded } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import SearchIcon from '@/components/icons/SearchIcon.vue';
 import { useWorkspaceStore } from '@/stores/workspace-store';
+import { getPendingProgrammaticNavigation, getPendingRouteLoad } from '@/router/guards/route-load';
 import { getStringParam } from '@/utils/object';
-import { setAqlInAddress } from '@/modules/search-issues/model/search-links';
 import { SEARCH_FILTER_QUERY, readSearchEntry, type SearchEntry } from '@/modules/search-issues/model/search-entry';
 
 const SearchIssuesDialog = defineAsyncComponent(
@@ -37,6 +39,7 @@ const SearchIssuesDialog = defineAsyncComponent(
 );
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 const { workspaceInfo } = storeToRefs(useWorkspaceStore());
 const workspaceSlug = computed(() => getStringParam(route.params.workspace) || undefined);
 const workspaceId = computed(() => workspaceInfo.value?.slug === workspaceSlug.value ? workspaceInfo.value?.id : undefined);
@@ -44,24 +47,95 @@ const open = ref(false);
 const trigger = ref<{ $el: HTMLElement }>();
 const entry = shallowRef<SearchEntry>();
 
-const finishEntry = () => {
-  if (entry.value?.kind === 'filter') {
-    const url = new URL(window.location.href);
-    if (url.searchParams.get(SEARCH_FILTER_QUERY) === entry.value.id) {
-      url.searchParams.delete(SEARCH_FILTER_QUERY);
-      window.history.replaceState(window.history.state, '', url);
-    }
+interface SearchAddressUpdate {
+  fullPath: string;
+  consumingFilter: boolean;
+  navigation?: symbol;
+}
+
+let addressUpdate: SearchAddressUpdate | undefined;
+let deferredAql: { route: RouteLocationNormalizedLoaded; aql?: string } | undefined;
+
+const replaceSearchQuery = async (query: LocationQueryRaw, consumingFilter = false) => {
+  const location = { path: route.path, query, hash: route.hash };
+  const update: SearchAddressUpdate = { fullPath: router.resolve(location).fullPath, consumingFilter };
+  if (!addressUpdate && update.fullPath === route.fullPath) return true;
+
+  addressUpdate = update;
+  try {
+    const navigation = router.replace(location);
+    update.navigation = getPendingProgrammaticNavigation();
+    const failure = await navigation;
+    return !failure && addressUpdate === update && route.fullPath === update.fullPath;
+  } catch {
+    // The router reports navigation errors through onError.
+    return false;
+  } finally {
+    if (addressUpdate === update) addressUpdate = undefined;
   }
+};
+
+const setAqlInAddress = (aql?: string) => {
+  if (aql !== undefined && !open.value) return;
+  if (route.query[SEARCH_FILTER_QUERY] || addressUpdate?.consumingFilter || entry.value?.kind === 'filter') return;
+
+  const currentRoute = router.currentRoute.value;
+  const pendingNavigation = getPendingProgrammaticNavigation();
+  const pendingRoute = getPendingRouteLoad();
+  if (
+    (pendingNavigation && pendingNavigation !== addressUpdate?.navigation) ||
+    (pendingRoute && pendingRoute.fullPath !== addressUpdate?.fullPath) ||
+    router.options.history.location !== currentRoute.fullPath
+  ) {
+    deferredAql = { route: currentRoute, aql };
+    return;
+  }
+
+  deferredAql = undefined;
+  const query = { ...route.query };
+  if (aql === undefined) delete query.aql;
+  else query.aql = aql;
+  return replaceSearchQuery(query);
+};
+
+const flushDeferredAql = () => {
+  const update = deferredAql;
+  if (!update) return;
+  if (update.route !== router.currentRoute.value) {
+    deferredAql = undefined;
+    return;
+  }
+  return setAqlInAddress(update.aql);
+};
+
+watch([getPendingProgrammaticNavigation, getPendingRouteLoad], ([navigation, routeLoad]) => {
+  if (!navigation && !routeLoad) return flushDeferredAql();
+});
+// After a rejected Back/Forward, the browser restores the history entry asynchronously.
+useEventListener(window, 'popstate', flushDeferredAql);
+
+const finishEntry = () => {
   entry.value = undefined;
 };
-const close = () => {
+const close = async () => {
   finishEntry();
-  setAqlInAddress();
   open.value = false;
   void nextTick(() => trigger.value?.$el.focus());
+  await setAqlInAddress();
 };
-watch(() => route.fullPath, () => {
-  entry.value = readSearchEntry(route.query);
-  if (entry.value) open.value = true;
-}, { immediate: true });
+watch(() => route.fullPath, async (fullPath) => {
+  // Only external navigation should feed an entry back into the dialog.
+  if (addressUpdate?.fullPath === fullPath) return;
+  addressUpdate = undefined;
+
+  const incoming = readSearchEntry(route.query);
+  if (incoming?.kind === 'filter') {
+    const query = { ...route.query };
+    delete query[SEARCH_FILTER_QUERY];
+    if (!await replaceSearchQuery(query, true)) return;
+  }
+
+  entry.value = incoming;
+  if (incoming) open.value = true;
+}, { immediate: true, flush: 'sync' });
 </script>

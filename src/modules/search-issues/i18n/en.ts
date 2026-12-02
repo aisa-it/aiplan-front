@@ -62,6 +62,7 @@ export default {
     input: "AQL query",
     placeholder: "AQL query, e.g. priority = high ORDER BY created DESC",
     helpButton: "Search help",
+    columns: "Columns",
     idle: "Enter a query and click Search",
     found: "Issues found: {count}",
     timing: "in {time}",

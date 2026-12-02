@@ -49,7 +49,6 @@
       :aql="aql"
       @update:model-value="(open) => { if (!open) dialog = undefined }"
       @apply="apply"
-      @saved="onSaved"
     />
     <v-dialog
       :model-value="Boolean(remove)"
@@ -83,12 +82,11 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BinIcon from '@/components/sidebar/icons/BinIcon.vue';
 import { quasarIcons } from '../icons/quasar-icons';
-import type { SearchIssueFilters } from '../model/search-issue-filters';
 import DefaultLoader from '@/components/loaders/DefaultLoader.vue';
 import LinkIcon from '@/components/icons/LinkIcon.vue';
 import EditIcon from '@/components/icons/EditIcon.vue';
 import { useUserStore } from '@/stores/user-store';
-import { deleteSearchFilter, removePersonalFilter } from '../api/search-filters.service';
+import { searchFilterKey, type SearchIssueFilters } from '../model/search-issue-filters';
 import { hasSearchConditions, type SearchFilter } from '../model/search.types';
 import { useSearchLinks } from '../model/search-links';
 import { useSearchFiltersStore } from '../stores/search-filters.store';
@@ -140,25 +138,26 @@ const pick = (filter: SearchFilter) => {
 const edit = (filter?: SearchFilter) => {
   dialog.value = { filter };
 };
-const onSaved = (id?: string) => {
-  if (!props.aql && id && id === active.value?.id) {
-    const current = available.value.find((filter) => filter.id === id);
-    if (!current) reset();
-    else {
-      active.value = current;
-      emit('change', current.filter);
-    }
+watch(available, (filters) => {
+  const previous = active.value;
+  if (props.aql || !previous?.id) return;
+  const current = filters.find((filter) => filter.id === previous.id);
+  if (!current) {
+    reset();
+    return;
   }
-};
+  active.value = current;
+  if (searchFilterKey(current.filter) !== searchFilterKey(previous.filter)) {
+    emit('change', current.filter);
+  }
+});
 const confirmDelete = async () => {
   const filter = remove.value;
   if (!filter?.id || deleting.value) return;
   deleting.value = true;
   try {
-    await (owner(filter) ? deleteSearchFilter(filter.id) : removePersonalFilter(filter.id));
-    if (filter.id === active.value?.id) reset();
+    await filtersStore.removePersonal(filter.id, owner(filter));
     if (remove.value === filter) remove.value = undefined;
-    await filtersStore.refresh();
   } catch {
     // The client presents the request error.
   } finally {

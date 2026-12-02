@@ -1,6 +1,12 @@
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
-import { getFilterCatalog, getPersonalFilters } from '../api/search-filters.service';
+import {
+  deleteSearchFilter,
+  getFilterCatalog,
+  getPersonalFilters,
+  removePersonalFilter,
+} from '../api/search-filters.service';
+import type { SearchIssueFilters } from '../model/search-issue-filters';
 import type { SearchFilter } from '../model/search.types';
 
 export const useSearchFiltersStore = defineStore('search-filters', () => {
@@ -19,5 +25,16 @@ export const useSearchFiltersStore = defineStore('search-filters', () => {
     loading.value = false;
   };
 
-  return { personal, catalog, loading, refresh };
+  const removePersonal = async (id: string, owned = false) => {
+    await (owned ? deleteSearchFilter(id) : removePersonalFilter(id));
+    personal.value = personal.value.filter((filter) => filter.id !== id);
+    if (owned) catalog.value = catalog.value.filter((filter) => filter.id !== id);
+    await refresh();
+  };
+
+  const updatePersonalConditions = (id: string, filter: SearchIssueFilters | undefined) => {
+    personal.value = personal.value.map((item) => item.id === id ? { ...item, filter } : item);
+  };
+
+  return { personal, catalog, loading, refresh, removePersonal, updatePersonalConditions };
 });

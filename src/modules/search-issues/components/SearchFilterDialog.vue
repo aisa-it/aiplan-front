@@ -131,7 +131,7 @@ const props = defineProps<{
   linked?: boolean;
   workspaceId?: string;
 }>();
-const emit = defineEmits<{ apply: [SearchIssueFilters]; saved: [id?: string] }>();
+const emit = defineEmits<{ apply: [SearchIssueFilters] }>();
 const open = defineModel<boolean>({ required: true });
 const { t, locale } = useI18n();
 const { width } = useDisplay();
@@ -208,13 +208,16 @@ const save = async () => {
     const metadata = { name: name.value, description: description.value, public: isPublic.value };
     if (props.aql) {
       queryError.value = undefined;
+      const previousConditions = props.initial?.filter;
+      const keepConditions = oldConditions.value && query.value === props.initial?.aql?.trim();
       try {
         await saveAqlFilter(id, {
           ...metadata, name: name.value.trim(), aql: query.value,
-          ...(oldConditions.value && query.value === props.initial?.aql?.trim()
-            ? { filter: props.initial?.filter }
-            : {}),
+          ...(keepConditions ? { filter: previousConditions } : {}),
         });
+        if (id && !keepConditions && hasSearchConditions(previousConditions)) {
+          filtersStore.updatePersonalConditions(id, undefined);
+        }
       } catch (error) {
         const problem = await readAqlError(error, locale.value);
         if (problem.query) queryError.value = problem.query;
@@ -222,10 +225,11 @@ const save = async () => {
         return;
       }
     } else {
-      await writeSearchFilter(id, { ...metadata, filter: normalizeFilterDates(filter.value) });
+      const conditions = normalizeFilterDates(filter.value);
+      await writeSearchFilter(id, { ...metadata, filter: conditions });
+      if (id) filtersStore.updatePersonalConditions(id, conditions);
     }
     await filtersStore.refresh();
-    emit('saved', id);
     open.value = false;
   } catch {
     // The ordinary filter client reports server errors.

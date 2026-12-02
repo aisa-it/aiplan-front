@@ -145,7 +145,7 @@ import IssueColumnResizer from '@/modules/issues/components/issue-table/IssueCol
 import { isResizableIssueColumn, type useIssueColumnResize } from '@/modules/issues/composables/useIssueColumnResize';
 import { useSyncedHorizontalScroll } from '@/modules/issues/composables/useSyncedHorizontalScroll';
 import { ISSUE_TABLE_COLUMNS } from '@/modules/issues/constants/issue-table-columns';
-import { SEARCH_COLUMNS, selectedOnPage, type SearchColumn, type SearchPage, type SearchSort } from '../model/search.types';
+import { SEARCH_COLUMNS, selectedOnPage, withSearchIdColumn, type SearchColumn, type SearchPage, type SearchSort } from '../model/search.types';
 import { quasarIcons, searchCheckboxIcons } from '../icons/quasar-icons';
 import { issueSearchLink } from '../model/search-links';
 import SearchHighlightedText from './SearchHighlightedText.vue';
@@ -180,7 +180,7 @@ const { hasOverflow, contentWidth, syncViewport } = useSyncedHorizontalScroll(ta
 
 const boldMatch = /(?:<b>|&lt;b&gt;)/i;
 const searchWidths: Partial<Record<SearchColumn, number>> = { name: 250, sequence_id: 96, labels: 200, priority: 130, state: 155, target_date: 155, created_at: 150, updated_at: 155, assignees: 125, watchers: 125 };
-const headers = computed(() => props.columns.map((key) => {
+const headers = computed(() => withSearchIdColumn(props.columns).map((key) => {
   const base = ISSUE_TABLE_COLUMNS[key];
   const width = props.resize.widthFor(key) ?? searchWidths[key] ?? base.width;
   return {

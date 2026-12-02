@@ -64,7 +64,7 @@
               v-if="groupsByKey[group.key]!.failed"
               variant="text"
               color="primary"
-              @click="loadGroup(groupsByKey[group.key]!, groupsByKey[group.key]!)"
+              @click="retryGroup(groupsByKey[group.key]!)"
             >{{ t('issues.groups.retry') }}</v-btn>
             <SearchResultsTable
               v-model:selected="selected"
@@ -128,7 +128,10 @@ import { toast } from '@/modules/toast';
 import { exportIssues } from '../api/search.service';
 import type { SearchIssueFilters } from '../model/search-issue-filters';
 import { useBasicIssueSearch } from '../composables/useBasicIssueSearch';
-import { SEARCH_COLUMNS, SEARCH_GROUPS, SEARCH_SELECTION_COLUMNS, type SearchColumn, type SearchScope } from '../model/search.types';
+import {
+  SEARCH_COLUMNS, SEARCH_GROUPS, SEARCH_OPTIONAL_COLUMNS, SEARCH_SELECTION_COLUMNS,
+  withSearchIdColumn, type SearchColumn, type SearchScope,
+} from '../model/search.types';
 import SearchExportButton from './SearchExportButton.vue';
 import SearchResultsTable from './SearchResultsTable.vue';
 
@@ -157,7 +160,7 @@ const { height } = useDisplay();
 const pageSizes = computed(() => height.value > 720 ? [10, 25, 50] : [5, 10, 25, 50]);
 const resize = props.columnResize ?? useIssueColumnResize(() => props.scope?.workspaceId ? 'search-picker' : 'search');
 const {
-  text, query, rows, groups, total, loading, failed, showScopeHint, filters, load, loadGroup,
+  text, query, rows, groups, total, loading, failed, showScopeHint, filters, load, loadGroup, retryGroup,
   setPage, setSort, setGroup,
 } = useBasicIssueSearch(() => props.scope, () => props.filter, () => props.enabled, () => pageSizes.value[0] ?? 10);
 
@@ -168,7 +171,7 @@ const headers = useIssueGroupHeaders(
 );
 const groupsByKey = computed(() => Object.fromEntries(groups.value.map((group) => [group.key, group])));
 const emptyText = computed(() => t(props.scope?.workspaceId ? 'searchIssues.emptyWorkspace' : 'issues.groups.empty'));
-const columnOptions = computed(() => SEARCH_COLUMNS.map((key) => ({ key, title: t('issues.columns.' + key) })));
+const columnOptions = computed(() => SEARCH_OPTIONAL_COLUMNS.map((key) => ({ key, title: t('issues.columns.' + key) })));
 const groupOptions = computed(() => [
   { title: t('issues.filters.noGrouping'), value: 'none' as const },
   ...SEARCH_GROUPS.map((value) => ({
@@ -177,7 +180,7 @@ const groupOptions = computed(() => [
   })),
 ]);
 const updateColumns = (value: readonly string[]) => {
-  columns.value = value.filter((key): key is SearchColumn => SEARCH_COLUMNS.some((column) => column === key));
+  columns.value = withSearchIdColumn(value);
 };
 
 const download = async (includeProperties: boolean) => {

@@ -79,7 +79,6 @@ import { useIssueColumnResize } from '@/modules/issues/composables/useIssueColum
 import type { SearchIssueFilters } from '../model/search-issue-filters';
 import { getSearchFilter } from '../api/search-filters.service';
 import { hasSearchConditions, SEARCH_COLUMNS, type SearchColumn, type SearchFilter } from '../model/search.types';
-import { setAqlInAddress } from '../model/search-links';
 import type { SearchEntry } from '../model/search-entry';
 import { useAqlIssueSearch } from '../aql/composables/useAqlIssueSearch';
 import { quoteAqlValue } from '../aql/utils/suggest';
@@ -90,7 +89,7 @@ import SearchFilterList from './SearchFilterList.vue';
 import SearchModeControls from './SearchModeControls.vue';
 
 const props = defineProps<{ workspaceSlug?: string; workspaceId?: string; entry?: SearchEntry }>();
-const emit = defineEmits<{ close: []; entryConsumed: [] }>();
+const emit = defineEmits<{ close: []; entryConsumed: []; aqlAddress: [query?: string] }>();
 const { t } = useI18n();
 const { width, height } = useDisplay();
 const narrow = computed(() => width.value <= 520);
@@ -121,11 +120,11 @@ const runDefaultQuery = () => {
 const toggleMode = () => {
   if (aqlMode.value) {
     aqlMode.value = false;
-    setAqlInAddress();
+    emit('aqlAddress');
   } else {
     enterAql();
     if (!aqlText.value.trim()) runDefaultQuery();
-    else if (executed.value !== null) setAqlInAddress(executed.value);
+    else if (executed.value !== null) emit('aqlAddress', executed.value);
   }
 };
 
@@ -135,7 +134,7 @@ const selectAql = (query: string) => {
   if (narrow.value) sidebar.value = false;
 };
 watch(executed, (query) => {
-  if (aqlMode.value && query !== null) setAqlInAddress(query);
+  if (aqlMode.value && query !== null) emit('aqlAddress', query);
 });
 watch(narrow, (value) => { sidebar.value = !value });
 

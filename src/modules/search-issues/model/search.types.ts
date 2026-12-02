@@ -11,6 +11,13 @@ export const SEARCH_COLUMNS = [
 ] as const;
 export type SearchColumn = (typeof SEARCH_COLUMNS)[number];
 
+export const SEARCH_OPTIONAL_COLUMNS = SEARCH_COLUMNS.filter((key) => key !== 'sequence_id');
+
+export const withSearchIdColumn = (columns: readonly string[]): SearchColumn[] => [
+  'sequence_id',
+  ...columns.filter((key): key is SearchColumn => SEARCH_OPTIONAL_COLUMNS.some((column) => column === key)),
+];
+
 export const SEARCH_SELECTION_COLUMNS: SearchColumn[] = ['sequence_id', 'name', 'priority', 'state'];
 
 export const SEARCH_GROUPS = [...ISSUE_GROUP_FIELDS, 'project'] as const;

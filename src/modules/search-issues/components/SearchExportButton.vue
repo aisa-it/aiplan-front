@@ -6,7 +6,7 @@
         :icon="!aql"
         :aria-label="t(aql ? 'searchIssues.export' : 'searchIssues.zip')"
         :disabled="disabled"
-        variant="text"
+        :variant="aql ? 'outlined' : 'text'"
         color="icon"
         density="compact"
       >

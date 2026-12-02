@@ -1,8 +1,8 @@
 <template>
   <v-menu max-height="85vh" :offset="6" :close-on-content-click="false" location="bottom end">
     <template #activator="{ props: activator }">
-      <v-btn v-bind="activator" icon variant="text" color="icon" density="compact" :aria-label="t('searchIssues.aql.helpButton')">
-        <HelpIcon />
+      <v-btn v-bind="activator" icon variant="text" color="icon" width="40" height="40" :aria-label="t('searchIssues.aql.helpButton')">
+        <HelpIcon color="currentColor" />
       </v-btn>
     </template>
     <div class="aql-help">

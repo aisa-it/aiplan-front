@@ -14,13 +14,6 @@ export const issueSearchLink = (issue: DtoIssueWithCount, parent = false) => {
     '/issues/' + encodeURIComponent(issueKey);
 };
 
-export const setAqlInAddress = (query?: string) => {
-  const url = new URL(window.location.href);
-  if (query === undefined) url.searchParams.delete('aql');
-  else url.searchParams.set('aql', query);
-  if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
-};
-
 export const useSearchLinks = () => {
   const { t } = useI18n();
   const copy = async (value: string, filter = false) => {

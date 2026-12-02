@@ -14,6 +14,10 @@ type SearchFilterFields = Omit<TypesIssuesListFilters, IdListField | 'sprints' |
 export type SearchIssueFilters = SearchFilterFields & Partial<Record<IdListField, string[]>>;
 export type SearchIssueFiltersInput = SearchFilterFields & Partial<Record<IdListField, string[] | TypesFilterUUIDs | null>>;
 
+export const searchFilterKey = (filter?: SearchIssueFilters) => filter && JSON.stringify(Object.fromEntries(
+  Object.entries(filter).sort(([left], [right]) => left.localeCompare(right)),
+));
+
 export const toSearchIssueFilters = ({ assignees, watchers, labels, ...fields }: SearchIssueFiltersInput): SearchIssueFilters => {
   const filter: SearchIssueFilters = { ...fields };
   const idLists = { assignees, watchers, labels };

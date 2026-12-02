@@ -51,7 +51,7 @@ import BinIcon from '@/components/sidebar/icons/BinIcon.vue';
 import { quasarIcons } from '../icons/quasar-icons';
 import DefaultLoader from '@/components/loaders/DefaultLoader.vue';
 import { useUserStore } from '@/stores/user-store';
-import { addPersonalFilter, removePersonalFilter } from '../api/search-filters.service';
+import { addPersonalFilter } from '../api/search-filters.service';
 import { useSearchFiltersStore } from '../stores/search-filters.store';
 import { hasSearchConditions, type SearchFilter } from '../model/search.types';
 
@@ -78,8 +78,12 @@ const changeMembership = async (id: string, add: boolean) => {
   if (pending.has(id)) return;
   pending.add(id);
   try {
-    await (add ? addPersonalFilter(id) : removePersonalFilter(id));
-    await filtersStore.refresh();
+    if (add) {
+      await addPersonalFilter(id);
+      await filtersStore.refresh();
+    } else {
+      await filtersStore.removePersonal(id);
+    }
   } catch {
     // The client presents the request error.
   } finally {
