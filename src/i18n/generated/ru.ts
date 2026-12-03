@@ -23,6 +23,7 @@ import toastRu from '@/modules/toast/i18n/ru';
 import userStatusRu from '@/components/user-status/i18n/ru';
 import workspaceActivityRu from '@/modules/activities/renders/entities/workspace-activity/i18n/ru';
 import workspaceNotificationsRu from '@/modules/workspace-notifications/i18n/ru';
+import workspaceSettingsRu from '@/modules/workspace-settings/i18n/ru';
 
 export default {
   activities: activitiesRu,
@@ -48,4 +49,5 @@ export default {
   userStatus: userStatusRu,
   workspaceActivity: workspaceActivityRu,
   workspaceNotifications: workspaceNotificationsRu,
+  workspaceSettings: workspaceSettingsRu,
 };

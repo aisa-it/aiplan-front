@@ -24,6 +24,7 @@ import toastEn from '@/modules/toast/i18n/en';
 import userStatusEn from '@/components/user-status/i18n/en';
 import workspaceActivityEn from '@/modules/activities/renders/entities/workspace-activity/i18n/en';
 import workspaceNotificationsEn from '@/modules/workspace-notifications/i18n/en';
+import workspaceSettingsEn from '@/modules/workspace-settings/i18n/en';
 
 const messages = {
   activities: activitiesEn,
@@ -49,6 +50,7 @@ const messages = {
   userStatus: userStatusEn,
   workspaceActivity: workspaceActivityEn,
   workspaceNotifications: workspaceNotificationsEn,
+  workspaceSettings: workspaceSettingsEn,
 } satisfies typeof ru;
 
 true satisfies (typeof ru extends typeof messages ? true : false);

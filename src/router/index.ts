@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { getStringParam } from '@/utils/object';
 import { applyLoadedProject } from './guards/load-project.guard';
 import { startRouteLoad } from './guards/route-load';
+import { workspaceSettingsGuard } from './guards/workspace-settings.guard';
 import {
   loadUserDataGuard,
   loadWorkspaceGuard,
@@ -46,6 +47,12 @@ const router = createRouter({
           props: (route) => ({
             slug: getStringParam(route.params.workspace),
           }),
+        },
+        {
+          path: ':workspace/settings',
+          name: 'workspace-settings',
+          component: () => import('@/modules/workspace-settings/pages/WorkspaceSettingsPage.vue'),
+          props: (route) => ({ slug: getStringParam(route.params.workspace) }),
         },
         {
           path: ':workspace/forms',
@@ -123,6 +130,7 @@ const router = createRouter({
 router.beforeEach(startRouteLoad);
 router.beforeEach(globalGuard);
 router.beforeResolve(loadWorkspaceGuard);
+router.beforeResolve(workspaceSettingsGuard);
 router.beforeResolve(resolveProjectGuard);
 router.afterEach(applyLoadedProject);
 
