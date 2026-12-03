@@ -52,7 +52,6 @@
       :page="page"
       :sort-by="sortBy"
       :loading="loading"
-      :no-data-text="loadFailed ? '' : t('workspaceSettings.members.empty')"
       :hide-no-data="loadFailed"
       gridlines="horizontal"
       hide-default-footer
@@ -62,6 +61,11 @@
       @update:sort-by="changeSort"
     >
       <template #loading>{{ t('workspaceSettings.members.loading') }}</template>
+      <template #no-data>
+        <p class="py-2 text-center text-base">
+          {{ t('workspaceSettings.members.empty') }}
+        </p>
+      </template>
       <template #item.username="{ item }">
         <div class="flex items-center gap-4 py-4">
           <UserAvatarMenu
@@ -178,6 +182,7 @@
           <i18n-t
             v-if="confirm.type === 'delete'"
             keypath="workspaceSettings.members.deleteQuestion"
+            scope="global"
             tag="p"
           >
             <template #name
@@ -187,7 +192,11 @@
             >
           </i18n-t>
           <template v-else>
-            <i18n-t keypath="workspaceSettings.members.leaveQuestion" tag="p">
+            <i18n-t
+              keypath="workspaceSettings.members.leaveQuestion"
+              scope="global"
+              tag="p"
+            >
               <template #name
                 ><b>{{ workspace.name }}</b></template
               >
@@ -317,10 +326,13 @@ const isCurrentUser = (member: WorkspaceMember) =>
     currentUser.value?.id && memberUserId(member) === currentUser.value.id,
   );
 const memberName = ({ member }: WorkspaceMember) =>
-  [member?.first_name, member?.last_name].filter(Boolean).join(' ') ||
-  member?.email ||
-  member?.username ||
-  '';
+  member?.first_name && member.last_name
+    ? `${member.first_name} ${member.last_name}`
+    : member?.email ||
+      member?.first_name ||
+      member?.last_name ||
+      member?.username ||
+      '';
 const memberBadges = (row: WorkspaceMember) =>
   [
     !row.member?.email && {

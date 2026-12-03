@@ -111,6 +111,7 @@ export function useWorkspaceMembers(
       onCleanup(() => request.abort());
       const requestOptions = { signal: request.signal };
       const sort = sorting[0];
+      const offset = (currentPage - 1) * limit;
       loading.value = true;
       loadFailed.value = false;
       try {
@@ -118,8 +119,8 @@ export function useWorkspaceMembers(
           workspaceApi.getWorkspaceMemberList(
             slug,
             {
-              offset: 0,
-              limit: currentPage * limit,
+              offset,
+              limit,
               search_query: searchQuery,
               order_by: sort?.key ?? 'last_name',
               desc: sort?.order !== 'asc',
@@ -138,7 +139,7 @@ export function useWorkspaceMembers(
         ]);
         if (request.signal.aborted) return;
         const entries: WorkspaceMember[] = response.data.result ?? [];
-        const count = response.data.count ?? entries.length;
+        const count = response.data.count ?? offset + entries.length;
         const unfilteredCount = searchQuery
           ? unfilteredResponse?.data.count
           : count;
@@ -146,23 +147,18 @@ export function useWorkspaceMembers(
           workspaceCount.value = unfilteredCount;
           countRevision = version;
         }
-        filteredCount.value =
-          entries.length < currentPage * limit
-            ? Math.min(count, entries.length)
-            : count;
+        filteredCount.value = count;
         const lastPage = Math.max(1, Math.ceil(filteredCount.value / limit));
         if (currentPage > lastPage) {
           page.value = lastPage;
           return;
         }
-        rows.value = entries
-          .slice((currentPage - 1) * limit, currentPage * limit)
-          .map((entry) => {
-            const email = savedEmails.get(memberUserId(entry) ?? '');
-            return email && entry.member && !entry.member.email
-              ? { ...entry, member: { ...entry.member, email } }
-              : entry;
-          });
+        rows.value = entries.map((entry) => {
+          const email = savedEmails.get(memberUserId(entry) ?? '');
+          return email && entry.member && !entry.member.email
+            ? { ...entry, member: { ...entry.member, email } }
+            : entry;
+        });
       } catch {
         if (!request.signal.aborted) loadFailed.value = true;
       } finally {
