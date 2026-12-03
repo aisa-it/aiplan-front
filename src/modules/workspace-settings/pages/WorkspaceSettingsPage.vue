@@ -11,11 +11,14 @@
     </v-tabs>
 
     <div
-      :id="'workspace-panel-' + activeTab"
+      v-for="tab in tabs"
+      v-show="activeTab === tab"
+      :id="'workspace-panel-' + tab"
+      :key="tab"
       role="tabpanel"
-      :aria-labelledby="'workspace-tab-' + activeTab"
+      :aria-labelledby="'workspace-tab-' + tab"
     >
-      <WorkspaceGeneralSettings v-if="activeTab === 'general'" :key="slug" :slug="slug" :workspace="workspace" />
+      <WorkspaceGeneralSettings v-if="tab === 'general'" :key="slug" :slug="slug" :workspace="workspace" />
       <p v-else class="text-sm text-medium-emphasis">{{ t('workspaceSettings.placeholder') }}</p>
     </div>
   </div>

@@ -172,7 +172,7 @@ const workspacesStore = useWorkspacesStore();
 const { workspaces } = storeToRefs(workspacesStore);
 
 const workspaceStore = useWorkspaceStore();
-const { workspaceName, workspaceLogo, currentWorkspaceSlug } =
+const { workspaceName, workspaceLogo, currentWorkspaceSlug, workspaceInfo } =
   storeToRefs(workspaceStore);
 const { user, workspaceRoleName } = storeToRefs(useUserStore());
 
@@ -183,10 +183,12 @@ const workspaceMemberships = ref<Record<string, DtoWorkspaceMemberWithOwner>>(
 );
 watch(workspacesMenuOpen, async (open, _previous, onCleanup) => {
   if (!open) return;
+  const currentId = workspaceInfo.value?.id;
+  if (currentId) delete workspaceMemberships.value[currentId];
   const ids = workspaces.value.flatMap((workspace) =>
     workspace.id &&
-    !workspace.current_user_membership &&
-    workspace.slug !== currentWorkspaceSlug.value
+    (workspace.slug === currentWorkspaceSlug.value ||
+      !workspace.current_user_membership)
       ? [workspace.id]
       : [],
   );
@@ -209,13 +211,18 @@ watch(workspacesMenuOpen, async (open, _previous, onCleanup) => {
 const currentWorkspaceName = computed(() => workspaceName.value || '');
 const canOpenSettings = (workspace: DtoWorkspaceWithCount) => {
   if (!workspace.slug) return false;
-  if (workspace.slug === currentWorkspaceSlug.value) {
-    return checkPermissionByWs(workspaceRoleName.value, 'ws-settings');
-  }
-  const ownerId = workspace.owner_id ?? workspace.owner?.id;
   const membership = workspace.id
     ? workspaceMemberships.value[workspace.id]
     : undefined;
+  if (workspace.slug === currentWorkspaceSlug.value) {
+    if (!membership)
+      return checkPermissionByWs(workspaceRoleName.value, 'ws-settings');
+    const role = membership.is_workspace_owner
+      ? 'owner'
+      : defineRole(membership.role ?? 0);
+    return checkPermissionByWs(role, 'ws-settings');
+  }
+  const ownerId = workspace.owner_id ?? workspace.owner?.id;
   const role =
     membership?.is_workspace_owner || (ownerId && ownerId === user.value?.id)
       ? 'owner'

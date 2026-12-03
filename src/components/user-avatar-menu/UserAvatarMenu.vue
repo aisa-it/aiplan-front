@@ -1,7 +1,7 @@
 <template>
   <v-menu
     v-model="model"
-    :open-on-click="!target"
+    :open-on-click="!target && !to"
     :open-on-hover="!target"
     :close-delay="150"
     :target="target"
@@ -10,9 +10,15 @@
     :origin="isShowPopupMiddle ? 'top center' : undefined"
   >
     <template v-if="!target" #activator="{ props: activatorProps }">
-      <div v-bind="activatorProps" class="inline-flex cursor-pointer">
+      <component
+        :is="to ? RouterLink : 'div'"
+        v-bind="activatorProps"
+        :to="to"
+        :aria-label="activatorLabel"
+        class="inline-flex cursor-pointer"
+      >
         <UserAvatar :user="user" v-bind="displayUserAvatarOptions" />
-      </div>
+      </component>
     </template>
     <div
       class="shadow-menu flex max-h-60 max-w-85 items-center justify-center gap-4 p-2.5 rounded-2xl"
@@ -28,6 +34,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { RouterLink, type RouteLocationRaw } from 'vue-router';
 
 import UserAvatar from '@/components/user-avatar/UserAvatar.vue';
 import UserInfoDetails from './components/UserInfoDetails.vue';
@@ -52,6 +59,8 @@ const props = withDefaults(
       user: DtoUser;
       isShowPopupMiddle?: boolean;
       target?: HTMLElement;
+      to?: RouteLocationRaw;
+      activatorLabel?: string;
     } & InfoDisplayOptions &
       AvatarDisplayOptions
   >(),

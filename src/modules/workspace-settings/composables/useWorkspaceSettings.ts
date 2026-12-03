@@ -91,12 +91,13 @@ export function useWorkspaceSettings(
       return t('workspaceSettings.nameMax', { count: 100 });
     return allowedName.test(value) || t('workspaceSettings.nameCharacters');
   };
-  const hasChanges = computed(
+  const nameChanged = computed(() => name.value !== (workspace().name ?? ''));
+  const descriptionChanged = computed(
     () =>
-      name.value !== (workspace().name ?? '') ||
       normalizeDescription(description.value) !==
-        normalizeDescription(workspace().description),
+      normalizeDescription(workspace().description),
   );
+  const hasChanges = computed(() => nameChanged.value || descriptionChanged.value);
   const hasValidName = computed(() => validateName(name.value) === true);
 
   const applyWorkspace = (patch: Partial<DtoWorkspace>) => {
@@ -193,9 +194,9 @@ export function useWorkspaceSettings(
         : hasChanges.value);
     return perform('save', allowed, async () => {
       const payload = {
-        name: name.value,
-        description: description.value,
-        owner_id: newLeader ?? ownerId.value,
+        ...(nameChanged.value ? { name: name.value } : {}),
+        ...(descriptionChanged.value ? { description: description.value } : {}),
+        ...(changeLeader ? { owner_id: newLeader } : {}),
       };
       const { data } = await workspaceApi.updateWorkspace(slug, payload, {
         signal,
@@ -254,13 +255,19 @@ export function useWorkspaceSettings(
 
   const token = ref('');
   const loadingToken = ref(false);
-  const loadToken = async () => {
-    if (!canEdit.value) return;
+  const tokenLoadError = ref<'load' | 'reset'>();
+  const loadToken = async (failureKind = tokenLoadError.value ?? 'load') => {
+    if (!canEdit.value || loadingToken.value) return false;
     loadingToken.value = true;
     try {
       const { data } = await workspaceApi.getWorkspaceToken(slug, { signal });
-      if (isCurrent() && canEdit.value) token.value = data;
+      if (!isCurrent() || !canEdit.value) return false;
+      token.value = data;
+      tokenLoadError.value = undefined;
+      return true;
     } catch {
+      if (isCurrent() && canEdit.value) tokenLoadError.value = failureKind;
+      return false;
     } finally {
       loadingToken.value = false;
     }
@@ -269,7 +276,10 @@ export function useWorkspaceSettings(
     canEdit,
     (allowed) => {
       if (allowed) void loadToken();
-      else token.value = '';
+      else {
+        token.value = '';
+        tokenLoadError.value = undefined;
+      }
     },
     { immediate: true },
   );
@@ -277,9 +287,10 @@ export function useWorkspaceSettings(
   const resetToken = () =>
     perform('resetToken', canEdit.value && !loadingToken.value, async () => {
       await workspaceApi.resetWorkspaceToken(slug, { signal });
+      if (!isCurrent()) return;
       token.value = '';
-      await loadToken();
-      if (isCurrent()) toast.success(t('workspaceSettings.tokenReset'));
+      if (await loadToken('reset'))
+        toast.success(t('workspaceSettings.tokenReset'));
     });
   const copyToken = async () => {
     if (!canEdit.value || !token.value) return;
@@ -342,6 +353,8 @@ export function useWorkspaceSettings(
     removeLogo,
     token,
     loadingToken,
+    tokenLoadError,
+    loadToken,
     resetToken,
     copyToken,
     deleteWorkspace,
