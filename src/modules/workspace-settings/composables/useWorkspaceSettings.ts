@@ -1,5 +1,4 @@
 import { computed, onScopeDispose, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type {
   DtoUserLight,
@@ -12,6 +11,7 @@ import { useUserStore } from '@/stores/user-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import { useWorkspacesStore } from '@/stores/workspaces-store';
 import { checkPermissionByWs, defineRole } from '@/utils/permissions';
+import { useWorkspaceDeparture } from './useWorkspaceDeparture';
 
 type SettingsAction =
   | 'save'
@@ -43,12 +43,12 @@ export function useWorkspaceSettings(
   workspace: () => DtoWorkspace,
 ) {
   const { t } = useI18n();
-  const router = useRouter();
   const userStore = useUserStore();
   const workspaceStore = useWorkspaceStore();
   const workspacesStore = useWorkspacesStore();
   const controller = new AbortController();
   const { signal } = controller;
+  const departWorkspace = useWorkspaceDeparture(slug, signal);
   const isCurrent = () =>
     !signal.aborted && workspaceStore.currentWorkspaceSlug === slug;
   onScopeDispose(() => controller.abort());
@@ -305,32 +305,8 @@ export function useWorkspaceSettings(
   const deleteWorkspace = () =>
     perform('delete', canDelete.value, async () => {
       await workspaceApi.deleteWorkspace(slug, { signal });
-      workspacesStore.workspaces = workspacesStore.workspaces.filter(
-        (item) => item.slug !== slug,
-      );
-      if (userStore.user?.last_workspace_slug === slug)
-        userStore.user.last_workspace_slug = undefined;
-      if (!isCurrent()) return;
-
-      try {
-        await workspacesStore.getUserWorkspaces();
-      } catch {}
-      if (!isCurrent()) return;
-      const next = workspacesStore.workspaces.find(
-        (item) => item.slug && item.slug !== slug,
-      )?.slug;
-      workspaceStore.workspaceInfo = undefined;
-      workspaceStore.currentWorkspaceSlug = null;
-      workspaceStore.workspaceProjects = [];
-      workspaceStore.workspaceSummary = null;
-      workspaceStore.meInWorkspace = {};
-      userStore.workspaceRoleName = '';
-      toast.success(t('workspaceSettings.deleted'));
-      await router.replace(
-        next
-          ? { name: 'general-workspace', params: { workspace: next } }
-          : { name: 'main' },
-      );
+      if (isCurrent()) toast.success(t('workspaceSettings.deleted'));
+      await departWorkspace();
     });
 
   return {
