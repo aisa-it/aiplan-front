@@ -1,7 +1,15 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { getStringParam } from '@/utils/object';
+import {
+  AQL_SEARCH_ROUTE,
+  FILTER_SEARCH_ROUTE,
+} from '@/modules/search-issues/model/search-entry';
 import { applyLoadedProject } from './guards/load-project.guard';
-import { startRouteLoad } from './guards/route-load';
+import {
+  finishRouteLoad,
+  startRouteLoad,
+  trackProgrammaticNavigation,
+} from './guards/route-load';
 import { workspaceSettingsGuard } from './guards/workspace-settings.guard';
 import {
   loadUserDataGuard,
@@ -33,6 +41,18 @@ const router = createRouter({
           beforeEnter: redirectToWorkspaceGuard,
         },
         {
+          path: 's',
+          name: AQL_SEARCH_ROUTE,
+          component: () => import('@/pages/GeneralWorkspacePage.vue'),
+          beforeEnter: redirectToWorkspaceGuard,
+        },
+        {
+          path: 'filters/:filterId',
+          name: FILTER_SEARCH_ROUTE,
+          component: () => import('@/pages/GeneralWorkspacePage.vue'),
+          beforeEnter: redirectToWorkspaceGuard,
+        },
+        {
           path: ':workspace',
           name: 'general-workspace',
           component: () => import('@/pages/GeneralWorkspacePage.vue'),
@@ -51,7 +71,8 @@ const router = createRouter({
         {
           path: ':workspace/settings',
           name: 'workspace-settings',
-          component: () => import('@/modules/workspace-settings/pages/WorkspaceSettingsPage.vue'),
+          component: () =>
+            import('@/modules/workspace-settings/pages/WorkspaceSettingsPage.vue'),
           props: (route) => ({ slug: getStringParam(route.params.workspace) }),
         },
         {
@@ -127,11 +148,17 @@ const router = createRouter({
   ],
 });
 
+trackProgrammaticNavigation(router);
 router.beforeEach(startRouteLoad);
 router.beforeEach(globalGuard);
 router.beforeResolve(loadWorkspaceGuard);
 router.beforeResolve(workspaceSettingsGuard);
 router.beforeResolve(resolveProjectGuard);
 router.afterEach(applyLoadedProject);
+router.afterEach(finishRouteLoad);
+router.onError((error, to) => {
+  finishRouteLoad(to);
+  console.error(error);
+});
 
 export default router;
