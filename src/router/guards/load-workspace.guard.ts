@@ -19,7 +19,7 @@ export const loadWorkspaceGuard: NavigationGuard = async (to) => {
     storeToRefs(workspaceStore);
   const { workspaceRoleName } = storeToRefs(useUserStore());
 
-  if (workspaceInfo.value?.slug === workspace) {
+  if (workspaceInfo.value?.slug === workspace && to.name !== 'workspace-settings') {
     return;
   }
 
