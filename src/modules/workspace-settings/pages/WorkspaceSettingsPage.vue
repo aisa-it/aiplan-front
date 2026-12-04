@@ -19,7 +19,7 @@
         :value="tab"
         :id="'workspace-tab-' + tab"
         :aria-controls="'workspace-panel-' + tab"
-        :data-id="tab === 'members' ? 'members-workspace-settings' : undefined"
+        :data-id="tabDataIds[tab]"
       >
         {{ t(`workspaceSettings.tabs.${tab}`) }}
       </v-tab>
@@ -60,9 +60,12 @@
           :slug="slug"
         />
       </template>
-      <p v-else class="text-sm text-medium-emphasis">
-        {{ t('workspaceSettings.placeholder') }}
-      </p>
+      <WorkspaceIntegrationsSettings
+        v-else-if="tab === 'integrations'"
+        :key="`integrations-${slug}`"
+        :slug="slug"
+        :active="activeTab === 'integrations'"
+      />
     </div>
   </div>
 </template>
@@ -75,6 +78,7 @@ import { useI18n } from 'vue-i18n';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import WorkspaceActivitiesSettings from '../components/WorkspaceActivitiesSettings.vue';
 import WorkspaceGeneralSettings from '../components/WorkspaceGeneralSettings.vue';
+import WorkspaceIntegrationsSettings from '../components/WorkspaceIntegrationsSettings.vue';
 import WorkspaceMembersSettings from '../components/WorkspaceMembersSettings.vue';
 import WorkspaceStatisticsSettings from '../components/WorkspaceStatisticsSettings.vue';
 
@@ -92,6 +96,10 @@ const tabs = [
   'integrations',
 ] as const;
 const activeTab = ref<(typeof tabs)[number]>('general');
+const tabDataIds: Partial<Record<(typeof tabs)[number], string>> = {
+  members: 'members-workspace-settings',
+  integrations: 'integration-workspace-settings',
+};
 
 watch(
   () => props.slug,
