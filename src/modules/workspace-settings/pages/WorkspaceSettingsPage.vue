@@ -19,7 +19,7 @@
         :value="tab"
         :id="'workspace-tab-' + tab"
         :aria-controls="'workspace-panel-' + tab"
-        :data-id="tab === 'members' ? 'members-workspace-settings' : undefined"
+        :data-id="tabDataIds[tab]"
       >
         {{ t(`workspaceSettings.tabs.${tab}`) }}
       </v-tab>
@@ -46,9 +46,26 @@
         :workspace="workspace"
         :active="activeTab === 'members'"
       />
-      <p v-else class="text-sm text-medium-emphasis">
-        {{ t('workspaceSettings.placeholder') }}
-      </p>
+      <template v-else-if="tab === 'activities'">
+        <WorkspaceActivitiesSettings
+          v-if="activeTab === 'activities'"
+          :key="`activities-${slug}`"
+          :slug="slug"
+        />
+      </template>
+      <template v-else-if="tab === 'statistics'">
+        <WorkspaceStatisticsSettings
+          v-if="activeTab === 'statistics'"
+          :key="`statistics-${slug}`"
+          :slug="slug"
+        />
+      </template>
+      <WorkspaceIntegrationsSettings
+        v-else-if="tab === 'integrations'"
+        :key="`integrations-${slug}`"
+        :slug="slug"
+        :active="activeTab === 'integrations'"
+      />
     </div>
   </div>
 </template>
@@ -59,8 +76,11 @@ import { computed, ref, watch } from 'vue';
 import { useTitle } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useWorkspaceStore } from '@/stores/workspace-store';
+import WorkspaceActivitiesSettings from '../components/WorkspaceActivitiesSettings.vue';
 import WorkspaceGeneralSettings from '../components/WorkspaceGeneralSettings.vue';
+import WorkspaceIntegrationsSettings from '../components/WorkspaceIntegrationsSettings.vue';
 import WorkspaceMembersSettings from '../components/WorkspaceMembersSettings.vue';
+import WorkspaceStatisticsSettings from '../components/WorkspaceStatisticsSettings.vue';
 
 const props = defineProps<{ slug: string }>();
 const { t } = useI18n();
@@ -76,6 +96,10 @@ const tabs = [
   'integrations',
 ] as const;
 const activeTab = ref<(typeof tabs)[number]>('general');
+const tabDataIds: Partial<Record<(typeof tabs)[number], string>> = {
+  members: 'members-workspace-settings',
+  integrations: 'integration-workspace-settings',
+};
 
 watch(
   () => props.slug,
