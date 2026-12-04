@@ -8,6 +8,7 @@ import docActivityRu from '@/modules/activities/renders/entities/doc-activity/i1
 import editorRu from '@/modules/editor/i18n/ru';
 import formsRu from '@/modules/forms/i18n/ru';
 import guidedToursRu from '@/modules/guided-tours/i18n/ru';
+import importJiraRu from '@/modules/import-jira/i18n/ru';
 import issueActivityRu from '@/modules/activities/renders/entities/issue-activity/i18n/ru';
 import issuesRu from '@/modules/issues/i18n/ru';
 import paginationRu from '@/components/pagination/i18n/ru';
@@ -23,6 +24,7 @@ import toastRu from '@/modules/toast/i18n/ru';
 import userStatusRu from '@/components/user-status/i18n/ru';
 import workspaceActivityRu from '@/modules/activities/renders/entities/workspace-activity/i18n/ru';
 import workspaceNotificationsRu from '@/modules/workspace-notifications/i18n/ru';
+import workspaceSettingsRu from '@/modules/workspace-settings/i18n/ru';
 
 export default {
   activities: activitiesRu,
@@ -33,6 +35,7 @@ export default {
   editor: editorRu,
   forms: formsRu,
   guidedTours: guidedToursRu,
+  importJira: importJiraRu,
   issueActivity: issueActivityRu,
   issues: issuesRu,
   pagination: paginationRu,
@@ -48,4 +51,5 @@ export default {
   userStatus: userStatusRu,
   workspaceActivity: workspaceActivityRu,
   workspaceNotifications: workspaceNotificationsRu,
+  workspaceSettings: workspaceSettingsRu,
 };

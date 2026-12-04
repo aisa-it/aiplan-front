@@ -1,8 +1,16 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { getStringParam } from '@/utils/object';
-import { AQL_SEARCH_ROUTE, FILTER_SEARCH_ROUTE } from '@/modules/search-issues/model/search-entry';
+import {
+  AQL_SEARCH_ROUTE,
+  FILTER_SEARCH_ROUTE,
+} from '@/modules/search-issues/model/search-entry';
 import { applyLoadedProject } from './guards/load-project.guard';
-import { finishRouteLoad, startRouteLoad, trackProgrammaticNavigation } from './guards/route-load';
+import {
+  finishRouteLoad,
+  startRouteLoad,
+  trackProgrammaticNavigation,
+} from './guards/route-load';
+import { workspaceSettingsGuard } from './guards/workspace-settings.guard';
 import {
   loadUserDataGuard,
   loadWorkspaceGuard,
@@ -61,6 +69,13 @@ const router = createRouter({
           }),
         },
         {
+          path: ':workspace/settings',
+          name: 'workspace-settings',
+          component: () =>
+            import('@/modules/workspace-settings/pages/WorkspaceSettingsPage.vue'),
+          props: (route) => ({ slug: getStringParam(route.params.workspace) }),
+        },
+        {
           path: ':workspace/forms',
           name: 'forms',
           component: () => import('@/modules/forms/pages/FormsPage.vue'),
@@ -90,6 +105,14 @@ const router = createRouter({
           props: (route) => ({
             workspaceSlug: getStringParam(route.params.workspace),
             projectId: getStringParam(route.params.project),
+          }),
+        },
+        {
+          path: ':workspace/sprints',
+          name: 'sprints',
+          component: () => import('@/pages/SprintsPage.vue'),
+          props: (route) => ({
+            workspaceSlug: getStringParam(route.params.workspace),
           }),
         },
         {
@@ -129,6 +152,7 @@ trackProgrammaticNavigation(router);
 router.beforeEach(startRouteLoad);
 router.beforeEach(globalGuard);
 router.beforeResolve(loadWorkspaceGuard);
+router.beforeResolve(workspaceSettingsGuard);
 router.beforeResolve(resolveProjectGuard);
 router.afterEach(applyLoadedProject);
 router.afterEach(finishRouteLoad);

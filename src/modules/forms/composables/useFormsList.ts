@@ -52,7 +52,7 @@ export function useFormsList(workspaceSlug: Ref<string>) {
       await FormService.deleteForm(slug, formSlug);
       if (slug === workspaceSlug.value) {
         forms.value = forms.value.filter((form) => form.slug !== formSlug);
-        refreshCount.value++;
+        refresh();
       }
       return true;
     } catch {
@@ -63,5 +63,9 @@ export function useFormsList(workspaceSlug: Ref<string>) {
     }
   }
 
-  return { searchQuery, filteredForms, loading, loadFailed, deleting, deleteForm };
+  function refresh() {
+    refreshCount.value++;
+  }
+
+  return { searchQuery, filteredForms, loading, loadFailed, deleting, deleteForm, refresh };
 }

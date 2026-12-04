@@ -35,12 +35,15 @@
               :style="getSquarePosition(index)"
             />
 
-            <v-tooltip v-else location="top">
+            <v-tooltip v-else location="top" :open-on-click="!selectable">
               <template #activator="{ props: tooltipProps }">
                 <button
                   v-bind="tooltipProps"
                   type="button"
-                  class="size-[18px] hover:border-2 hover:border-[gray]"
+                  class="size-[18px] hover:border-2 hover:border-[gray] focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+                  :tabindex="selectable ? undefined : (index === tabStop ? 0 : -1)"
+                  :data-day-index="selectable ? undefined : index"
+                  :aria-keyshortcuts="selectable ? undefined : 'ArrowUp ArrowDown ArrowLeft ArrowRight'"
                   :class="[
                     getActivityLevelClass(square.level, isDark),
                     selectedDay === square.date
@@ -54,8 +57,10 @@
                       count: square.count,
                     })
                   "
+                  @focus="rememberFocusedDay(index)"
+                  @keydown="moveDayFocus($event, index)"
                   @click="
-                    emit(
+                    selectable && emit(
                       'update:selectedDay',
                       selectedDay === square.date ? '' : square.date,
                     )
@@ -77,39 +82,24 @@
       <page-loader v-if="loadReq" />
     </div>
 
-    <div
+    <ActivityHotMapLegend
       v-if="squares.length && exampleBlock && !loadReq"
-      class="mt-4 flex gap-[3px] p-[5px]"
-    >
-      <v-tooltip
-        v-for="(levelKey, index) in ACTIVITY_LEVEL_KEYS"
-        :key="levelKey"
-        location="top"
-        :text="t(`activityHotMap.levels.${levelKey}`)"
-      >
-        <template #activator="{ props: tooltipProps }">
-          <div
-            v-bind="tooltipProps"
-            class="size-[18px]"
-            :class="getActivityLevelClass(index, isDark)"
-          />
-        </template>
-      </v-tooltip>
-    </div>
+      class="mt-4"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, toRef, watch } from 'vue';
+import { computed, nextTick, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useAppTheme } from '@/composables/useAppTheme';
 
 import {
-  ACTIVITY_LEVEL_KEYS,
   ACTIVITY_WEEKDAY_KEYS,
   getActivityLevelClass,
 } from './ActivityHotMap.config';
+import ActivityHotMapLegend from './ActivityHotMapLegend.vue';
 import { useActivityHotMap } from './composables/useActivityHotMap';
 
 import type { CSSProperties } from 'vue';
@@ -122,10 +112,12 @@ const props = withDefaults(
     exampleBlock?: boolean;
     loadReq?: boolean;
     selectedDay?: string;
+    selectable?: boolean;
   }>(),
   {
     exampleBlock: true,
     selectedDay: '',
+    selectable: true,
   },
 );
 
@@ -140,6 +132,34 @@ const { isDark } = useAppTheme();
 const { monthPositions, squares } = useActivityHotMap(
   toRef(props, 'activities'),
 );
+
+const focusedDay = ref<number>();
+const tabStop = computed(() => focusedDay.value ?? squares.value.length - 1);
+const dayOffsets: Readonly<Record<string, number | undefined>> = {
+  ArrowUp: -1,
+  ArrowDown: 1,
+  ArrowLeft: -7,
+  ArrowRight: 7,
+};
+
+const rememberFocusedDay = (index: number) => {
+  if (!props.selectable) focusedDay.value = index;
+};
+
+const moveDayFocus = (event: KeyboardEvent, index: number) => {
+  if (props.selectable || event.altKey || event.ctrlKey || event.metaKey) return;
+  const offset = dayOffsets[event.key];
+  if (offset === undefined) return;
+
+  event.preventDefault();
+  const nextIndex = index + offset;
+  const nextDay = squares.value[nextIndex];
+  if (!nextDay || nextDay.level === -1) return;
+
+  heatmapRef.value
+    ?.querySelector<HTMLButtonElement>(`[data-day-index="${nextIndex}"]`)
+    ?.focus();
+};
 
 const getSquarePosition = (index: number): CSSProperties => ({
   gridColumnStart: Math.floor(index / 7) + 2,

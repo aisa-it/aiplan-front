@@ -4,11 +4,13 @@
     variant="text"
     rounded="lg"
     :ripple="false"
+    :aria-label="t('selectWorkspace.workspaces')"
     class="workspace-btn ml-3"
   >
-    <WorkspaceAvatar :name="currentWorkspaceName" />
+    <WorkspaceAvatar :name="currentWorkspaceName" :logo="workspaceLogo" />
 
     <v-menu
+      v-model="workspacesMenuOpen"
       activator="parent"
       location="bottom start"
       :offset="4"
@@ -43,7 +45,7 @@
           @click="selectWorkspace(workspace.slug)"
         >
           <template #prepend>
-            <WorkspaceAvatar :name="workspace.name" />
+            <WorkspaceAvatar :name="workspace.name" :logo="workspace.logo" />
           </template>
 
           <v-list-item-title
@@ -106,9 +108,20 @@
                       }}</span>
                     </div>
                   </v-list-item>
-                  <v-list-item>
+                  <v-list-item
+                    v-if="canOpenSettings(workspace)"
+                    :to="{
+                      name: 'workspace-settings',
+                      params: { workspace: workspace.slug },
+                    }"
+                    @click.stop="workspacesMenuOpen = false"
+                  >
                     <div class="flex items-center gap-2 text-text">
-                      <SettingsIcon :width="16" :height="16" color="#474a52" />
+                      <SettingsIcon
+                        :width="16"
+                        :height="16"
+                        color="currentColor"
+                      />
                       <span class="text-xs font-normal">{{
                         t('selectWorkspace.settings')
                       }}</span>
@@ -135,13 +148,19 @@ import BellIcon from '@/components/icons/BellIcon.vue';
 import SettingsIcon from '@/components/icons/SettingsIcon.vue';
 import StarIcon from '@/components/icons/StarIcon.vue';
 import WorkspaceAvatar from './components/WorkspaceAvatar.vue';
-import type { DtoWorkspaceWithCount } from '@aisa-it/aiplan-api-ts/src/data-contracts';
-import { onMounted, computed, ref } from 'vue';
+import type {
+  DtoWorkspaceMemberWithOwner,
+  DtoWorkspaceWithCount,
+} from '@aisa-it/aiplan-api-ts/src/data-contracts';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { storeToRefs } from 'pinia';
 import { useWorkspacesStore } from '@/stores/workspaces-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
+import { useUserStore } from '@/stores/user-store';
+import { usersApi } from '@/services/clients';
+import { checkPermissionByWs, defineRole } from '@/utils/permissions';
 import NewWorkspaceDialog from '@/components/dialogs/NewWorkspaceDialog.vue';
 
 const { t } = useI18n();
@@ -153,11 +172,65 @@ const workspacesStore = useWorkspacesStore();
 const { workspaces } = storeToRefs(workspacesStore);
 
 const workspaceStore = useWorkspaceStore();
-const { workspaceName } = storeToRefs(workspaceStore);
+const { workspaceName, workspaceLogo, currentWorkspaceSlug, workspaceInfo } =
+  storeToRefs(workspaceStore);
+const { user, workspaceRoleName } = storeToRefs(useUserStore());
 
 const isWorkspaceCreateOpen = ref(false);
+const workspacesMenuOpen = ref(false);
+const workspaceMemberships = ref<Record<string, DtoWorkspaceMemberWithOwner>>(
+  {},
+);
+watch(workspacesMenuOpen, async (open, _previous, onCleanup) => {
+  if (!open) return;
+  const currentId = workspaceInfo.value?.id;
+  if (currentId) delete workspaceMemberships.value[currentId];
+  const ids = workspaces.value.flatMap((workspace) =>
+    workspace.id &&
+    (workspace.slug === currentWorkspaceSlug.value ||
+      !workspace.current_user_membership)
+      ? [workspace.id]
+      : [],
+  );
+  if (!ids.length) return;
+  const controller = new AbortController();
+  onCleanup(() => controller.abort());
+  try {
+    const { data } = await usersApi.getCurrentUserWorkspaceMemberships(ids, {
+      signal: controller.signal,
+    });
+    if (controller.signal.aborted) return;
+    workspaceMemberships.value = Object.fromEntries(
+      (data ?? []).flatMap((membership) =>
+        membership.workspace_id ? [[membership.workspace_id, membership]] : [],
+      ),
+    );
+  } catch {}
+});
 
 const currentWorkspaceName = computed(() => workspaceName.value || '');
+const canOpenSettings = (workspace: DtoWorkspaceWithCount) => {
+  if (!workspace.slug) return false;
+  const membership = workspace.id
+    ? workspaceMemberships.value[workspace.id]
+    : undefined;
+  if (workspace.slug === currentWorkspaceSlug.value) {
+    if (!membership)
+      return checkPermissionByWs(workspaceRoleName.value, 'ws-settings');
+    const role = membership.is_workspace_owner
+      ? 'owner'
+      : defineRole(membership.role ?? 0);
+    return checkPermissionByWs(role, 'ws-settings');
+  }
+  const ownerId = workspace.owner_id ?? workspace.owner?.id;
+  const role =
+    membership?.is_workspace_owner || (ownerId && ownerId === user.value?.id)
+      ? 'owner'
+      : defineRole(
+          workspace.current_user_membership?.role ?? membership?.role ?? 0,
+        );
+  return checkPermissionByWs(role, 'ws-settings');
+};
 
 const selectWorkspace = (slug?: string) => {
   if (slug) {

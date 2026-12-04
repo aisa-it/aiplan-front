@@ -54,6 +54,7 @@
             :can-create-project="canCreateProject"
             @navigate="onNavigate"
             @create-project="openProjectDialog"
+            @import-jira="openJiraImport"
           />
 
           <SidebarExpandedSection
@@ -73,6 +74,7 @@
             @toggle="toggleSection($event, section)"
             @navigate="onNavigate"
             @create-project="openProjectDialog"
+            @import-jira="openJiraImport"
             @open-notifications="openProjectNotifications"
           />
         </template>
@@ -98,6 +100,11 @@
     />
   </v-navigation-drawer>
   <NewProjectDialog v-model="isProjectCreateOpen" :workspace-slug="workspaceSlug" />
+  <JiraImportDialog
+    v-if="isJiraImportOpen && workspaceSlug"
+    v-model="isJiraImportOpen"
+    :workspace-slug="workspaceSlug"
+  />
   <ProjectNotificationsDialog
     v-if="notificationTarget"
     v-model="notificationTarget"
@@ -105,7 +112,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRoute } from 'vue-router';
 import { useDisplay } from 'vuetify';
@@ -155,6 +162,10 @@ const { memberships: projectMemberships } = useProjectMemberships(
 );
 const showToggle = ref(false);
 const isProjectCreateOpen = ref(false);
+const isJiraImportOpen = ref(false);
+const JiraImportDialog = defineAsyncComponent(
+  () => import('@/modules/import-jira/components/JiraImportDialog.vue'),
+);
 const notificationTarget = ref<ProjectNotificationTarget | null>(null);
 const popupOpen = ref<Record<SidebarSectionId, boolean>>({
   projects: false,
@@ -189,6 +200,7 @@ watch(
   currentWorkspaceSlug,
   (slug) => {
     notificationTarget.value = null;
+    isJiraImportOpen.value = false;
     if (slug) workspaceStore.getWorkspaceSummary(slug);
   },
   { immediate: true },
@@ -212,6 +224,10 @@ function openProjectDialog() {
   closeMobile();
   isProjectCreateOpen.value = true;
 }
+function openJiraImport() {
+  onNavigate();
+  isJiraImportOpen.value = true;
+}
 function openProjectNotifications(target: ProjectNotificationTarget) {
   closeMobile();
   notificationTarget.value = target;
@@ -224,7 +240,7 @@ function onNavigate() {
 function isActive(id: SidebarSectionId) {
   return id === 'projects'
     ? route.name === 'workspace-projects' || route.path.includes('/projects/')
-    : route.path.includes('/sprints/');
+    : route.name === 'sprint' || route.name === 'sprints';
 }
 </script>
 

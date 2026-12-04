@@ -1,5 +1,5 @@
 <template>
-  <v-menu location="bottom start" :offset="4" :close-on-content-click="true">
+  <v-menu :location="location ?? 'bottom start'" :offset="4" :close-on-content-click="true">
     <template #activator="{ props: menuProps }">
       <slot name="activator" :props="menuProps" />
     </template>
@@ -12,7 +12,8 @@
         :key="item.label"
         type="button"
         class="action-menu-item"
-        @click="item.onClick?.()"
+        :aria-disabled="item.disabledReason ? true : undefined"
+        @click="item.disabledReason ? $event.stopPropagation() : item.onClick?.()"
       >
         <component
           :is="item.icon"
@@ -22,6 +23,13 @@
           color="currentColor"
         />
         <span>{{ item.label }}</span>
+        <v-tooltip
+          v-if="item.disabledReason"
+          activator="parent"
+          location="bottom"
+          color="text"
+          :text="item.disabledReason"
+        />
       </button>
     </div>
   </v-menu>
@@ -31,8 +39,9 @@
 import type { Component } from 'vue';
 
 defineProps<{
-  items: { label: string; icon?: Component; onClick?: () => void }[];
+  items: { label: string; icon?: Component; onClick?: () => void; disabledReason?: string }[];
   plain?: boolean;
+  location?: 'bottom start' | 'bottom end';
 }>();
 </script>
 
@@ -68,5 +77,9 @@ defineProps<{
 .action-menu-item:hover,
 .action-menu-item:focus-visible {
   background: rgba(var(--v-theme-on-background), 0.05);
+}
+.action-menu-item[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
 }
 </style>

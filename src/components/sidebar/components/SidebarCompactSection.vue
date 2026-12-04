@@ -28,6 +28,7 @@
         compact
         @navigate="emit('navigate')"
         @create-project="emit('create-project')"
+        @import-jira="emit('import-jira')"
       />
     </div>
   </v-menu>
@@ -53,6 +54,7 @@ const emit = defineEmits<{
   'update:open': [value: boolean];
   navigate: [];
   'create-project': [];
+  'import-jira': [];
 }>();
 const { t } = useI18n();
 const sectionIcon = computed(() =>

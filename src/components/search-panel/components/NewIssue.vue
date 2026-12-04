@@ -5,7 +5,7 @@
     :ripple="false"
     class="new-issue-btn"
     data-tour="create-issue"
-    :disabled="!workspaceSlug || isWorkspaceLoading"
+    :disabled="!workspaceSlug || isWorkspaceLoading || (isFormsPage && !canCreateForm)"
     @click="openDialog"
   >
     <AddIcon />
@@ -20,12 +20,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, shallowRef } from 'vue';
+import { computed, defineAsyncComponent, inject, shallowRef } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
 import AddIcon from '@/components/icons/AddIcon.vue';
+import { createFormHandlerKey } from '@/modules/forms/composables/form-create-handler';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import { getStringParam } from '@/utils/object';
 
@@ -36,6 +37,9 @@ const IssueCreationDialog = defineAsyncComponent(
 
 const { t } = useI18n();
 const route = useRoute();
+const createFormHandler = inject(createFormHandlerKey, null);
+const isFormsPage = computed(() => route.name === 'forms');
+const canCreateForm = computed(() => Boolean(createFormHandler?.value));
 const { currentWorkspaceSlug, isLoading: isWorkspaceLoading } =
   storeToRefs(useWorkspaceStore());
 const workspaceSlug = computed(
@@ -47,9 +51,16 @@ const dialog = shallowRef<{
 } | null>(null);
 
 const openDialog = () => {
-  if (!workspaceSlug.value) return;
+  const slug = workspaceSlug.value;
+  if (!slug || isWorkspaceLoading.value) return;
+
+  if (isFormsPage.value) {
+    createFormHandler?.value?.();
+    return;
+  }
+
   dialog.value = {
-    workspaceSlug: workspaceSlug.value,
+    workspaceSlug: slug,
     initialProject: getStringParam(route.params.project) || undefined,
   };
 };

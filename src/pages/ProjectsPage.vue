@@ -8,16 +8,22 @@
         v-if="canCreateProject"
         class="shrink-0"
         @create="isCreateOpen = true"
+        @import-jira="isJiraImportOpen = true"
       />
     </div>
 
     <ProjectsTable :workspace-slug="workspaceSlug" />
     <NewProjectDialog v-model="isCreateOpen" :workspace-slug="workspaceSlug" />
+    <JiraImportDialog
+      v-if="isJiraImportOpen"
+      v-model="isJiraImportOpen"
+      :workspace-slug="workspaceSlug"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import NewProjectDialog from '@/components/dialogs/NewProjectDialog.vue';
@@ -33,8 +39,13 @@ const canCreateProject = computed(() =>
   checkPermissionByWs(workspaceRoleName.value, 'create-project'),
 );
 const isCreateOpen = ref(false);
+const isJiraImportOpen = ref(false);
+const JiraImportDialog = defineAsyncComponent(
+  () => import('@/modules/import-jira/components/JiraImportDialog.vue'),
+);
 
 watch(() => props.workspaceSlug, () => {
   isCreateOpen.value = false;
+  isJiraImportOpen.value = false;
 });
 </script>

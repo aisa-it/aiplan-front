@@ -7,6 +7,7 @@
       :project-memberships="projectMemberships"
       @navigate="emit('navigate')"
       @create-project="emit('create-project')"
+      @import-jira="emit('import-jira')"
       @open-notifications="emit('open-notifications', $event)"
     />
     <SidebarSprints v-else :compact="compact" @navigate="emit('navigate')" />
@@ -28,6 +29,7 @@ defineProps<{
 const emit = defineEmits<{
   navigate: [];
   'create-project': [];
+  'import-jira': [];
   'open-notifications': [target: ProjectNotificationTarget];
 }>();
 </script>
