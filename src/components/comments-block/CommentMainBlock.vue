@@ -119,7 +119,9 @@
 
 // components
 import ReplyCard from 'components/issue-panels/reply/ReplyCard.vue';
-import { nextTick, ref } from 'vue';
+import { nextTick, provide, ref } from 'vue';
+import { LOAD_REPLY_COMMENT_KEY } from 'components/issue-panels/reply/loadReplyComment';
+import { useAiDocStore } from 'src/stores/aidoc-store';
 import { Editor } from '@tiptap/vue-3';
 import CommentList, { updateBodyType } from './CommentList.vue';
 import EditorTipTapV2 from '../editorV2/EditorTipTapV2.vue';
@@ -127,7 +129,9 @@ import { isEditorEmpty } from 'src/components/editorV2/utils/editorUtils';
 import { DtoDocComment } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
 // stores
-defineProps<{
+const aidocStore = useAiDocStore();
+
+const props = defineProps<{
   commentsList: DtoDocComment[];
   docId?: string;
   isAutoSave: boolean;
@@ -159,6 +163,15 @@ const isVisibleEditor = ref(false);
 const isReplyComment = ref(false);
 const docReplyComment = ref();
 const isFullscreen = ref(false);
+
+provide(LOAD_REPLY_COMMENT_KEY, async (commentId: string) => {
+  if (!props.currentWorkspaceSlug || !props.docId) return undefined;
+  return aidocStore.getSingleComment(
+    props.currentWorkspaceSlug,
+    props.docId,
+    commentId,
+  );
+});
 
 const handleVisibleEditor = () => {
   isVisibleEditor.value = !isVisibleEditor.value;

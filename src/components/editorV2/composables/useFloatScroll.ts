@@ -127,7 +127,9 @@ export function useFloatScroll(editor: Ref<Editor | null>) {
       scrollbar.style.display = isVisible ? '' : 'none';
       if (!isVisible) return;
 
-      scrollbar.style.width = `${Math.max(0, parentRect.width)}px`;
+      // offsetWidth, а не ширина из getBoundingClientRect: та учитывает transform,
+      // и в диалоге с анимацией масштаба полоса застывала узкой
+      scrollbar.style.width = `${parent.offsetWidth}px`;
 
       const base = viewRect.bottom - OFFSET;
 

@@ -178,6 +178,7 @@ import {
   ref,
   watch,
   inject,
+  provide,
   onUnmounted,
 } from 'vue';
 
@@ -209,6 +210,7 @@ import {
 import ClickOutside from 'src/directives/click-outside';
 import CommentShowDialog from '../dialogs/IssueDialogs/CommentShowDialog.vue';
 import { issueSingleComment } from 'src/modules/single-issue/services/api';
+import { LOAD_REPLY_COMMENT_KEY } from 'components/issue-panels/reply/loadReplyComment';
 import {
   DtoIssueComment,
   DtoProjectMember,
@@ -285,6 +287,15 @@ const isEmpty = computed<boolean>(() => {
 });
 const singleComment = ref<DtoIssueComment>();
 const singleCommentInfo = ref<IDatasetComment>();
+
+provide(LOAD_REPLY_COMMENT_KEY, (commentId: string) =>
+  issueSingleComment(
+    currentWorkspaceSlug.value,
+    issueData.value.project ?? currentProjectID.value,
+    currentIssueID.value,
+    commentId,
+  ),
+);
 
 // function
 const refresh = async () => {

@@ -37,6 +37,7 @@
       :comment-preview="replyComment"
       :members="members"
       :class="preventClass"
+      :prevent-class="preventClass"
     />
   </div>
 </template>
