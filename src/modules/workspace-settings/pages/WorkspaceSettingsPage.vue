@@ -53,6 +53,13 @@
           :slug="slug"
         />
       </template>
+      <template v-else-if="tab === 'statistics'">
+        <WorkspaceStatisticsSettings
+          v-if="activeTab === 'statistics'"
+          :key="`statistics-${slug}`"
+          :slug="slug"
+        />
+      </template>
       <p v-else class="text-sm text-medium-emphasis">
         {{ t('workspaceSettings.placeholder') }}
       </p>
@@ -69,6 +76,7 @@ import { useWorkspaceStore } from '@/stores/workspace-store';
 import WorkspaceActivitiesSettings from '../components/WorkspaceActivitiesSettings.vue';
 import WorkspaceGeneralSettings from '../components/WorkspaceGeneralSettings.vue';
 import WorkspaceMembersSettings from '../components/WorkspaceMembersSettings.vue';
+import WorkspaceStatisticsSettings from '../components/WorkspaceStatisticsSettings.vue';
 
 const props = defineProps<{ slug: string }>();
 const { t } = useI18n();

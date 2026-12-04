@@ -45,6 +45,10 @@ export default {
     leaveLast: 'You are the last user in the workspace. The workspace will be deleted after you leave.',
     left: 'You left the workspace',
   },
+  statistics: {
+    loadFailed: 'Could not load statistics',
+    unknownUser: 'Unknown user',
+  },
   placeholder: 'This tab has yet to be migrated',
   accessDenied: 'Access denied',
   avatarHint: 'Supports .jpg, .png and .gif',
