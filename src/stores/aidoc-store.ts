@@ -156,7 +156,14 @@ export const useAiDocStore = defineStore('aidoc-store', {
       docId: string,
       commentId: string,
     ) {
-      return (await docApi.getDocComment(workspaceSlug, docId, commentId)).data;
+      // docId может быть адресом по слагам (`roditel/dokument`)
+      return (
+        await docApi.getDocComment(
+          workspaceSlug,
+          encodeURIComponent(docId),
+          commentId,
+        )
+      ).data;
     },
 
     async getDocCommentHistory(
