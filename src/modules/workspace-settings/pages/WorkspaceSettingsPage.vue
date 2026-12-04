@@ -46,6 +46,13 @@
         :workspace="workspace"
         :active="activeTab === 'members'"
       />
+      <template v-else-if="tab === 'activities'">
+        <WorkspaceActivitiesSettings
+          v-if="activeTab === 'activities'"
+          :key="`activities-${slug}`"
+          :slug="slug"
+        />
+      </template>
       <p v-else class="text-sm text-medium-emphasis">
         {{ t('workspaceSettings.placeholder') }}
       </p>
@@ -59,6 +66,7 @@ import { computed, ref, watch } from 'vue';
 import { useTitle } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useWorkspaceStore } from '@/stores/workspace-store';
+import WorkspaceActivitiesSettings from '../components/WorkspaceActivitiesSettings.vue';
 import WorkspaceGeneralSettings from '../components/WorkspaceGeneralSettings.vue';
 import WorkspaceMembersSettings from '../components/WorkspaceMembersSettings.vue';
 

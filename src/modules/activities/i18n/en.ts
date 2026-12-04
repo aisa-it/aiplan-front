@@ -24,5 +24,14 @@ export default {
   // Ключ 'at' нельзя: PickupPaths из vue-i18n отбрасывает имена методов массивов (Array.prototype.at)
   workspaceRelations: { inside: 'in workspace ', from: 'from workspace ', in: 'to workspace ', of: 'of workspace ' },
   workspaceRelationsShort: { from: 'from workspace', of: 'of workspace' },
-  ui: { title: 'Activity', titleWithDate: 'Activity for {date}', closeDay: 'Close activities for the selected day', noData: 'No data', bot: 'Bot' },
+  ui: {
+    title: 'Activity',
+    titleWithDate: 'Activity for {date}',
+    closeDay: 'Close activities for the selected day',
+    noData: 'No data',
+    bot: 'Bot',
+    loadFailed: 'Could not load page {page}',
+    showingLastLoadedPage: 'Showing events from the last page that loaded.',
+    retry: 'Retry',
+  },
 } satisfies typeof ru;

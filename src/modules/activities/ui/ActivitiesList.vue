@@ -23,19 +23,33 @@
       <DefaultLoader />
     </div>
 
-    <ul v-else-if="renderedActivities.length" class="m-0 px-4 py-2">
-      <ActivityItem
-        v-for="item in renderedActivities"
-        class="mb-3"
-        :key="item.activity.id ?? item.index"
-        :activity="item.activity"
-        :message="item.message"
-      />
-    </ul>
+    <template v-else>
+      <div v-if="loadFailed" class="flex flex-wrap items-center gap-x-3 px-4 py-2">
+        <div role="status">
+          <p>{{ t('activities.ui.loadFailed', { page }) }}</p>
+          <p v-if="renderedActivities.length" class="text-sm text-medium-emphasis">
+            {{ t('activities.ui.showingLastLoadedPage') }}
+          </p>
+        </div>
+        <v-btn color="primary" variant="text" @click="requestActivities()">
+          {{ t('activities.ui.retry') }}
+        </v-btn>
+      </div>
 
-    <div v-else class="flex min-h-24 items-center px-4">
-      {{ t('activities.ui.noData') }}
-    </div>
+      <ul v-if="renderedActivities.length" class="m-0 px-4 py-2">
+        <ActivityItem
+          v-for="item in renderedActivities"
+          class="mb-3"
+          :key="item.activity.id ?? item.index"
+          :activity="item.activity"
+          :message="item.message"
+        />
+      </ul>
+
+      <div v-else-if="!loadFailed" class="flex min-h-24 items-center px-4">
+        {{ t('activities.ui.noData') }}
+      </div>
+    </template>
 
     <PaginationDefault
       v-if="!loading && rowsCount > 0"
@@ -43,6 +57,7 @@
       class="justify-end px-4"
       :rows-number="rowsCount"
       :rows-per-page="rowsPerPage"
+      :rows-per-page-options="rowsPerPageOptions"
       @request="requestActivities"
     />
   </section>
@@ -69,8 +84,10 @@ const props = withDefaults(
     rows: DtoActivityEventFull[];
     rowsCount: number;
     loading?: boolean;
+    loadFailed?: boolean;
     currentDay?: string;
     context?: ActivityRenderContext;
+    rowsPerPageOptions?: readonly number[];
   }>(),
   {
     loading: false,
