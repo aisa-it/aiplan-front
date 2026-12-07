@@ -1,11 +1,11 @@
-import { computed, onScopeDispose, ref, watch } from 'vue';
-import { watchDebounced } from '@vueuse/core';
+import { computed, onScopeDispose, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type {
   DtoWorkspace,
   DtoWorkspaceMemberLight,
 } from '@aisa-it/aiplan-api-ts/src/data-contracts';
-import { useTranslatedOptions } from '@/i18n/useTranslatedOptions';
+import { memberUserId, useMemberRoles } from '@/components/settings/settings-members';
+import { useSettingsMembersTable } from '@/components/settings/useSettingsMembersTable';
 import { toast } from '@/modules/toast';
 import { workspaceApi } from '@/services/clients';
 import { useUserStore } from '@/stores/user-store';
@@ -15,7 +15,6 @@ import { isEmail } from '@/utils/validation';
 import { useWorkspaceDeparture } from './useWorkspaceDeparture';
 
 export type WorkspaceMember = DtoWorkspaceMemberLight & { isMember?: boolean };
-type SortItem = { key: string; order?: boolean | 'asc' | 'desc' };
 type Action = 'invite' | 'role' | 'email' | 'delete' | 'leave';
 
 export function useWorkspaceMembers(
@@ -31,11 +30,7 @@ export function useWorkspaceMembers(
   onScopeDispose(() => actionController.abort());
   const departWorkspace = useWorkspaceDeparture(slug, signal);
 
-  const roleOptions = useTranslatedOptions([
-    { value: 5, labelKey: 'workspaceSettings.members.guest' },
-    { value: 10, labelKey: 'workspaceSettings.members.member' },
-    { value: 15, labelKey: 'workspaceSettings.members.admin' },
-  ]);
+  const roleOptions = useMemberRoles();
   const roleTitle = (role?: number) =>
     role === 20
       ? t('workspaceSettings.members.noRole')
@@ -56,8 +51,6 @@ export function useWorkspaceMembers(
       !!currentUser.value?.is_superuser &&
       !!ownMembershipId.value,
   );
-  const memberUserId = (member: WorkspaceMember) =>
-    member.member_id || member.member?.id;
   const canChangeMember = (member: WorkspaceMember) => {
     const userId = memberUserId(member);
     return !!(
@@ -72,106 +65,23 @@ export function useWorkspaceMembers(
   const canRemoveMember = (member: WorkspaceMember) =>
     canChangeMember(member) && !member.member?.is_superuser;
 
-  const search = ref('');
-  const query = ref('');
-  const sortBy = ref<SortItem[]>([]);
-  const page = ref(1);
-  const pageSize = ref(10);
-  const rows = ref<WorkspaceMember[]>([]);
-  const filteredCount = ref(0);
-  const workspaceCount = ref<number>();
-  const loading = ref(false);
-  const loadFailed = ref(false);
-  const revision = ref(0);
-  let countRevision = -1;
   const savedEmails = new Map<string, string>();
-  const reload = () => revision.value++;
-
-  watchDebounced(
-    search,
-    (value) => {
-      query.value = value.trim();
-      page.value = 1;
-    },
-    { debounce: 700 },
-  );
-
-  watch(
-    [active, query, sortBy, page, pageSize, revision],
-    async (
-      [visible, searchQuery, sorting, currentPage, limit, version],
-      _old,
-      onCleanup,
-    ) => {
-      if (!visible) {
-        loading.value = false;
-        return;
-      }
-      const request = new AbortController();
-      onCleanup(() => request.abort());
-      const requestOptions = { signal: request.signal };
-      const sort = sorting[0];
-      const offset = (currentPage - 1) * limit;
-      loading.value = true;
-      loadFailed.value = false;
-      try {
-        const [response, unfilteredResponse] = await Promise.all([
-          workspaceApi.getWorkspaceMemberList(
-            slug,
-            {
-              offset,
-              limit,
-              search_query: searchQuery,
-              order_by: sort?.key ?? 'last_name',
-              desc: sort?.order !== 'asc',
-            },
-            requestOptions,
-          ),
-          searchQuery && countRevision !== version
-            ? workspaceApi
-                .getWorkspaceMemberList(
-                  slug,
-                  { offset: 0, limit: 1 },
-                  requestOptions,
-                )
-                .catch(() => undefined)
-            : undefined,
-        ]);
-        if (request.signal.aborted) return;
-        const entries: WorkspaceMember[] = response.data.result ?? [];
-        const count = response.data.count ?? offset + entries.length;
-        const unfilteredCount = searchQuery
-          ? unfilteredResponse?.data.count
-          : count;
-        if (unfilteredCount !== undefined) {
-          workspaceCount.value = unfilteredCount;
-          countRevision = version;
-        }
-        filteredCount.value = count;
-        const lastPage = Math.max(1, Math.ceil(filteredCount.value / limit));
-        if (currentPage > lastPage) {
-          page.value = lastPage;
-          return;
-        }
-        rows.value = entries.map((entry) => {
+  const { totalCount: workspaceCount, ...table } = useSettingsMembersTable<WorkspaceMember>(
+    active,
+    async (query, signal) => {
+      const { data } = await workspaceApi.getWorkspaceMemberList(slug, query, { signal });
+      return {
+        count: data.count,
+        result: data.result?.map((entry: WorkspaceMember) => {
           const email = savedEmails.get(memberUserId(entry) ?? '');
           return email && entry.member && !entry.member.email
             ? { ...entry, member: { ...entry.member, email } }
             : entry;
-        });
-      } catch {
-        if (!request.signal.aborted) loadFailed.value = true;
-      } finally {
-        if (!request.signal.aborted) loading.value = false;
-      }
+        }),
+      };
     },
-    { immediate: true },
   );
-
-  const changeSort = (sort: SortItem[]) => {
-    sortBy.value = sort;
-    page.value = 1;
-  };
+  const { reload } = table;
 
   const pending = ref<Action>();
   const perform = async (action: Action, request: () => Promise<void>) => {
@@ -254,22 +164,12 @@ export function useWorkspaceMembers(
     ownerId,
     canEdit,
     canLeave,
-    memberUserId,
     canChangeMember,
     canRemoveMember,
     roleOptions,
     roleTitle,
-    search,
-    sortBy,
-    changeSort,
-    page,
-    pageSize,
-    rows,
-    filteredCount,
+    ...table,
     workspaceCount,
-    loading,
-    loadFailed,
-    reload,
     pending,
     invite,
     changeRole,

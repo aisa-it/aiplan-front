@@ -150,8 +150,12 @@ let leadersRequest: AbortController | undefined;
 onScopeDispose(() => leadersRequest?.abort());
 
 const canChangeLeader = computed(() => checkPermissionByProject(userStore.projectRoleName, 'change-lead-project'));
-const isCurrent = () => !signal.aborted && workspaceStore.currentWorkspaceSlug === props.workspaceSlug &&
-  projectStore.project?.id === props.projectId;
+const isCurrent = () =>
+  !signal.aborted &&
+  workspaceStore.currentWorkspaceSlug === props.workspaceSlug &&
+  projectStore.project?.id === props.projectId &&
+  projectStore.loadedProjectRoute?.workspaceSlug === props.workspaceSlug &&
+  projectStore.loadedProjectRoute.projectKey === props.projectKey;
 const selectedLeader = computed(() => leaders.value.find(({ id }) => id === form.value.leader) ??
   (form.value.leader === persisted.value.leader ? { user: props.project.project_lead_detail ?? undefined } : undefined),
 );
@@ -192,7 +196,7 @@ async function loadLeaders() {
   try {
     while (offset !== undefined) {
       const { result, count } = await ProjectService.getProjectMembers(
-        props.workspaceSlug, props.projectKey,
+        props.workspaceSlug, props.projectId,
         { offset, limit: MEMBER_PAGE_SIZE, order_by: 'role', desc: true }, request.signal,
       );
       if (request.signal.aborted) return;
@@ -229,12 +233,13 @@ async function save() {
     !checkPermissionByProject(userStore.projectRoleName, 'project-settings')) return;
 
   const nextLeader = leaderChanged.value ? form.value.leader : null;
-  const { workspaceSlug, projectKey } = props;
+  const { workspaceSlug, projectKey, projectId } = props;
+  const requestKey = projectKey === props.project.identifier ? projectKey : projectId;
   const isCurrentRequest = () => isCurrent() && props.projectKey === projectKey;
   saving.value = true;
   try {
-    // Keep PATCH on the same URL as the project GET.
-    const updated = await ProjectService.updateProject(workspaceSlug, projectKey, {
+    // Use the same URL for PATCH and GET so the browser invalidates its cached GET.
+    const updated = await ProjectService.updateProject(workspaceSlug, requestKey, {
       default_assignees: form.value.assignees,
       default_watchers: form.value.watchers,
       ...(nextLeader ? { project_lead: nextLeader } : {}),
@@ -242,7 +247,7 @@ async function save() {
     if (!isCurrentRequest()) return;
 
     try {
-      const info = await projectStore.getProjectInfo(workspaceSlug, projectKey, signal);
+      const info = await projectStore.getProjectInfo(workspaceSlug, requestKey, signal);
       if (!isCurrentRequest()) return;
       projectStore.applyProjectInfo(workspaceSlug, projectKey, info);
     } catch {

@@ -98,7 +98,7 @@ const compactProjects = computed(() => workspaceSummary.value?.projects ?? []);
 const activeProjectParam = computed(() => {
   const { workspace, project } = route.params;
   if (
-    route.name !== 'project' ||
+    (route.name !== 'project' && route.name !== 'project-settings') ||
     workspace !== workspaceSlug.value ||
     typeof project !== 'string'
   ) return;
