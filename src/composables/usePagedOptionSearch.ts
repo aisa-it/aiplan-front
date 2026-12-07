@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef, watch, type Ref } from 'vue';
 
-export const useCreateIssueOptionSearch = <T extends { id?: string }>(
+export const usePagedOptionSearch = <T extends { id?: string }>(
   load: Ref<
     (search: string, offset: number, signal: AbortSignal) =>
       Promise<{ items: T[]; nextOffset?: number }>
@@ -11,7 +11,9 @@ export const useCreateIssueOptionSearch = <T extends { id?: string }>(
   const items = shallowRef<T[]>([]);
   const isLoading = ref(false);
   const nextOffset = ref<number>();
+  const failedOffset = ref<number>();
   const hasMore = computed(() => nextOffset.value !== undefined);
+  const loadFailed = computed(() => failedOffset.value !== undefined);
   let loadPage: ((offset: number) => Promise<void>) | undefined;
 
   const loadMore = () => {
@@ -20,11 +22,18 @@ export const useCreateIssueOptionSearch = <T extends { id?: string }>(
     }
   };
 
+  const retry = () => {
+    if (!isLoading.value && failedOffset.value !== undefined) {
+      void loadPage?.(failedOffset.value);
+    }
+  };
+
   watch(
     [menu, search, load],
     ([isOpen, searchValue, loadOptions], _, onCleanup) => {
       items.value = [];
       nextOffset.value = undefined;
+      failedOffset.value = undefined;
       isLoading.value = isOpen;
       if (!isOpen) return;
 
@@ -44,8 +53,9 @@ export const useCreateIssueOptionSearch = <T extends { id?: string }>(
           }
           items.value = [...unique.values()];
           nextOffset.value = result.nextOffset;
+          failedOffset.value = undefined;
         } catch {
-          // The HTTP client reports request errors.
+          if (!signal.aborted) failedOffset.value = offset;
         } finally {
           if (!signal.aborted) isLoading.value = false;
         }
@@ -63,5 +73,5 @@ export const useCreateIssueOptionSearch = <T extends { id?: string }>(
     },
   );
 
-  return { menu, search, items, isLoading, hasMore, loadMore };
+  return { menu, search, items, isLoading, hasMore, loadMore, loadFailed, retry };
 };

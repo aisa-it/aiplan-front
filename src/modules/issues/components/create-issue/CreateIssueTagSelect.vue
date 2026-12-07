@@ -176,7 +176,7 @@ import {
   createIssueTag,
   loadCreateIssueTags,
 } from '../../api/create-issue-options.source';
-import { useCreateIssueOptionSearch } from '../../composables/useCreateIssueOptionSearch';
+import { usePagedOptionSearch } from '@/composables/usePagedOptionSearch';
 
 const HEX_COLOR = /^#(?:[\da-f]{3}|[\da-f]{6})$/i;
 const TAG_COLORS = {
@@ -274,7 +274,7 @@ const {
   search,
   items: matches,
   isLoading,
-} = useCreateIssueOptionSearch(load);
+} = usePagedOptionSearch(load);
 const selected = shallowRef<DtoLabelLight[]>([]);
 const items = computed(() => {
   const matchedIds = new Set(matches.value.map(({ id }) => id));

@@ -2,12 +2,14 @@ import type {
   AiplanCreateProjectRequest,
   AiplanProjectNotificationRequest,
   DtoProject,
+  DtoProjectMemberLight,
   TypesViewProps,
 } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
 import { projectsApi } from './clients';
 
 type ProjectListQuery = Parameters<typeof projectsApi.getProjectList>[1];
+type ProjectMemberListQuery = Parameters<typeof projectsApi.getProjectMemberList>[2];
 
 export type ProjectDetails = DtoProject & {
   member_attachments_allowed?: boolean;
@@ -55,6 +57,22 @@ export const ProjectService = {
         signal,
       })
     ).data;
+  },
+
+  async getProjectMembers(
+    workspaceSlug: string,
+    projectId: string,
+    query: ProjectMemberListQuery,
+    signal: AbortSignal,
+  ) {
+    const { data } = await projectsApi.getProjectMemberList(
+      workspaceSlug, projectId, query, { signal },
+    );
+    return {
+      result: (data.result ?? []) as DtoProjectMemberLight[],
+      count: data.count,
+      currentMembership: data.my_entity as DtoProjectMemberLight | undefined,
+    };
   },
 
   async updateMyNotifications(

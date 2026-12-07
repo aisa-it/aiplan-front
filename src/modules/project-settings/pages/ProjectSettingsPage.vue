@@ -26,6 +26,15 @@
         :project-id="project.id"
         :project="project"
       />
+      <ProjectControlSettings
+        v-else-if="tab.value === 'control'"
+        :key="`${workspaceSlug}:${project.id}`"
+        :workspace-slug="workspaceSlug"
+        :project-id="project.id"
+        :project-key="projectKey"
+        :project="project"
+        :active="activeTab === 'control'"
+      />
       <p v-else class="text-sm text-medium-emphasis">
         {{ t('projectSettings.placeholder') }}
       </p>
@@ -45,6 +54,7 @@ import { useProjectStore } from '@/stores/project-store';
 import { useUserStore } from '@/stores/user-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import ProjectGeneralSettings from '../components/ProjectGeneralSettings.vue';
+import ProjectControlSettings from '../components/ProjectControlSettings.vue';
 
 const props = defineProps<{ workspaceSlug: string; projectKey: string }>();
 const { t } = useI18n();
