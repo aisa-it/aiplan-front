@@ -6,24 +6,12 @@
       {{ t('workspaceSettings.title', { name: workspace.name ?? '' }) }}
     </h1>
 
-    <v-tabs
+    <SettingsTabs
       v-model="activeTab"
-      :aria-label="t('selectWorkspace.settings')"
-      color="icon"
-      hide-slider
-      class="workspace-settings-tabs mb-8"
-    >
-      <v-tab
-        v-for="tab in tabs"
-        :key="tab"
-        :value="tab"
-        :id="'workspace-tab-' + tab"
-        :aria-controls="'workspace-panel-' + tab"
-        :data-id="tabDataIds[tab]"
-      >
-        {{ t(`workspaceSettings.tabs.${tab}`) }}
-      </v-tab>
-    </v-tabs>
+      :label="t('selectWorkspace.settings')"
+      :tabs="tabItems"
+      id-prefix="workspace"
+    />
 
     <div
       v-for="tab in tabs"
@@ -75,6 +63,7 @@ import { storeToRefs } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { useTitle } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
+import SettingsTabs from '@/components/settings/SettingsTabs.vue';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import WorkspaceActivitiesSettings from '../components/WorkspaceActivitiesSettings.vue';
 import WorkspaceGeneralSettings from '../components/WorkspaceGeneralSettings.vue';
@@ -100,6 +89,13 @@ const tabDataIds: Partial<Record<(typeof tabs)[number], string>> = {
   members: 'members-workspace-settings',
   integrations: 'integration-workspace-settings',
 };
+const tabItems = computed(() =>
+  tabs.map((tab) => ({
+    value: tab,
+    label: t(`workspaceSettings.tabs.${tab}`),
+    dataId: tabDataIds[tab],
+  })),
+);
 
 watch(
   () => props.slug,
@@ -118,39 +114,3 @@ useTitle(
   { restoreOnUnmount: (original) => original },
 );
 </script>
-
-<style scoped>
-.workspace-settings-tabs {
-  --v-tabs-height: 48px;
-}
-
-.workspace-settings-tabs :deep(.v-slide-group__content) {
-  align-items: center;
-  gap: 20px;
-  padding-inline: 4px;
-}
-
-.workspace-settings-tabs :deep(.v-tab) {
-  min-width: 150px;
-  height: 36px;
-  border-radius: 8px;
-  box-shadow: var(--shadow-default);
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-.workspace-settings-tabs :deep(.v-tab--selected) {
-  background-color: rgb(var(--v-theme-border));
-  box-shadow: none;
-}
-
-@media (max-width: 600px) {
-  .workspace-settings-tabs :deep(.v-slide-group__content) {
-    gap: 8px;
-  }
-
-  .workspace-settings-tabs :deep(.v-tab) {
-    min-width: max-content;
-  }
-}
-</style>

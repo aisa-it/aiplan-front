@@ -183,9 +183,9 @@ function projectMenuItems(project: DtoProjectLight) {
 
 function openProjectSettings(project: DtoProjectLight) {
   if (!workspaceSlug.value) return;
-  const target = getProjectRoute(workspaceSlug.value, project);
+  const target = getProjectRoute(workspaceSlug.value, project, 'project-settings');
   if (!target) return;
-  void router.push(`${router.resolve(target).path}/settings`);
+  void router.push(target);
   emit('navigate');
 }
 

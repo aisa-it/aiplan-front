@@ -1,5 +1,7 @@
 import type { NavigationHookAfter, RouteLocationNormalized } from 'vue-router';
 import { storeToRefs } from 'pinia';
+import { i18n } from '@/i18n';
+import { toast } from '@/modules/toast';
 
 import { useProjectStore } from '@/stores/project-store';
 import { useUserStore } from '@/stores/user-store';
@@ -37,6 +39,10 @@ export const loadProjectGuard = async (to: RouteLocationNormalized) => {
     if (!checkPermissionByProject(role, 'show-project')) {
       window.location.href = '/access-denied';
       return false;
+    }
+    if (to.name === 'project-settings' && !checkPermissionByProject(role, 'project-settings')) {
+      toast.error(i18n.global.t('projectSettings.accessDenied'));
+      return { name: 'project', params: { workspace, project }, replace: true };
     }
     resolvedProjects.set(to, () => {
       projectStore.applyProjectInfo(workspace, project, info);

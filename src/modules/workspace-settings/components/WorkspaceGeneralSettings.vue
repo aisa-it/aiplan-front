@@ -338,7 +338,7 @@ import {
   useWorkspaceSettings,
   workspaceLeaderName,
 } from '../composables/useWorkspaceSettings';
-import WorkspaceSettingsRow from './WorkspaceSettingsRow.vue';
+import WorkspaceSettingsRow from '@/components/settings/SettingsRow.vue';
 
 const props = defineProps<{ slug: string; workspace: DtoWorkspace }>();
 const { t } = useI18n();

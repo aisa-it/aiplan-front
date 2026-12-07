@@ -31,7 +31,7 @@ const items = computed(() => {
   if (!project) return [];
   const route = getProjectRoute(props.workspaceSlug, project);
   if (!route) return [];
-  const { path, href } = router.resolve(route);
+  const { href } = router.resolve(route);
 
   return [
     ...(props.canOpenSettings
@@ -40,7 +40,7 @@ const items = computed(() => {
             label: t('projects.settings'),
             icon: SettingsIcon,
             onClick: () => {
-              void router.push(`${path}/settings`);
+              void router.push({ ...route, name: 'project-settings' });
               emit('navigate');
             },
           },
