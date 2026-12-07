@@ -19,6 +19,7 @@ interface UpdateViewSettingsOptions {
 
 export const useProjectStore = defineStore('project-store', () => {
   const project = ref<DtoProject>();
+  const loadedProjectRoute = ref<{ workspaceSlug: string; projectKey: string }>();
   const meInProject = ref<DtoProjectMemberWithLead>();
   const isLoading = ref(false);
   let latestProjectRequest = 0;
@@ -66,6 +67,7 @@ export const useProjectStore = defineStore('project-store', () => {
     projectId: string,
     info: ProjectInfo,
   ) => {
+    loadedProjectRoute.value = { workspaceSlug, projectKey: projectId };
     project.value = info.project;
     meInProject.value = info.membership;
     confirmedViewSettings.set(
@@ -139,6 +141,7 @@ export const useProjectStore = defineStore('project-store', () => {
 
   return {
     project,
+    loadedProjectRoute,
     meInProject,
     isLoading,
     getProjectInfo,

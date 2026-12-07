@@ -87,6 +87,15 @@ const router = createRouter({
           }),
         },
         {
+          path: ':workspace/projects/:project/settings',
+          name: 'project-settings',
+          component: () => import('@/modules/project-settings/pages/ProjectSettingsPage.vue'),
+          props: (route) => ({
+            workspaceSlug: getStringParam(route.params.workspace),
+            projectKey: getStringParam(route.params.project),
+          }),
+        },
+        {
           path: ':workspace/sprints',
           name: 'sprints',
           component: () => import('@/pages/SprintsPage.vue'),
