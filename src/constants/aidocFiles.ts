@@ -54,6 +54,6 @@ export const AIDOC_ACCEPT_FILE_TYPES_STRING = AIDOC_ACCEPTABLE_FILE_FORMATS.map(
   (ext) => `.${ext}`,
 ).join(',');
 
-export const MAX_SIZE_FILE_VALUE = 4;
+export const MAX_SIZE_FILE_VALUE = 20;
 export const MAX_SIZE_FILE_UNIT = 'гб';
-export const MAX_SIZE_FILE = 4 * 1024 * 1024 * 1024; // 4гб
+export const MAX_SIZE_FILE = 20 * 1024 * 1024 * 1024; // 20гб
