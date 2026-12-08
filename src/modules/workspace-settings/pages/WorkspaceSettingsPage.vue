@@ -35,10 +35,11 @@
         :active="activeTab === 'members'"
       />
       <template v-else-if="tab === 'activities'">
-        <WorkspaceActivitiesSettings
+        <EntityActivitiesList
           v-if="activeTab === 'activities'"
           :key="`activities-${slug}`"
-          :slug="slug"
+          :workspace-slug="slug"
+          :entity="{ type: 'workspace' }"
         />
       </template>
       <template v-else-if="tab === 'statistics'">
@@ -64,8 +65,8 @@ import { computed, ref, watch } from 'vue';
 import { useTitle } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import SettingsTabs from '@/components/settings/SettingsTabs.vue';
+import { EntityActivitiesList } from '@/modules/activities';
 import { useWorkspaceStore } from '@/stores/workspace-store';
-import WorkspaceActivitiesSettings from '../components/WorkspaceActivitiesSettings.vue';
 import WorkspaceGeneralSettings from '../components/WorkspaceGeneralSettings.vue';
 import WorkspaceIntegrationsSettings from '../components/WorkspaceIntegrationsSettings.vue';
 import WorkspaceMembersSettings from '../components/WorkspaceMembersSettings.vue';
