@@ -37,7 +37,7 @@
     <span
       v-if="!isAvailable && !downloadProgress"
       style="color: #dc3e3e !important; white-space: nowrap"
-      >Ошибка! Неподходящий формат или размер файла!</span
+      >Ошибка! Файл превышает максимальный размер!</span
     >
   </q-item>
 </template>
@@ -45,10 +45,7 @@
 import { format } from 'quasar';
 import { computed, onMounted, ref } from 'vue';
 import DocumentIcon from 'src/components/icons/DocumentIcon.vue';
-import {
-  AIDOC_ACCEPTABLE_FILE_FORMATS,
-  MAX_SIZE_FILE,
-} from 'src/constants/aidocFiles';
+import { MAX_SIZE_FILE } from 'src/constants/aidocFiles';
 
 const props = defineProps<{ row: File }>();
 const emits = defineEmits<{
@@ -69,10 +66,7 @@ const fileSize = computed(() => {
 });
 
 const isAvailable = computed(() => {
-  return (
-    AIDOC_ACCEPTABLE_FILE_FORMATS.includes(fileAtr.value.extension) &&
-    fileSize.value < MAX_SIZE_FILE
-  );
+  return fileSize.value <= MAX_SIZE_FILE;
 });
 
 const handleDelete = () => {

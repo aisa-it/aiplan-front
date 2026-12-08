@@ -129,7 +129,6 @@
               ref="fileInput"
               style="display: none"
               multiple
-              :accept="acceptFileTypes"
             />
             <div class="q-mt-xs">
               <AidocAttachmentsInfo />
@@ -220,8 +219,9 @@ import { getDocumentLink } from 'src/utils/links';
 import { getSuccessCreateDocMessage } from 'src/utils/notifications';
 //types
 import {
-  AIDOC_ACCEPT_FILE_TYPES_STRING,
   MAX_SIZE_FILE,
+  MAX_SIZE_FILE_VALUE,
+  MAX_SIZE_FILE_UNIT,
 } from 'src/constants/aidocFiles';
 import { DtoWorkspaceMember } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
@@ -246,9 +246,6 @@ const { rootDocs } = storeToRefs(docStore);
 const { user } = storeToRefs(userStore);
 const { parentDocId, selectedDocId, selectedDocTitle } =
   storeToRefs(aidocStore);
-
-//constants
-const acceptFileTypes = AIDOC_ACCEPT_FILE_TYPES_STRING;
 
 //state
 const state = reactive({
@@ -343,7 +340,7 @@ const onLoadFile = (event: Event) => {
 
   if (tooLargeFiles.length) {
     tooLargeFiles.forEach((file) => {
-      const message = `Данный файл превышает максимальный размер 50MB: ${file.name}`;
+      const message = `Данный файл превышает максимальный размер ${MAX_SIZE_FILE_VALUE}${MAX_SIZE_FILE_UNIT}: ${file.name}`;
       setNotificationView({
         open: true,
         type: 'error',
