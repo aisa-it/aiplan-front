@@ -58,6 +58,14 @@
         :project-id="project.id"
         :active="activeTab === 'labels'"
       />
+      <KeepAlive v-else-if="tab.value === 'rules'" :key="`${workspaceSlug}:${projectKey}:${project.id}`">
+        <ProjectRulesSettings
+          v-if="activeTab === 'rules'"
+          :workspace-slug="workspaceSlug"
+          :project-id="project.id"
+          :project-key="projectKey"
+        />
+      </KeepAlive>
       <p v-else class="text-sm text-medium-emphasis">
         {{ t('projectSettings.placeholder') }}
       </p>
@@ -81,6 +89,7 @@ import ProjectControlSettings from '../components/ProjectControlSettings.vue';
 import ProjectMembersSettings from '../components/ProjectMembersSettings.vue';
 import ProjectStatesSettings from '../components/ProjectStatesSettings.vue';
 import ProjectLabelsSettings from '../components/ProjectLabelsSettings.vue';
+import ProjectRulesSettings from '../components/ProjectRulesSettings.vue';
 
 const props = defineProps<{ workspaceSlug: string; projectKey: string }>();
 const { t } = useI18n();
