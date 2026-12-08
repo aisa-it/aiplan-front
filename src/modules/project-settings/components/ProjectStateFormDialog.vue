@@ -12,7 +12,7 @@
         <v-card-text class="grid gap-4">
           <v-text-field
             v-model="name"
-            :label="t('projectSettings.states.name')"
+            :label="t('projectSettings.fields.name')"
             :error-messages="nameTouched && !name.trim() ? t('projectSettings.states.nameRequired') : undefined"
             density="compact"
             hide-details="auto"
@@ -34,12 +34,12 @@
           />
           <v-text-field
             v-model="color"
-            :label="t('projectSettings.states.color')"
+            :label="t('projectSettings.fields.color')"
             density="compact"
             hide-details
           >
             <template #append-inner>
-              <ProjectColorPicker v-model="color" :label="t('projectSettings.states.color')" :disabled="pending" />
+              <ProjectColorPicker v-model="color" :label="t('projectSettings.fields.color')" :disabled="pending" />
             </template>
           </v-text-field>
           <v-checkbox

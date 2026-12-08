@@ -150,26 +150,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useAppTheme } from '@/composables/useAppTheme';
+import { useProjectPalette } from '../composables/useProjectPalette';
 
-defineProps<{ label: string; disabled?: boolean }>();
+const props = defineProps<{ label: string; disabled?: boolean; opaqueOnly?: boolean }>();
 const selected = defineModel<string>({ required: true });
 const { t } = useI18n();
-const { isDark } = useAppTheme();
-
-const lightPalette = [
-  '#0E224C', '#0E5159', '#205024', '#6F551C', '#664500', '#411111', '#66214D',
-  '#1C3A80', '#14757F', '#2E7032', '#9F792A', '#A36100', '#7F2222', '#963171',
-  '#2A52B3', '#1A99A5', '#3C9040', '#CF9D39', '#E07D00', '#BD3434', '#C64195',
-  '#1F66FF', '#05A5B4', '#1DAF22', '#FF9200', '#FF5F00', '#FF0505', '#FD0080',
-];
-const darkPalette = [
-  '#78A0FF', '#34B3BF', '#56AA5A', '#EAB959', '#FF9A20', '#E35555', '#E35CB0',
-  '#9EBCFF', '#62C4CD', '#7CBE80', '#F1CD89', '#FFB860', '#F08282', '#EB82C2',
-  '#B1CAFF', '#90D5DB', '#A2D2A6', '#F7E1B9', '#FFD6A0', '#FFAFAF', '#F3A8D4',
-  '#6A8DE6', '#4AA0A8', '#679A6A', '#D4B572', '#F29A4D', '#D15A5A', '#D16FA6',
-];
-const palette = computed(() => isDark.value ? darkPalette : lightPalette);
+const { isDark, palette } = useProjectPalette();
 
 type Format = 'hex' | 'rgb';
 type Channel = 'r' | 'g' | 'b';
@@ -190,7 +176,12 @@ const input = ref('');
 
 const hex = computed(() => formatColor(color.value, 'hex'));
 const hasAlpha = computed(() => color.value.alpha !== undefined);
-const validInput = computed(() => !!readColor(input.value, format.value));
+const parsedInput = computed(() => {
+  const parsed = readColor(input.value, format.value);
+  if (props.opaqueOnly && parsed?.alpha !== undefined) return;
+  return parsed;
+});
+const validInput = computed(() => !!parsedInput.value);
 
 function readColor(value: string, type: Format): Color | undefined {
   const text = value.trim();
@@ -225,14 +216,14 @@ function setFormat(value: Format) {
 }
 
 function setColor(value: Color) {
-  color.value = value;
-  input.value = formatColor(value, format.value);
+  const { r, g, b } = value;
+  color.value = props.opaqueOnly ? { r, g, b } : value;
+  input.value = formatColor(color.value, format.value);
 }
 
 function updateInput(event: Event) {
   input.value = (event.target as HTMLInputElement).value;
-  const parsed = readColor(input.value, format.value);
-  if (parsed) color.value = parsed;
+  if (parsedInput.value) color.value = parsedInput.value;
 }
 
 function setPaletteColor(value: string) {
@@ -266,7 +257,7 @@ watch(open, (isOpen) => {
 
 function confirm() {
   if (!validInput.value) return;
-  selected.value = formatColor(color.value, sourceFormat());
+  selected.value = formatColor(color.value, props.opaqueOnly ? 'hex' : sourceFormat());
   open.value = false;
 }
 </script>
