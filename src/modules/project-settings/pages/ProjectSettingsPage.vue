@@ -5,10 +5,11 @@
     </h1>
 
     <SettingsTabs
-      v-model="activeTab"
+      :model-value="activeTab"
       :label="t('projects.settings')"
       :tabs="tabs"
       id-prefix="project-settings"
+      @update:model-value="selectTab"
     />
 
     <div
@@ -74,10 +75,40 @@
           :entity="{ type: 'project', id: project.id, identifier: project.identifier ?? projectKey }"
         />
       </template>
+      <template v-else-if="tab.value === 'templates'">
+        <ProjectIssueTemplatesSettings
+          v-if="activeTab === 'templates'"
+          :key="`${workspaceSlug}:${project.id}`"
+          v-model:dirty="templateDirty"
+          v-model:busy="templateBusy"
+          :workspace-slug="workspaceSlug"
+          :project-id="project.id"
+          :project-identifier="project.identifier ?? projectKey"
+        />
+      </template>
       <p v-else class="text-sm text-medium-emphasis">
         {{ t('projectSettings.placeholder') }}
       </p>
     </div>
+    <v-dialog
+      :model-value="!!confirmDiscard"
+      :aria-label="t('projectSettings.templates.discardTitle')"
+      max-width="550"
+      @update:model-value="(open) => { if (!open) finishDiscard(false); }"
+    >
+      <v-card rounded="xl">
+        <v-card-title class="whitespace-normal">{{ t('projectSettings.templates.discardTitle') }}</v-card-title>
+        <v-card-text>{{ t('projectSettings.templates.discardText') }}</v-card-text>
+        <v-card-actions class="flex-wrap justify-end gap-y-2">
+          <v-btn variant="outlined" color="primary" height="40" min-width="180" @click="finishDiscard(false)">
+            {{ t('projectSettings.templates.backToTemplate') }}
+          </v-btn>
+          <v-btn variant="flat" color="primary" height="40" min-width="180" @click="finishDiscard(true)">
+            {{ t('common.actions.close') }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
   <PageLoader v-else />
 </template>
@@ -85,8 +116,9 @@
 <script setup lang="ts">
 import { useTitle } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
-import { computed, ref, watch } from 'vue';
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import PageLoader from '@/components/loaders/PageLoader.vue';
 import SettingsTabs from '@/components/settings/SettingsTabs.vue';
 import { EntityActivitiesList } from '@/modules/activities';
@@ -99,6 +131,7 @@ import ProjectMembersSettings from '../components/ProjectMembersSettings.vue';
 import ProjectStatesSettings from '../components/ProjectStatesSettings.vue';
 import ProjectLabelsSettings from '../components/ProjectLabelsSettings.vue';
 import ProjectRulesSettings from '../components/ProjectRulesSettings.vue';
+import ProjectIssueTemplatesSettings from '../components/ProjectIssueTemplatesSettings.vue';
 
 const props = defineProps<{ workspaceSlug: string; projectKey: string }>();
 const { t } = useI18n();
@@ -130,7 +163,11 @@ const tabKeys = [
   'workflow',
   'dictionaries',
 ] as const;
-const activeTab = ref<(typeof tabKeys)[number]>('general');
+type ProjectSettingsTab = (typeof tabKeys)[number];
+const activeTab = ref<ProjectSettingsTab>('general');
+const templateDirty = ref(false);
+const templateBusy = ref(false);
+const confirmDiscard = shallowRef<(confirmed: boolean) => void>();
 const tabs = computed(() =>
   tabKeys
     .filter((tab) =>
@@ -140,7 +177,38 @@ const tabs = computed(() =>
     .map((value) => ({ value, label: t(`projectSettings.tabs.${value}`) })),
 );
 
+function confirmTemplateExit() {
+  if (activeTab.value !== 'templates') return true;
+  if (templateBusy.value) return false;
+  if (!templateDirty.value) return true;
+
+  return new Promise<boolean>((resolve) => {
+    confirmDiscard.value?.(false);
+    confirmDiscard.value = resolve;
+  });
+}
+
+function finishDiscard(confirmed: boolean) {
+  const resolve = confirmDiscard.value;
+  confirmDiscard.value = undefined;
+  resolve?.(confirmed);
+}
+
+async function selectTab(tab: ProjectSettingsTab) {
+  if (tab !== activeTab.value && await confirmTemplateExit()) activeTab.value = tab;
+}
+
+onBeforeRouteLeave(confirmTemplateExit);
+onBeforeRouteUpdate((to, from) => {
+  if (to.params.workspace === from.params.workspace && to.params.project === from.params.project) return true;
+  return confirmTemplateExit();
+});
+onScopeDispose(() => finishDiscard(false));
+
 watch([() => props.workspaceSlug, () => project.value?.id], () => {
+  finishDiscard(false);
+  templateDirty.value = false;
+  templateBusy.value = false;
   activeTab.value = 'general';
 });
 useTitle(computed(() =>
