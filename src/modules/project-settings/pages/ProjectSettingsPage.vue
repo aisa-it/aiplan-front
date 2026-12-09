@@ -66,6 +66,14 @@
           :project-key="projectKey"
         />
       </KeepAlive>
+      <template v-else-if="tab.value === 'activities'">
+        <EntityActivitiesList
+          v-if="activeTab === 'activities'"
+          :key="`${workspaceSlug}:${project.id}`"
+          :workspace-slug="workspaceSlug"
+          :entity="{ type: 'project', id: project.id, identifier: project.identifier ?? projectKey }"
+        />
+      </template>
       <p v-else class="text-sm text-medium-emphasis">
         {{ t('projectSettings.placeholder') }}
       </p>
@@ -81,6 +89,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PageLoader from '@/components/loaders/PageLoader.vue';
 import SettingsTabs from '@/components/settings/SettingsTabs.vue';
+import { EntityActivitiesList } from '@/modules/activities';
 import { useProjectStore } from '@/stores/project-store';
 import { useUserStore } from '@/stores/user-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
