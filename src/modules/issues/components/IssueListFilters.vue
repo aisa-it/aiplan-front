@@ -39,6 +39,7 @@ const props = defineProps<{
   settings?: TypesViewProps;
   statuses: (DtoStateLight & { ids?: string[] })[];
   propertyTemplates?: DtoProjectPropertyTemplate[];
+  hiddenColumns?: string[];
   optionsLoading: boolean;
   sprint?: boolean;
 }>();
@@ -47,10 +48,9 @@ const { t } = useI18n();
 const { platform } = useDisplay();
 
 const columnOptions = computed<IssueFilterColumnOption[]>(() => [
-  ...DEFAULT_VISIBLE_ISSUE_COLUMNS.map((key) => ({
-    key,
-    title: t(`issues.columns.${key}`),
-  })),
+  ...DEFAULT_VISIBLE_ISSUE_COLUMNS
+    .filter((key) => !props.hiddenColumns?.includes(key))
+    .map((key) => ({ key, title: t(`issues.columns.${key}`) })),
   ...(props.sprint ? [{ key: 'project' as const, title: t('issues.columns.project') }] : []),
   ...(props.propertyTemplates ?? [])
     .filter((template) => template.id && template.name)
