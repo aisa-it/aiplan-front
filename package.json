@@ -34,6 +34,7 @@
     "@tiptap/starter-kit": "3.10.1",
     "@tiptap/suggestion": "3.10.1",
     "@tiptap/vue-3": "3.10.1",
+    "@vue-flow/core": "1.48.2",
     "@vueuse/core": "^14.4.0",
     "altcha": "^3.2.1",
     "axios": "^1.19.0",
