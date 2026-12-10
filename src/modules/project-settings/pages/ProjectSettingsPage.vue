@@ -94,6 +94,17 @@
         :project-key="projectKey"
         :active="activeTab === 'properties'"
       />
+      <template v-else-if="tab.value === 'workflow'">
+        <ProjectWorkflowSettings
+          v-if="activeTab === 'workflow'"
+          :key="`${workspaceSlug}:${projectKey}:${project.id}`"
+          v-model:busy="workflowBusy"
+          :workspace-slug="workspaceSlug"
+          :project-key="projectKey"
+          :project-id="project.id"
+          :initial-flow="project.states_flow"
+        />
+      </template>
       <p v-else class="text-sm text-medium-emphasis">
         {{ t('projectSettings.placeholder') }}
       </p>
@@ -124,7 +135,7 @@
 <script setup lang="ts">
 import { useTitle } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
-import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue';
+import { computed, defineAsyncComponent, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import PageLoader from '@/components/loaders/PageLoader.vue';
@@ -141,6 +152,11 @@ import ProjectLabelsSettings from '../components/ProjectLabelsSettings.vue';
 import ProjectRulesSettings from '../components/ProjectRulesSettings.vue';
 import ProjectIssueTemplatesSettings from '../components/ProjectIssueTemplatesSettings.vue';
 import ProjectPropertiesSettings from '../components/ProjectPropertiesSettings.vue';
+
+const ProjectWorkflowSettings = defineAsyncComponent({
+  loader: () => import('../components/ProjectWorkflowSettings.vue'),
+  loadingComponent: PageLoader,
+});
 
 const props = defineProps<{ workspaceSlug: string; projectKey: string }>();
 const { t } = useI18n();
@@ -176,6 +192,7 @@ type ProjectSettingsTab = (typeof tabKeys)[number];
 const activeTab = ref<ProjectSettingsTab>('general');
 const templateDirty = ref(false);
 const templateBusy = ref(false);
+const workflowBusy = ref(false);
 const confirmDiscard = shallowRef<(confirmed: boolean) => void>();
 const tabs = computed(() =>
   tabKeys
@@ -186,7 +203,8 @@ const tabs = computed(() =>
     .map((value) => ({ value, label: t(`projectSettings.tabs.${value}`) })),
 );
 
-function confirmTemplateExit() {
+function confirmSettingsExit() {
+  if (workflowBusy.value) return false;
   if (activeTab.value !== 'templates') return true;
   if (templateBusy.value) return false;
   if (!templateDirty.value) return true;
@@ -204,13 +222,13 @@ function finishDiscard(confirmed: boolean) {
 }
 
 async function selectTab(tab: ProjectSettingsTab) {
-  if (tab !== activeTab.value && await confirmTemplateExit()) activeTab.value = tab;
+  if (tab !== activeTab.value && await confirmSettingsExit()) activeTab.value = tab;
 }
 
-onBeforeRouteLeave(confirmTemplateExit);
+onBeforeRouteLeave(confirmSettingsExit);
 onBeforeRouteUpdate((to, from) => {
   if (to.params.workspace === from.params.workspace && to.params.project === from.params.project) return true;
-  return confirmTemplateExit();
+  return confirmSettingsExit();
 });
 onScopeDispose(() => finishDiscard(false));
 
@@ -218,6 +236,7 @@ watch([() => props.workspaceSlug, () => project.value?.id], () => {
   finishDiscard(false);
   templateDirty.value = false;
   templateBusy.value = false;
+  workflowBusy.value = false;
   activeTab.value = 'general';
 });
 useTitle(computed(() =>

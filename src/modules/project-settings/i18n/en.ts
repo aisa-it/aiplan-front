@@ -15,6 +15,16 @@ export default {
     dictionaries: 'Dictionaries',
   },
   placeholder: 'This tab has yet to be migrated',
+  workflow: {
+    title: 'Workflow',
+    guide: 'Use arrows to specify the allowed transitions between statuses:',
+    unrestrictedState: 'If no arrows point to a status, you can transition to it from any other status',
+    creationNodeGuide: 'The circle represents task creation',
+    adminGuide: 'These transitions do not apply to project administrators',
+    diagram: 'Status transition diagram',
+    creationNode: 'Task creation',
+    saved: 'Workflow saved successfully',
+  },
   properties: {
     defaults: 'Default properties',
     custom: 'Custom properties',
