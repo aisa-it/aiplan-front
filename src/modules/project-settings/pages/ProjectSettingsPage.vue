@@ -86,6 +86,14 @@
           :project-identifier="project.identifier ?? projectKey"
         />
       </template>
+      <ProjectPropertiesSettings
+        v-else-if="tab.value === 'properties'"
+        :key="`${workspaceSlug}:${project.id}`"
+        :workspace-slug="workspaceSlug"
+        :project-id="project.id"
+        :project-key="projectKey"
+        :active="activeTab === 'properties'"
+      />
       <p v-else class="text-sm text-medium-emphasis">
         {{ t('projectSettings.placeholder') }}
       </p>
@@ -132,6 +140,7 @@ import ProjectStatesSettings from '../components/ProjectStatesSettings.vue';
 import ProjectLabelsSettings from '../components/ProjectLabelsSettings.vue';
 import ProjectRulesSettings from '../components/ProjectRulesSettings.vue';
 import ProjectIssueTemplatesSettings from '../components/ProjectIssueTemplatesSettings.vue';
+import ProjectPropertiesSettings from '../components/ProjectPropertiesSettings.vue';
 
 const props = defineProps<{ workspaceSlug: string; projectKey: string }>();
 const { t } = useI18n();

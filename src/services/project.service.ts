@@ -87,7 +87,7 @@ export const ProjectService = {
     return (await projectsApi.createProject(workspaceSlug, data)).data;
   },
 
-  async updateProject(workspaceSlug: string, projectId: string, data: ProjectDetails, signal: AbortSignal) {
+  async updateProject(workspaceSlug: string, projectId: string, data: ProjectDetails, signal?: AbortSignal) {
     return (await projectsApi.updateProject(workspaceSlug, projectId, data, { signal })).data;
   },
 

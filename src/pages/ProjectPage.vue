@@ -19,7 +19,8 @@
       </div>
       <IssueListFilters
         v-if="issueListScope && !isLoading && !isCalendar"
-        :settings="meInProject?.view_props"
+        :settings="viewSettings"
+        :hidden-columns="project?.hide_fields"
         :statuses="statuses"
         :property-templates="propertyTemplates"
         :options-loading="optionsLoading"
@@ -67,13 +68,13 @@
           :key="`calendar:${issueListScope.workspaceSlug}:${issueListScope.projectId}`"
           :scope="issueListScope"
           :workspace-id="workspaceInfo?.id"
-          :view-settings="meInProject?.view_props"
+          :view-settings="viewSettings"
         />
         <ProjectIssueList
           v-else-if="tab.value === 'general' && issueListScope && !isLoading"
           :key="`${issueListScope.workspaceSlug}:${issueListScope.projectId}`"
           :scope="issueListScope"
-          :view-settings="meInProject?.view_props"
+          :view-settings="viewSettings"
           :hide-parent="project?.hide_fields?.includes('sub_issues_count')"
           :property-templates="propertyTemplates"
         />
@@ -114,7 +115,7 @@ import {
   type ProjectIssueListScope,
 } from '@/modules/issues';
 import IssueListFilters from '@/modules/issues/components/IssueListFilters.vue';
-import { DEFAULT_PROJECT_ISSUE_VIEW_SETTINGS } from '@/modules/issues/model/issue-list.defaults';
+import { DEFAULT_PROJECT_ISSUE_VIEW_SETTINGS, DEFAULT_VISIBLE_ISSUE_COLUMNS } from '@/modules/issues/model/issue-list.defaults';
 import { useProjectIssueOptions } from '@/modules/issues/composables/useProjectIssueOptions';
 
 const ProjectIssueCalendar = defineAsyncComponent(
@@ -169,6 +170,15 @@ const { project, meInProject, isLoading } = storeToRefs(projectStore);
 const { workspaceInfo } = storeToRefs(useWorkspaceStore());
 const isCalendar = computed(() => meInProject.value?.view_props?.issueView === 'calendar');
 
+function withoutHiddenColumns(settings?: TypesViewProps) {
+  const hidden = project.value?.hide_fields;
+  if (!hidden?.length) return settings;
+  const columns = settings?.columns_to_show ?? DEFAULT_VISIBLE_ISSUE_COLUMNS;
+  return { ...settings, columns_to_show: columns.filter((column) => !hidden.includes(column)) };
+}
+
+const viewSettings = computed(() => withoutHiddenColumns(meInProject.value?.view_props));
+
 const issueListScope = computed<ProjectIssueListScope | undefined>(() => {
   const workspaceSlug = props.workspaceSlug;
 
@@ -206,6 +216,18 @@ const {
 function saveSettings(patch: TypesViewProps, replace = false) {
   const scope = issueListScope.value;
   if (!scope) return;
+  const hidden = project.value?.hide_fields;
+  if (!replace && patch.columns_to_show && hidden?.length) {
+    const current = meInProject.value?.view_props?.columns_to_show ?? DEFAULT_VISIBLE_ISSUE_COLUMNS;
+    const remaining = patch.columns_to_show.filter((column) => !hidden.includes(column));
+    const selected = new Set(remaining);
+    // Keep hidden columns in their slots while applying the new visible order.
+    const columns = current.flatMap((column) => {
+      if (hidden.includes(column)) return [column];
+      return selected.delete(column) ? remaining.splice(0, 1) : [];
+    });
+    patch = { ...patch, columns_to_show: [...columns, ...remaining] };
+  }
   void projectStore.updateViewSettings(scope.workspaceSlug, scope.projectId, patch, { replace }).catch(() => {});
 }
 </script>
