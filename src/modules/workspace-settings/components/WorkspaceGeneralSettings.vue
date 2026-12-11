@@ -39,8 +39,7 @@
         <UserAvatarMenu
           v-if="workspace.owner"
           :user="workspace.owner"
-          :to="leaderProfileLink"
-          :activator-label="leaderProfileLink ? t('common.menu.profile') : undefined"
+          navigate-to-activity
           size="medium"
           :is-show-popup-middle="false"
         />
@@ -333,7 +332,6 @@ import WorkspaceAvatar from '@/components/select-workspace/components/WorkspaceA
 import UserAvatarMenu from '@/components/user-avatar-menu/UserAvatarMenu.vue';
 import { EditorTipTap } from '@/modules/editor';
 import UploadAvatarDialog from '@/modules/profile/components/general-settings/UploadAvatarDialog.vue';
-import { useUserStore } from '@/stores/user-store';
 import {
   useWorkspaceSettings,
   workspaceLeaderName,
@@ -342,13 +340,6 @@ import WorkspaceSettingsRow from '@/components/settings/SettingsRow.vue';
 
 const props = defineProps<{ slug: string; workspace: DtoWorkspace }>();
 const { t } = useI18n();
-const userStore = useUserStore();
-const leaderProfileLink = computed(() => {
-  const leaderId = props.workspace.owner?.id;
-  if (leaderId && leaderId === userStore.user?.id) {
-    return { name: 'profile', params: { workspace: props.slug } };
-  }
-});
 const {
   canEdit,
   canChangeLeader,

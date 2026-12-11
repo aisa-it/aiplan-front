@@ -1,7 +1,7 @@
 <template>
   <v-menu
     v-model="model"
-    :open-on-click="!target && !to"
+    :open-on-click="!target && !linkTo"
     :open-on-hover="!target"
     :close-delay="150"
     :target="target"
@@ -11,11 +11,12 @@
   >
     <template v-if="!target" #activator="{ props: activatorProps }">
       <component
-        :is="to ? RouterLink : 'div'"
+        :is="linkTo ? RouterLink : 'div'"
         v-bind="activatorProps"
-        :to="to"
-        :aria-label="activatorLabel"
+        :to="linkTo"
+        :aria-label="activatorLabel || activityLinkLabel"
         class="inline-flex cursor-pointer"
+        @click="stopActivityLinkPropagation"
       >
         <UserAvatar :user="user" v-bind="displayUserAvatarOptions" />
       </component>
@@ -35,8 +36,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink, type RouteLocationRaw } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 
 import UserAvatar from '@/components/user-avatar/UserAvatar.vue';
+import { useUserStore } from '@/stores/user-store';
+import { useWorkspaceStore } from '@/stores/workspace-store';
+import { getUserName } from '@/utils/helpers';
 import UserInfoDetails from './components/UserInfoDetails.vue';
 
 import { pickDefinedKeys } from '@/utils/object.ts';
@@ -60,12 +65,14 @@ const props = withDefaults(
       isShowPopupMiddle?: boolean;
       target?: HTMLElement;
       to?: RouteLocationRaw;
+      navigateToActivity?: boolean;
       activatorLabel?: string;
     } & InfoDisplayOptions &
       AvatarDisplayOptions
   >(),
   {
     isShowPopupMiddle: true,
+    navigateToActivity: false,
     ...AVATAR_DEFAULT,
     ...INFO_DEFAULT,
   },
@@ -77,6 +84,33 @@ const emit = defineEmits<{
   contentPointerenter: [];
   contentPointerleave: [];
 }>();
+
+const { t } = useI18n();
+const userStore = useUserStore();
+const workspaceStore = useWorkspaceStore();
+const isCurrentUser = computed(() => props.user.id === userStore.user?.id);
+const activityLink = computed<RouteLocationRaw | undefined>(() => {
+  const id = props.user.id;
+  if (!props.navigateToActivity || props.target || !id) return;
+
+  const workspace = workspaceStore.currentWorkspaceSlug;
+  if (isCurrentUser.value) {
+    return workspace ? { name: 'profile', params: { workspace } } : { name: 'global-profile' };
+  }
+  if (workspace) return { name: 'user-activities', params: { workspace, id } };
+});
+const linkTo = computed(() => props.to ?? activityLink.value);
+const activityLinkLabel = computed(() => {
+  if (props.to || !activityLink.value) return;
+  if (isCurrentUser.value) return t('common.menu.profile');
+
+  const name = getUserName(props.user, false) || props.user.username || props.user.email;
+  return name ? t('activities.user.openFor', { name }) : t('activities.ui.title');
+});
+
+function stopActivityLinkPropagation(event: MouseEvent) {
+  if (activityLink.value && !props.to) event.stopPropagation();
+}
 
 const displayUserInfoOptions = computed(() =>
   pickDefinedKeys(props, INFO_DEFAULT),

@@ -1,5 +1,5 @@
 <template>
-  <v-tooltip location="bottom">
+  <v-tooltip location="bottom" :disabled="onlyShow && !status">
     <template #activator="{ props: tooltipProps }">
       <v-btn
         v-bind="tooltipProps"

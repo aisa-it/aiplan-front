@@ -1,7 +1,6 @@
 <template>
-  <!-- TODO: переходить к активностям автора после переноса страницы. -->
   <span v-if="user" class="inline-flex" @click.stop>
-    <UserAvatarMenu :user="user" />
+    <UserAvatarMenu :user="user" navigate-to-activity />
   </span>
 </template>
 

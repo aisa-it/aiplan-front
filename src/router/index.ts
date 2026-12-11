@@ -49,6 +49,14 @@ const router = createRouter({
           }),
         },
         {
+          path: ':workspace/user-activities/:id',
+          name: 'user-activities',
+          component: () => import('@/modules/activities/pages/UserActivitiesPage.vue'),
+          props: (route) => ({
+            userId: getStringParam(route.params.id),
+          }),
+        },
+        {
           path: ':workspace/settings',
           name: 'workspace-settings',
           component: () => import('@/modules/workspace-settings/pages/WorkspaceSettingsPage.vue'),
