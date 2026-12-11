@@ -62,6 +62,15 @@ const router = createRouter({
             workspaceSlug: getStringParam(route.params.workspace),
           }),
         },
+        {
+          path: ':workspace/forms/:formSlug',
+          name: 'form-answers',
+          component: () => import('@/modules/forms/pages/FormAnswersPage.vue'),
+          props: (route) => ({
+            workspaceSlug: getStringParam(route.params.workspace),
+            formSlug: getStringParam(route.params.formSlug),
+          }),
+        },
         // TODO: стенд для теста редактора, убрать после переноса страницы AIDOC
         {
           path: ':workspace/editor-playground',
