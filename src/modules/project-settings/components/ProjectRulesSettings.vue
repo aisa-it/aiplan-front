@@ -88,6 +88,7 @@ import type { DtoProject, DtoRulesLog } from '@aisa-it/aiplan-api-ts/src/data-co
 import DefaultLoader from '@/components/loaders/DefaultLoader.vue';
 import { toast } from '@/modules/toast';
 import { projectsApi } from '@/services/clients';
+import { useProjectStore } from '@/stores/project-store';
 import { useUserStore } from '@/stores/user-store';
 import { checkPermissionByProject } from '@/utils/permissions';
 import { formatDateTime } from '@/utils/time';
@@ -96,6 +97,7 @@ import ProjectRulesHelp from './ProjectRulesHelp.vue';
 
 const props = defineProps<{ workspaceSlug: string; projectId: string; projectKey: string }>();
 const { t } = useI18n();
+const projectStore = useProjectStore();
 const userStore = useUserStore();
 const script = ref('');
 const editorRevision = ref(0);
@@ -160,11 +162,13 @@ async function loadScript() {
 async function saveScript() {
   if (!active || !scriptReady.value || loadingScript.value || saving.value ||
     !checkPermissionByProject(userStore.projectRoleName, 'project-settings')) return;
+  const { workspaceSlug, projectKey, projectId } = props;
+  const requestKey = projectKey === projectStore.project?.identifier ? projectKey : projectId;
   saving.value = true;
   const changes: DtoProject & { rules_script: string } = { rules_script: script.value };
   try {
     // Saving continues when the tab is deactivated.
-    await projectsApi.updateProject(props.workspaceSlug, props.projectKey, changes);
+    await projectsApi.updateProject(workspaceSlug, requestKey, changes);
     saveFailed = false;
     toast.success(t('projectSettings.rules.saved'));
     void loadScript();

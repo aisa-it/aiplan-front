@@ -22,14 +22,14 @@
     >
       <ProjectGeneralSettings
         v-if="tab.value === 'general'"
-        :key="`${workspaceSlug}:${project.id}`"
+        :key="`general:${workspaceSlug}:${project.id}`"
         :workspace-slug="workspaceSlug"
         :project-id="project.id"
         :project="project"
       />
       <ProjectControlSettings
         v-else-if="tab.value === 'control'"
-        :key="`${workspaceSlug}:${project.id}`"
+        :key="`control:${workspaceSlug}:${project.id}`"
         :workspace-slug="workspaceSlug"
         :project-id="project.id"
         :project-key="projectKey"
@@ -38,7 +38,7 @@
       />
       <ProjectMembersSettings
         v-else-if="tab.value === 'members'"
-        :key="`${workspaceSlug}:${projectKey}:${project.id}`"
+        :key="`members:${workspaceSlug}:${projectKey}:${project.id}`"
         :workspace-slug="workspaceSlug"
         :project-id="project.id"
         :project-key="projectKey"
@@ -47,19 +47,19 @@
       />
       <ProjectStatesSettings
         v-else-if="tab.value === 'states'"
-        :key="`${workspaceSlug}:${project.id}`"
+        :key="`states:${workspaceSlug}:${project.id}`"
         :workspace-slug="workspaceSlug"
         :project-id="project.id"
         :active="activeTab === 'states'"
       />
       <ProjectLabelsSettings
         v-else-if="tab.value === 'labels'"
-        :key="`${workspaceSlug}:${project.id}`"
+        :key="`labels:${workspaceSlug}:${project.id}`"
         :workspace-slug="workspaceSlug"
         :project-id="project.id"
         :active="activeTab === 'labels'"
       />
-      <KeepAlive v-else-if="tab.value === 'rules'" :key="`${workspaceSlug}:${projectKey}:${project.id}`">
+      <KeepAlive v-else-if="tab.value === 'rules'" :key="`rules:${workspaceSlug}:${projectKey}:${project.id}`">
         <ProjectRulesSettings
           v-if="activeTab === 'rules'"
           :workspace-slug="workspaceSlug"
@@ -70,7 +70,7 @@
       <template v-else-if="tab.value === 'activities'">
         <EntityActivitiesList
           v-if="activeTab === 'activities'"
-          :key="`${workspaceSlug}:${project.id}`"
+          :key="`activities:${workspaceSlug}:${project.id}`"
           :workspace-slug="workspaceSlug"
           :entity="{ type: 'project', id: project.id, identifier: project.identifier ?? projectKey }"
         />
@@ -78,7 +78,7 @@
       <template v-else-if="tab.value === 'templates'">
         <ProjectIssueTemplatesSettings
           v-if="activeTab === 'templates'"
-          :key="`${workspaceSlug}:${project.id}`"
+          :key="`templates:${workspaceSlug}:${project.id}`"
           v-model:dirty="templateDirty"
           v-model:busy="templateBusy"
           :workspace-slug="workspaceSlug"
@@ -88,7 +88,7 @@
       </template>
       <ProjectPropertiesSettings
         v-else-if="tab.value === 'properties'"
-        :key="`${workspaceSlug}:${project.id}`"
+        :key="`properties:${workspaceSlug}:${project.id}`"
         :workspace-slug="workspaceSlug"
         :project-id="project.id"
         :project-key="projectKey"
@@ -97,12 +97,20 @@
       <template v-else-if="tab.value === 'workflow'">
         <ProjectWorkflowSettings
           v-if="activeTab === 'workflow'"
-          :key="`${workspaceSlug}:${projectKey}:${project.id}`"
+          :key="`workflow:${workspaceSlug}:${projectKey}:${project.id}`"
           v-model:busy="workflowBusy"
           :workspace-slug="workspaceSlug"
           :project-key="projectKey"
           :project-id="project.id"
           :initial-flow="project.states_flow"
+        />
+      </template>
+      <template v-else-if="tab.value === 'dictionaries'">
+        <ProjectDictionariesSettings
+          v-if="activeTab === 'dictionaries'"
+          :key="`dictionaries:${workspaceSlug}:${project.id}`"
+          :workspace-slug="workspaceSlug"
+          :project-id="project.id"
         />
       </template>
       <p v-else class="text-sm text-medium-emphasis">
@@ -155,6 +163,10 @@ import ProjectPropertiesSettings from '../components/ProjectPropertiesSettings.v
 
 const ProjectWorkflowSettings = defineAsyncComponent({
   loader: () => import('../components/ProjectWorkflowSettings.vue'),
+  loadingComponent: PageLoader,
+});
+const ProjectDictionariesSettings = defineAsyncComponent({
+  loader: () => import('../components/dictionaries/ProjectDictionariesSettings.vue'),
   loadingComponent: PageLoader,
 });
 
