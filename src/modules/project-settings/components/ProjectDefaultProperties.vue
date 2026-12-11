@@ -95,12 +95,13 @@ async function toggleField(key: string) {
     projectStore.project?.id === projectId;
   if (saving.value || !isCurrent() || !checkPermissionByProject(userStore.projectRoleName, 'project-settings')) return;
 
+  const requestKey = projectKey === projectStore.project?.identifier ? projectKey : projectId;
   const nextFields = hiddenFields.value.includes(key)
     ? hiddenFields.value.filter((field) => field !== key)
     : [...hiddenFields.value, key];
   pendingFields.value = nextFields;
   try {
-    const updated = await ProjectService.updateProject(workspaceSlug, projectKey, { hide_fields: nextFields });
+    const updated = await ProjectService.updateProject(workspaceSlug, requestKey, { hide_fields: nextFields });
     const currentProject = projectStore.project;
     if (!isCurrent() || !currentProject) return;
 

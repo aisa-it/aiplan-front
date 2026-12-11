@@ -121,7 +121,7 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { projectPropertiesApi, type PropertyDictionary } from '../api/project-properties';
+import { projectDictionaries, type ProjectDictionary } from '@/services/project-dictionaries.service';
 import { PROPERTY_TYPES, isPropertyType, type ProjectProperty, type ProjectPropertyForm } from '../model/project-properties';
 
 const props = defineProps<{
@@ -186,7 +186,7 @@ const dependencyRows = computed(() => {
 });
 const hasOptionsMap = computed(() => dependencyRows.value.some(({ configured }) => configured));
 
-const dictionaries = shallowRef<PropertyDictionary[]>([]);
+const dictionaries = shallowRef<ProjectDictionary[]>([]);
 const dictionariesLoading = ref(false);
 const dictionariesFailed = ref(false);
 const selectedDictionary = computed(() => dictionaries.value.find(({ id }) => id === dictionaryId.value));
@@ -199,7 +199,7 @@ async function loadDictionaries() {
   dictionariesLoading.value = true;
   dictionariesFailed.value = false;
   try {
-    dictionaries.value = await projectPropertiesApi.dictionaries(props.workspaceSlug, props.projectId, controller.signal);
+    dictionaries.value = await projectDictionaries.list(props.workspaceSlug, props.projectId, controller.signal);
     dictionariesLoaded = true;
   } catch {
     if (!controller.signal.aborted) dictionariesFailed.value = true;

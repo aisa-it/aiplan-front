@@ -104,10 +104,11 @@ async function save() {
   const editor = diagram.value;
   if (!editor || saving.value || !canEdit.value || signal.aborted) return;
   const { workspaceSlug, projectKey, projectId } = props;
+  const requestKey = projectKey === projectStore.project?.identifier ? projectKey : projectId;
   const graph = editor.getGraph();
   saving.value = true;
   try {
-    const updated = await ProjectService.updateProject(workspaceSlug, projectKey, { states_flow: graph });
+    const updated = await ProjectService.updateProject(workspaceSlug, requestKey, { states_flow: graph });
     const current = projectStore.project;
     const route = projectStore.loadedProjectRoute;
     if (signal.aborted || workspaceStore.currentWorkspaceSlug !== workspaceSlug || current?.id !== projectId ||

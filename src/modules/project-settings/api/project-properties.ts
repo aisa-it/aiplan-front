@@ -1,15 +1,9 @@
 import { PropertyTemplates } from '@aisa-it/aiplan-api-ts/src/PropertyTemplates';
 import type { DtoCreatePropertyTemplateRequest } from '@aisa-it/aiplan-api-ts/src/data-contracts';
-import { httpClient } from '@/services/clients';
 import { withInterceptors } from '@/utils/interceptorsWithInstanceClass';
 import type { ProjectProperty, ProjectPropertyForm } from '../model/project-properties';
 
 const api = new (withInterceptors(PropertyTemplates))();
-
-export interface PropertyDictionary {
-  id: string;
-  name: string;
-}
 
 type PropertyResponse = Omit<ProjectProperty, 'id'> & { id?: string };
 type PropertyListResponse = PropertyResponse[] | { result?: PropertyResponse[] } | null;
@@ -32,12 +26,5 @@ export const projectPropertiesApi = {
   },
   remove(workspace: string, project: string, id: string) {
     return api.deletePropertyTemplate(workspace, project, id);
-  },
-  async dictionaries(workspace: string, project: string, signal: AbortSignal) {
-    const { data } = await httpClient.get<PropertyDictionary[]>(
-      `/api/auth/workspaces/${encodeURIComponent(workspace)}/projects/${encodeURIComponent(project)}/dictionaries/`,
-      { signal },
-    );
-    return data ?? [];
   },
 };
