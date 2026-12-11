@@ -24,11 +24,9 @@
           @click="group.total > 0 && emit('toggle', group)"
         >
           <IssueGroupHeading :group="group" />
-          <v-icon
-            v-if="group.total > 0"
-            :icon="group.expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'"
-            size="20"
-          />
+          <slot v-if="group.total > 0" name="toggle-icon" :expanded="group.expanded">
+            <v-icon :icon="group.expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20" />
+          </slot>
         </component>
 
         <v-expand-transition>
@@ -54,7 +52,10 @@ const props = defineProps<{
   estimateBodyHeight?: (group: Group) => number;
 }>();
 const emit = defineEmits<{ toggle: [group: Group] }>();
-defineSlots<{ default(props: { group: Group }): unknown }>();
+defineSlots<{
+  default(props: { group: Group }): unknown;
+  'toggle-icon'?(props: { expanded: boolean }): unknown;
+}>();
 
 const viewport = ref<HTMLElement | null>(null);
 const ganttLayout = inject(ganttLayoutKey, undefined);

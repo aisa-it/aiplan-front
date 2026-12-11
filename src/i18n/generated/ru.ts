@@ -16,6 +16,7 @@ import profileRu from '@/modules/profile/i18n/ru';
 import projectActivityRu from '@/modules/activities/renders/entities/project-activity/i18n/ru';
 import projectSettingsRu from '@/modules/project-settings/i18n/ru';
 import projectsRu from '@/modules/projects/i18n/ru';
+import searchIssuesRu from '@/modules/search-issues/i18n/ru';
 import selectWorkspaceRu from '@/components/select-workspace/i18n/ru';
 import sidebarRu from '@/components/sidebar/i18n/ru';
 import sprintActivityRu from '@/modules/activities/renders/entities/sprint-activity/i18n/ru';
@@ -43,6 +44,7 @@ export default {
   projectActivity: projectActivityRu,
   projectSettings: projectSettingsRu,
   projects: projectsRu,
+  searchIssues: searchIssuesRu,
   selectWorkspace: selectWorkspaceRu,
   sidebar: sidebarRu,
   sprintActivity: sprintActivityRu,
