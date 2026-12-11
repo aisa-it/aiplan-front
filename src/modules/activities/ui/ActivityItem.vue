@@ -3,6 +3,7 @@
     <UserAvatarMenu
       v-if="activity.actor_detail"
       :user="activity.actor_detail"
+      :navigate-to-activity="activity.actor_detail.id !== userStore.user?.id"
       hide-full-name
       no-hat
     />
@@ -23,6 +24,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import UserAvatarMenu from '@/components/user-avatar-menu/UserAvatarMenu.vue';
+import { useUserStore } from '@/stores/user-store';
 
 import ActivityMessage from './ActivityMessage.vue';
 import { formatActivityDate } from '../utils/formatActivityDate';
@@ -36,6 +38,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const userStore = useUserStore();
 
 const actorName = computed(() => {
   const actor = props.activity.actor_detail;

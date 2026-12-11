@@ -6,8 +6,6 @@
       v-model:page-size="pageSize"
       :title="t('workspaceSettings.tabs.members')"
       :count-label="workspaceCount ? t('workspaceSettings.members.count', { count: workspaceCount }) : undefined"
-      :workspace-slug="slug"
-      :current-user-id="currentUser?.id"
       :rows="rows"
       :filtered-count="filteredCount"
       :sort-by="sortBy"

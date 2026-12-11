@@ -6,8 +6,6 @@
       v-model:page-size="pageSize"
       :title="t('projectSettings.tabs.members')"
       :count-label="totalCount === undefined ? undefined : t('projectSettings.members.count', { count: totalCount })"
-      :workspace-slug="workspaceSlug"
-      :current-user-id="userStore.user?.id"
       :rows="loadFailed ? [] : rows"
       :filtered-count="filteredCount"
       :sort-by="sortBy"

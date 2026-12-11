@@ -23,10 +23,7 @@
           v-if="user"
           :user="user"
           :size="width <= 650 ? 'medium' : 'extralarge'"
-          :to="id === currentUser?.id ? profileRoute : undefined"
-          :activator-label="
-            id === currentUser?.id ? t('common.menu.profile') : undefined
-          "
+          navigate-to-activity
         />
         <div class="min-w-0 p-2 leading-6">
           <template v-if="user?.first_name || user?.last_name">
@@ -65,7 +62,6 @@
 import { onMounted, onScopeDispose, ref, shallowRef } from 'vue';
 import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
-import { storeToRefs } from 'pinia';
 import dayjs from 'dayjs';
 import type {
   DtoUserLight,
@@ -77,13 +73,10 @@ import ActivityHotMapLegend from '@/components/activity-hot-map/ActivityHotMapLe
 import DefaultLoader from '@/components/loaders/DefaultLoader.vue';
 import UserAvatarMenu from '@/components/user-avatar-menu/UserAvatarMenu.vue';
 import { usersApi, workspaceApi } from '@/services/clients';
-import { useUserStore } from '@/stores/user-store';
 
 const props = defineProps<{ slug: string }>();
 const { t } = useI18n();
 const { width } = useDisplay();
-const { user: currentUser } = storeToRefs(useUserStore());
-const profileRoute = { name: 'profile', params: { workspace: props.slug } };
 
 const rows = shallowRef<
   {

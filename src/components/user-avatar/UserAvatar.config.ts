@@ -1,5 +1,5 @@
 export interface DisplayOptions {
-  size?: AvatarSize;
+  size?: AvatarSize | number;
   noHat?: boolean;
   rounded?: boolean;
 }
