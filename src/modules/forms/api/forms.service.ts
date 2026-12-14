@@ -1,4 +1,8 @@
-import type { DtoProjectPropertyTemplate } from '@aisa-it/aiplan-api-ts/src/data-contracts';
+import type {
+  DtoProjectPropertyTemplate,
+  DtoRequestAnswer,
+} from '@aisa-it/aiplan-api-ts/src/data-contracts';
+import { Forms } from '@aisa-it/aiplan-api-ts/src/Forms';
 import { PropertyTemplates } from '@aisa-it/aiplan-api-ts/src/PropertyTemplates';
 
 import { formsApi } from '@/services/clients';
@@ -7,6 +11,7 @@ import type { FormAnswer } from '../model/form-answer';
 import type { FormDetails, FormWritePayload } from '../model/form.types';
 
 const propertyTemplatesApi = new (withInterceptors(PropertyTemplates))();
+const fillFormsApi = new Forms();
 
 type PropertyTemplatesResult =
   | DtoProjectPropertyTemplate[]
@@ -24,6 +29,43 @@ export const FormService = {
   },
   async getForm(formSlug: string, signal?: AbortSignal): Promise<FormDetails> {
     return (await formsApi.getFormAuth(formSlug, { signal })).data;
+  },
+  async getFormForFilling(
+    formSlug: string,
+    authenticated: boolean,
+    signal?: AbortSignal,
+  ) {
+    const slug = encodeURIComponent(formSlug);
+    const response = authenticated
+      ? await fillFormsApi.getFormAuth(slug, { signal })
+      : await fillFormsApi.getFormNoAuth(slug, { signal });
+    return response.data;
+  },
+  async submitFormAnswer(
+    formSlug: string,
+    payload: DtoRequestAnswer[],
+    authenticated: boolean,
+    signal?: AbortSignal,
+  ) {
+    const slug = encodeURIComponent(formSlug);
+    const response = authenticated
+      ? await fillFormsApi.createAnswerAuth(slug, payload, { signal })
+      : await fillFormsApi.createAnswerNoAuth(slug, payload, { signal });
+    return response.data;
+  },
+  async uploadFormAttachment(
+    workspaceSlug: string,
+    formSlug: string,
+    file: File,
+    authenticated: boolean,
+    signal?: AbortSignal,
+  ) {
+    const slug = encodeURIComponent(formSlug);
+    const body = { asset: file };
+    const response = authenticated
+      ? await fillFormsApi.createFormAttachments(workspaceSlug, slug, body, { signal })
+      : await fillFormsApi.createFormAttachmentsNoAuth(slug, body, { signal });
+    return response.data;
   },
   async getAnswers(
     workspaceSlug: string,

@@ -126,6 +126,12 @@ const router = createRouter({
     },
     adminPanelRoute,
     {
+      path: '/f/:workspaceSlug/:slug',
+      name: 'form-fill',
+      component: () => import('@/modules/forms/pages/FormFillPage.vue'),
+      props: true,
+    },
+    {
       path: '/onboarding',
       name: 'onboarding',
       component: () => import('@/pages/OnBoardingPage.vue'),
