@@ -1,14 +1,17 @@
-import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
+import { onBeforeUnmount, ref, watch, type Ref } from 'vue';
 
-export type SidebarSectionId = 'projects' | 'sprints';
-type StoredSectionId = SidebarSectionId | 'forms';
+const defaultOrder = ['projects', 'sprints', 'forms'] as const;
+export type SidebarSectionId = (typeof defaultOrder)[number];
 type SectionLayout = {
   weights: Record<string, unknown>;
   open: Record<string, unknown>;
 };
 
-const defaultOrder: StoredSectionId[] = ['projects', 'sprints', 'forms'];
 const layoutKey = 'menuItemsLayout';
+
+export function isSidebarSectionId(value: unknown): value is SidebarSectionId {
+  return defaultOrder.some((id) => id === value);
+}
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -45,13 +48,15 @@ export function useSidebarPreferences(workspaceSlug: Ref<string | null>) {
   const open = ref<Record<SidebarSectionId, boolean>>({
     projects: validBoolean(storedLayout.open.project, true),
     sprints: validBoolean(storedLayout.open.sprints, true),
+    forms: validBoolean(storedLayout.open.forms, false),
   });
   const weights = ref<Record<SidebarSectionId, number>>({
     projects: validWeight(storedLayout.weights.project),
     sprints: validWeight(storedLayout.weights.sprints),
+    forms: validWeight(storedLayout.weights.forms),
   });
   const helpOpen = ref(validBoolean(storedLayout.open.help, false));
-  const order = ref<StoredSectionId[]>([...defaultOrder]);
+  const sections = ref<SidebarSectionId[]>([...defaultOrder]);
 
   watch(mini, (value) => saveJson('isMiniState', value));
   let widthSaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -73,11 +78,13 @@ export function useSidebarPreferences(workspaceSlug: Ref<string | null>) {
         ...storedLayout.weights,
         project: weights.value.projects,
         sprints: weights.value.sprints,
+        forms: weights.value.forms,
       },
       open: {
         ...storedLayout.open,
         project: open.value.projects,
         sprints: open.value.sprints,
+        forms: open.value.forms,
         help: helpOpen.value,
       },
     });
@@ -104,40 +111,29 @@ export function useSidebarPreferences(workspaceSlug: Ref<string | null>) {
     workspaceSlug,
     (slug) => {
       if (!slug) {
-        order.value = [...defaultOrder];
+        sections.value = [...defaultOrder];
         return;
       }
       const stored = readJson<unknown>(`${slug}_menu`, defaultOrder);
-      const valid = Array.isArray(stored)
-        ? stored.filter(
-            (id): id is StoredSectionId =>
-              defaultOrder.includes(id) && typeof id === 'string',
-          )
-        : [];
-      order.value = [...new Set([...valid, ...defaultOrder])];
+      const valid = Array.isArray(stored) ? stored.filter(isSidebarSectionId) : [];
+      sections.value = [...new Set([...valid, ...defaultOrder])];
     },
     { immediate: true },
   );
 
-  const sections = computed(() =>
-    order.value.filter((id): id is SidebarSectionId => id !== 'forms'),
-  );
-
   function setVisibleOrder(ids: SidebarSectionId[]) {
     const visible = new Set(ids);
-    const currentVisible = order.value.filter((id): id is SidebarSectionId =>
-      visible.has(id as SidebarSectionId),
-    );
+    const currentVisible = sections.value.filter((id) => visible.has(id));
     if (
       ids.length !== currentVisible.length ||
       new Set(ids).size !== ids.length
     )
       return;
     let index = 0;
-    const next = order.value.map((id) =>
-      visible.has(id as SidebarSectionId) ? ids[index++] : id,
+    const next = sections.value.map((id) =>
+      visible.has(id) ? ids[index++] : id,
     );
-    order.value = next;
+    sections.value = next;
     if (workspaceSlug.value) saveJson(`${workspaceSlug.value}_menu`, next);
   }
 

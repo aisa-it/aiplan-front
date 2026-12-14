@@ -20,13 +20,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, inject, shallowRef } from 'vue';
+import { computed, defineAsyncComponent, shallowRef } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
 import AddIcon from '@/components/icons/AddIcon.vue';
-import { createFormHandlerKey } from '@/modules/forms/composables/form-create-handler';
+import { useFormManagement } from '@/modules/forms/composables/useFormManagement';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import { getStringParam } from '@/utils/object';
 
@@ -37,9 +37,8 @@ const IssueCreationDialog = defineAsyncComponent(
 
 const { t } = useI18n();
 const route = useRoute();
-const createFormHandler = inject(createFormHandlerKey, null);
+const { canCreateForm, openFormEditor } = useFormManagement();
 const isFormsPage = computed(() => route.name === 'forms');
-const canCreateForm = computed(() => Boolean(createFormHandler?.value));
 const { currentWorkspaceSlug, isLoading: isWorkspaceLoading } =
   storeToRefs(useWorkspaceStore());
 const workspaceSlug = computed(
@@ -55,7 +54,7 @@ const openDialog = () => {
   if (!slug || isWorkspaceLoading.value) return;
 
   if (isFormsPage.value) {
-    createFormHandler?.value?.();
+    openFormEditor();
     return;
   }
 

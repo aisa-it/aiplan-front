@@ -11,11 +11,11 @@
         v-bind="menuProps"
         class="sidebar-rail-item"
         :class="{ 'sidebar-active': active }"
-        :title="t(`sidebar.${section}`)"
-        :aria-label="t(`sidebar.${section}`)"
+        :title="sectionTitle"
+        :aria-label="sectionTitle"
       >
         <component
-          :is="sectionIcon"
+          :is="sidebarSectionIcons[section]"
           :color="active ? 'rgb(var(--v-theme-primary))' : 'currentColor'"
         />
       </button>
@@ -38,9 +38,8 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { DtoProjectMemberWithLead } from '@aisa-it/aiplan-api-ts/src/data-contracts';
-import MenuProjectsIcon from '../icons/MenuProjectsIcon.vue';
-import SprintIcon from '@/components/icons/SprintIcon.vue';
 import type { SidebarSectionId } from '../composables/useSidebarPreferences';
+import { sidebarSectionIcons } from '../composables/useSidebarSections';
 import SidebarSectionList from './SidebarSectionList.vue';
 
 const props = defineProps<{
@@ -57,8 +56,8 @@ const emit = defineEmits<{
   'import-jira': [];
 }>();
 const { t } = useI18n();
-const sectionIcon = computed(() =>
-  props.section === 'projects' ? MenuProjectsIcon : SprintIcon,
+const sectionTitle = computed(() =>
+  props.section === 'forms' ? t('forms.title') : t(`sidebar.${props.section}`),
 );
 </script>
 

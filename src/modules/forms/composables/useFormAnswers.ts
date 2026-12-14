@@ -1,7 +1,9 @@
+import { useEventBus } from '@vueuse/core';
 import { ref, shallowRef, watch, type Ref } from 'vue';
 
 import { FormService } from '../api/forms.service';
 import type { FormAnswer } from '../model/form-answer';
+import { formChangedEvent } from '../model/form.events';
 
 export function useFormAnswers(workspaceSlug: Ref<string>, formSlug: Ref<string>) {
   const formTitle = ref<string>();
@@ -59,6 +61,17 @@ export function useFormAnswers(workspaceSlug: Ref<string>, formSlug: Ref<string>
   function refresh() {
     reload.value++;
   }
+
+  useEventBus(formChangedEvent).on((change) => {
+    if (
+      change.type === 'updated' &&
+      change.workspaceSlug === workspaceSlug.value &&
+      change.formSlug === formSlug.value
+    ) {
+      formTitle.value = change.title;
+      if (loading.value) refresh();
+    }
+  });
 
   return { formTitle, answers, total, page, pageSize, loading, loadFailed, refresh };
 }

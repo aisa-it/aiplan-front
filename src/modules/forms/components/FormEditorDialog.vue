@@ -268,7 +268,7 @@ import { FORM_PRIORITIES, FORM_QUESTION_TYPES } from '../model/form.types';
 import FormQuestionEditor from './FormQuestionEditor.vue';
 
 const props = defineProps<{ workspaceSlug: string; formSlug?: string }>();
-const emit = defineEmits<{ close: []; saved: [] }>();
+const emit = defineEmits<{ close: [] }>();
 const { t } = useI18n();
 const { width } = useDisplay();
 const smallScreen = computed(() => width.value < 600);
@@ -343,7 +343,6 @@ async function submit(event: PromiseLike<{ valid: boolean }>) {
   try {
     if (!((await event).valid) || !open.value || !(await save())) return;
     toast.success(t(props.formSlug ? 'forms.editor.updated' : 'forms.editor.created'));
-    emit('saved');
     close();
   } finally {
     validating.value = false;
