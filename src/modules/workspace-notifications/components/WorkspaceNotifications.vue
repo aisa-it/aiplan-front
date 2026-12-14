@@ -7,11 +7,13 @@
     :content-class="{ 'max-w-full! w-[100vw]! left-0!': mobile }"
   >
     <template #activator="{ props: activatorProps }">
-      <NotificationsButton
-        v-bind="activatorProps"
-        :count="unreadCount"
-        :show-badge="!isOpen"
-      />
+      <slot name="activator" :props="activatorProps">
+        <NotificationsButton
+          v-bind="activatorProps"
+          :count="unreadCount"
+          :show-badge="!isOpen"
+        />
+      </slot>
     </template>
 
     <NotificationsMenu
