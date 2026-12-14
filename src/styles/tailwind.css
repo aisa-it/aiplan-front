@@ -20,6 +20,14 @@
   @apply h-8 w-8 min-w-8 p-0 rounded-lg border border-border bg-transparent text-icon;
 }
 
+@utility header-menu-action {
+  @apply flex w-full justify-start rounded-none px-4 text-sm normal-case text-icon;
+
+  & .v-btn__content {
+    @apply gap-2;
+  }
+}
+
 @utility new-issue-btn {
   @apply h-8 min-h-8 min-w-0 rounded-lg px-2 py-0 text-sm font-medium normal-case;
 }

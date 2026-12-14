@@ -3,6 +3,7 @@
 import type ru from './ru';
 import activitiesEn from '@/modules/activities/i18n/en';
 import activityHotMapEn from '@/components/activity-hot-map/i18n/en';
+import adminPanelEn from '@/modules/admin-panel/i18n/en';
 import authEn from '@/modules/auth/i18n/en';
 import dialogsEn from '@/components/dialogs/i18n/en';
 import docActivityEn from '@/modules/activities/renders/entities/doc-activity/i18n/en';
@@ -30,6 +31,7 @@ import workspaceSettingsEn from '@/modules/workspace-settings/i18n/en';
 const messages = {
   activities: activitiesEn,
   activityHotMap: activityHotMapEn,
+  adminPanel: adminPanelEn,
   auth: authEn,
   dialogs: dialogsEn,
   docActivity: docActivityEn,

@@ -44,6 +44,8 @@ export default {
       time: 'Время',
     },
     menu: {
+      moreActions: 'Другие действия',
+      conference: 'Конференция',
       profile: 'Профиль',
       adminPanel: 'Админ. панель',
       signOut: 'Выйти',

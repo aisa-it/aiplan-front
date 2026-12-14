@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { adminPanelRoute } from '@/modules/admin-panel/routes';
 import { getStringParam } from '@/utils/object';
 import { applyLoadedProject } from './guards/load-project.guard';
 import { startRouteLoad } from './guards/route-load';
@@ -123,6 +124,7 @@ const router = createRouter({
         },
       ],
     },
+    adminPanelRoute,
     {
       path: '/onboarding',
       name: 'onboarding',
