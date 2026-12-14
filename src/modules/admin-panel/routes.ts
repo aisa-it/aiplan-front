@@ -1,6 +1,7 @@
 import type { RouteRecordRaw } from 'vue-router';
 import { loadUserDataGuard } from '@/router/guards/load-user-data.guard';
 import { useUserStore } from '@/stores/user-store';
+import { getStringParam } from '@/utils/object';
 import { adminPanelSections } from './navigation';
 
 const loadPlaceholder = () => import('./pages/AdminSectionPlaceholder.vue');
@@ -16,10 +17,34 @@ export const adminPanelRoute: RouteRecordRaw = {
       if (!useUserStore().user?.is_superuser) return { name: 'main', replace: true };
     },
   ],
-  children: adminPanelSections.map(({ path, name, title }) => ({
-    path,
-    name,
-    component: loadPlaceholder,
-    props: { title },
-  })),
+  children: [
+    {
+      path: 'workspaces',
+      name: 'admin-workspaces',
+      component: () => import('./pages/AdminWorkspacesPage.vue'),
+    },
+    {
+      path: ':adminWorkspaceId/projects',
+      name: 'admin-workspace-projects',
+      component: () => import('./pages/AdminWorkspaceProjectsPage.vue'),
+      meta: { adminSection: 'admin-workspaces' },
+      props: (route) => ({ workspaceId: getStringParam(route.params.adminWorkspaceId) }),
+    },
+    {
+      path: ':adminWorkspaceSlug/workspace-settings',
+      name: 'admin-workspace-settings',
+      component: () => import('@/modules/workspace-settings/pages/WorkspaceSettingsPage.vue'),
+      meta: { adminSection: 'admin-workspaces' },
+      props: (route) => ({
+        slug: getStringParam(route.params.adminWorkspaceSlug),
+        inAdminPanel: true,
+      }),
+    },
+    ...adminPanelSections.filter(({ name }) => name !== 'admin-workspaces').map(({ path, name, title }) => ({
+      path,
+      name,
+      component: loadPlaceholder,
+      props: { title },
+    })),
+  ],
 };

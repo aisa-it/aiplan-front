@@ -180,6 +180,7 @@ const props = defineProps<{
   slug: string;
   workspace: DtoWorkspace;
   active: boolean;
+  inAdminPanel?: boolean;
 }>();
 const { t } = useI18n();
 const {
@@ -212,6 +213,7 @@ const {
   props.slug,
   () => props.workspace,
   () => props.active,
+  props.inAdminPanel,
 );
 const isCurrentUser = (member: WorkspaceMember) =>
   Boolean(

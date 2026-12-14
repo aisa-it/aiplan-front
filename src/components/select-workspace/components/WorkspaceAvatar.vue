@@ -1,14 +1,17 @@
 <template>
-  <v-avatar color="primary" variant="tonal" :size="size" rounded="lg" class="text-xs">
+  <v-avatar variant="text" :size="size" rounded="lg" class="text-xs leading-none">
     <v-img v-if="logo && logo !== emptyLogo" :src="getUrlFile(logo)" cover>
-      <template #error>{{ letter }}</template>
+      <template #error>
+        <AvatarFallback :text="letter" />
+      </template>
     </v-img>
-    <span v-else>{{ letter }}</span>
+    <AvatarFallback v-else :text="letter" />
   </v-avatar>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import AvatarFallback from '@/components/user-avatar/components/AvatarFallback.vue'
 import { getUrlFile } from '@/utils/helpers'
 
 const props = withDefaults(defineProps<{
