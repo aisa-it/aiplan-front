@@ -84,8 +84,7 @@ import { AuthService } from '../api/auth.service';
 import { useUtilsStore } from '@/stores/utils-store';
 import router from '@/router';
 
-const props = defineProps<{ isRegister?: boolean; stayOnPage?: boolean }>();
-const emit = defineEmits<{ authenticated: [] }>();
+const props = defineProps<{ isRegister?: boolean }>();
 
 const { t } = useI18n();
 
@@ -114,10 +113,6 @@ const login = async () => {
         password.value,
         captchaPayload.value,
       );
-      if (props.stayOnPage) {
-        emit('authenticated');
-        return;
-      }
     }
     await router.push('/');
   } catch (e) {
