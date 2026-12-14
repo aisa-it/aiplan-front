@@ -29,8 +29,8 @@
             v-for="section in adminPanelSections"
             :key="section.name"
             :to="{ name: section.name }"
-            :active="route.name === section.name"
-            :aria-current="route.name === section.name ? 'page' : undefined"
+            :active="activeSection === section.name"
+            :aria-current="activeSection === section.name ? 'page' : undefined"
             color="primary"
             class="admin-panel-nav-item px-4 text-sm"
             @click="closeMobileDrawer"
@@ -63,7 +63,9 @@
     </v-app-bar>
 
     <v-main>
-      <RouterView />
+      <RouterView v-slot="{ Component, route: pageRoute }">
+        <component :is="Component" :key="pageRoute.path" />
+      </RouterView>
     </v-main>
   </v-app>
 </template>
@@ -83,6 +85,7 @@ import { adminPanelSections } from './navigation';
 
 const { t } = useI18n();
 const route = useRoute();
+const activeSection = computed(() => route.meta.adminSection ?? route.name);
 const { width, xs } = useDisplay();
 const narrow = computed(() => width.value < 1024);
 const drawerOpen = ref(!narrow.value);

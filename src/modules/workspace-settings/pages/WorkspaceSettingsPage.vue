@@ -26,6 +26,7 @@
         :key="`general-${slug}`"
         :slug="slug"
         :workspace="workspace"
+        :in-admin-panel="inAdminPanel"
       />
       <WorkspaceMembersSettings
         v-else-if="tab === 'members'"
@@ -33,6 +34,7 @@
         :slug="slug"
         :workspace="workspace"
         :active="activeTab === 'members'"
+        :in-admin-panel="inAdminPanel"
       />
       <template v-else-if="tab === 'activities'">
         <EntityActivitiesList
@@ -72,7 +74,7 @@ import WorkspaceIntegrationsSettings from '../components/WorkspaceIntegrationsSe
 import WorkspaceMembersSettings from '../components/WorkspaceMembersSettings.vue';
 import WorkspaceStatisticsSettings from '../components/WorkspaceStatisticsSettings.vue';
 
-const props = defineProps<{ slug: string }>();
+const props = defineProps<{ slug: string; inAdminPanel?: boolean }>();
 const { t } = useI18n();
 const { workspaceInfo } = storeToRefs(useWorkspaceStore());
 const workspace = computed(() =>
