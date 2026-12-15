@@ -29,6 +29,11 @@ export const adminPanelRoute: RouteRecordRaw = {
       component: () => import('./pages/AdminUsersPage.vue'),
     },
     {
+      path: 'feedbacks',
+      name: 'admin-feedbacks',
+      component: () => import('./pages/AdminFeedbacksPage.vue'),
+    },
+    {
       path: ':adminUserId/user-settings',
       name: 'admin-user-settings',
       component: () => import('./pages/AdminUserSettingsPage.vue'),
@@ -52,7 +57,7 @@ export const adminPanelRoute: RouteRecordRaw = {
         inAdminPanel: true,
       }),
     },
-    ...adminPanelSections.filter(({ name }) => name !== 'admin-workspaces' && name !== 'admin-users').map(({ path, name, title }) => ({
+    ...adminPanelSections.filter(({ name }) => !['admin-workspaces', 'admin-users', 'admin-feedbacks'].includes(name)).map(({ path, name, title }) => ({
       path,
       name,
       component: loadPlaceholder,
