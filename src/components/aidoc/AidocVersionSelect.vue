@@ -134,10 +134,7 @@ import {
 import AvatarImage from '../AvatarImage.vue';
 import aiplan from 'src/utils/aiplan';
 import { storeToRefs } from 'pinia';
-import {
-  DtoHistoryBodyLight,
-  DtoWorkspaceMember,
-} from '@aisa-it/aiplan-api-ts/src/data-contracts';
+import { DtoHistoryBodyLight } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import { useMenuHandler } from 'src/composables/useMenuHandler';
 import { useUserActivityNavigation } from 'src/composables/useUserActivityNavigation';
 
@@ -228,16 +225,11 @@ function getFormatDateAndTime(val: string, isHaveTime = true) {
   return `${formattedDate} ${time}`;
 }
 
-//TODO дубляж функции в компонентах CreateDocPageDialog, AiDocPage, AidocActivityComments, AidocVersionSelect
-const getWorkspaceMembersForMention = async (
-  search: string,
-): Promise<DtoWorkspaceMember[] | undefined> => {
-  const arr = await workspaceStore.getWorkspaceMembers(
+const getWorkspaceMembersForMention = (search: string) =>
+  workspaceStore.getWorkspaceMembersForMention(
     route.params.workspace as string,
-    { offset: 0, limit: 4, order_by: 'id', desc: false, search_query: search },
+    search,
   );
-  return arr?.result;
-};
 
 useMenuHandler(popup);
 </script>

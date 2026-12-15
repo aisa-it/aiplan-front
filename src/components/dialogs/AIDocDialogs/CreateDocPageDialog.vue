@@ -223,7 +223,6 @@ import {
   MAX_SIZE_FILE_VALUE,
   MAX_SIZE_FILE_UNIT,
 } from 'src/constants/aidocFiles';
-import { DtoWorkspaceMember } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
 const emits = defineEmits<{
   successCreate: [];
@@ -449,19 +448,8 @@ const onResize = (size: any) => {
   treeMenuWidth.value = size.width;
 };
 
-//TODO дубляж функции в компонентах CreateDocPageDialog, AiDocPage, AidocActivityComments, AidocVersionSelect
-const getWorkspaceMembersForMention = async (
-  search: string,
-): Promise<DtoWorkspaceMember[] | undefined> => {
-  const arr = await workspaceStore.getWorkspaceMembers(workspaceSlug.value, {
-    offset: 0,
-    limit: 4,
-    order_by: 'id',
-    desc: false,
-    search_query: search,
-  });
-  return arr?.result;
-};
+const getWorkspaceMembersForMention = (search: string) =>
+  workspaceStore.getWorkspaceMembersForMention(workspaceSlug.value, search);
 
 const initParentDoc = () => {
   if (!selectedDocId.value) return;

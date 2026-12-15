@@ -130,6 +130,25 @@ export const useWorkspaceStore = defineStore('workspace-store', () => {
       });
   }
 
+  // Список для меню упоминаний. Неактивных и участников без логина упомянуть
+  // нельзя, а отсеиваются они на фронте — поэтому берём с запасом и режем уже
+  // после фильтра. Стор не трогаем: workspaceUsers читают другие экраны.
+  async function getWorkspaceMembersForMention(
+    workspaceSlug: string,
+    search: string,
+    limit = 4,
+  ): Promise<DtoWorkspaceMember[]> {
+    const res = await getWorkspaceMembers(
+      workspaceSlug,
+      { offset: 0, limit: 20, desc: false, search_query: search },
+      false,
+    );
+
+    return (res?.result ?? [])
+      .filter((m) => m.member?.is_active && m.member?.username)
+      .slice(0, limit);
+  }
+
   async function getWorkspaceMembersByQuery(
     workspaceSlug: string,
     filters?: {
@@ -242,7 +261,6 @@ export const useWorkspaceStore = defineStore('workspace-store', () => {
     workspaceSummary.value = res.data;
   }
 
-
   return {
     currentWorkspaceSlug,
     workspaceInfo,
@@ -260,6 +278,7 @@ export const useWorkspaceStore = defineStore('workspace-store', () => {
     createWorkspace,
     getWorkspaceMembers,
     getWorkspaceMembersByQuery,
+    getWorkspaceMembersForMention,
     controlWorkspaceUser,
     getWorkspaceProjects,
     getWsProjects,

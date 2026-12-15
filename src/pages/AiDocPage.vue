@@ -170,7 +170,6 @@ import { useNotificationStore } from 'stores/notification-store';
 import {
   DtoDoc,
   DtoHistoryBodyLight,
-  DtoWorkspaceMember,
 } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
 // components
@@ -413,16 +412,11 @@ const openDeleteDialog = () => {
   showDeleteDialog.value = true;
 };
 
-//TODO дубляж функции в компонентах CreateDocPageDialog, AiDocPage, AidocActivityComments, AidocVersionSelect
-const getWorkspaceMembersForMention = async (
-  search: string,
-): Promise<DtoWorkspaceMember[] | undefined> => {
-  const arr = await workspaceStore.getWorkspaceMembers(
+const getWorkspaceMembersForMention = (search: string) =>
+  workspaceStore.getWorkspaceMembersForMention(
     route.params.workspace as string,
-    { offset: 0, limit: 4, order_by: 'id', desc: false, search_query: search },
+    search,
   );
-  return arr?.result;
-};
 
 // блок вложений
 

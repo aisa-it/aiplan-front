@@ -729,10 +729,15 @@ defineExpose({
     background-color: $bg-color;
   }
 
+  // На мобилке тулбар стоит слева в одной строке с текстом (flex row), и без
+  // явной ширины блок с текстом ужимается до содержимого: меню упоминаний,
+  // вставленное внутрь него, обрезается по узкой ширине.
   &__outer {
     display: flex;
     flex-direction: row-reverse;
     align-items: stretch;
+    width: 100%;
+    min-width: 0;
   }
 
   // В развёрнутом диалоге высота задана снаружи: без min-height: 0 flex-дети
