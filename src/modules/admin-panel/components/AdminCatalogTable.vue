@@ -1,8 +1,11 @@
 <template>
   <section class="min-w-0 pb-4">
-    <header class="flex items-center gap-3 p-3 max-[400px]:flex-col max-[400px]:items-start">
-      <h1 class="shrink-0 text-lg font-semibold">{{ title }}</h1>
+    <header v-if="title || !hideSearch" class="flex items-center gap-3 p-3 max-[400px]:flex-col max-[400px]:items-start">
+      <component :is="sectionHeading ? 'h2' : 'h1'" v-if="title" class="shrink-0 text-lg font-semibold">
+        {{ title }}
+      </component>
       <v-text-field
+        v-if="!hideSearch"
         v-model="search"
         :aria-label="t('common.actions.search')"
         :placeholder="t('common.actions.search')"
@@ -23,6 +26,9 @@
       :page="page"
       :sort-by="sortBy"
       :loading="loading"
+      :expanded="expanded"
+      :row-props="rowProps"
+      :hide-default-header="hideHeader"
       item-value="id"
       :hover="Boolean(openRow)"
       class="admin-catalog-table bg-background"
@@ -43,6 +49,16 @@
       <template #item.created_at="{ item }">{{ formatTimestamp(item.created_at) }}</template>
       <template #item.updated_at="{ item }">{{ formatTimestamp(item.updated_at) }}</template>
       <template #item.settings="{ item }"><slot name="actions" :row="item" /></template>
+      <template v-for="cell in getCellSlots()" #[cell.name]="{ item }" :key="cell.name">
+        <slot :name="cell.slot" :row="item" />
+      </template>
+      <template v-if="$slots.expanded" #expanded-row="{ columns, item }">
+        <tr>
+          <td :colspan="columns.length" class="whitespace-normal!">
+            <slot name="expanded" :row="item" />
+          </td>
+        </tr>
+      </template>
 
       <template #loading>
         <div class="flex justify-center p-8" role="status" :aria-label="t('common.states.loading')">
@@ -56,7 +72,7 @@
             <v-btn variant="text" color="primary" @click="reload">{{ t('adminPanel.catalog.retry') }}</v-btn>
           </template>
           <template v-else>
-            <DocumentIcon :width="56" :height="56" aria-hidden="true" />
+            <slot name="empty-icon"><DocumentIcon :width="56" :height="56" aria-hidden="true" /></slot>
             <p class="text-lg">{{ emptyText }}</p>
           </template>
         </div>
@@ -91,17 +107,32 @@ import AdminCatalogName from './AdminCatalogName.vue';
 type SortItem = { key: string; order?: boolean | 'asc' | 'desc' };
 
 const props = defineProps<{
-  title: string;
+  title?: string;
   emptyText: string;
   headers: DataTableHeader<Row>[];
   load: (query: AdminCatalogQuery, signal: AbortSignal) => Promise<{ result?: Row[]; count?: number }>;
   openRow?: (row: Row) => void;
   dateOnly?: boolean;
+  sectionHeading?: boolean;
+  hideSearch?: boolean;
+  hideHeader?: boolean;
+  selectedRow?: string;
+  expanded?: string[];
+  refreshVersion?: number;
 }>();
-defineSlots<{
+const slots = defineSlots<{
   avatar?: (props: { row: Row }) => unknown;
   actions?: (props: { row: Row }) => unknown;
+  'empty-icon'?: () => unknown;
+  expanded?: (props: { row: Row }) => unknown;
+  [cell: `cell-${string}`]: ((props: { row: Row }) => unknown) | undefined;
 }>();
+
+function getCellSlots() {
+  return Object.keys(slots)
+    .filter((name): name is `cell-${string}` => name.startsWith('cell-'))
+    .map((slot) => ({ slot, name: `item.${slot.slice('cell-'.length)}` }));
+}
 
 const { t } = useI18n();
 const search = ref('');
@@ -120,7 +151,7 @@ watchDebounced(search, (value) => {
   page.value = 1;
 }, { debounce: 700 });
 
-watch([query, page, pageSize, sortBy, revision], async ([searchQuery, currentPage, limit, sorting], _, onCleanup) => {
+watch([query, page, pageSize, sortBy, revision, () => props.refreshVersion], async ([searchQuery, currentPage, limit, sorting], _, onCleanup) => {
   const controller = new AbortController();
   const { signal } = controller;
   onCleanup(() => controller.abort());
@@ -169,6 +200,10 @@ function onRowClick(event: MouseEvent, { item }: { item: Row }) {
   if (props.openRow) onNameClick(event, item);
 }
 
+function rowProps({ item }: { item: Row }) {
+  return props.selectedRow && item.id === props.selectedRow ? { class: 'admin-catalog-selected' } : {};
+}
+
 function reload() {
   revision.value++;
 }
@@ -194,5 +229,9 @@ defineExpose({ reload });
 
 .admin-catalog-table :deep(.v-data-table__tr--clickable) {
   cursor: pointer;
+}
+
+.admin-catalog-table :deep(.admin-catalog-selected) {
+  background-color: rgb(var(--v-theme-border));
 }
 </style>
