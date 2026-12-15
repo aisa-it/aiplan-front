@@ -125,6 +125,18 @@ export default {
       },
     },
   },
+  feedbacks: {
+    user: 'User',
+    rating: 'Rating',
+    empty: 'No data',
+    export: 'Export',
+    exportError: 'Could not export feedback',
+    view: 'Open feedback. Rating {rating} out of 5',
+    title: 'Feedback',
+    subtitle: 'Your comments and suggestions help us improve!',
+    ratingValue: 'Rating {rating} out of 5',
+    text: 'Feedback',
+  },
   sections: {
     workspaces: 'Workspaces',
     users: 'Users',

@@ -66,7 +66,8 @@
         </div>
       </template>
       <template #no-data>
-        <div class="flex min-h-[50vh] flex-col items-center justify-center gap-2 p-4">
+        <slot v-if="!loadFailed && $slots.empty" name="empty" />
+        <div v-else class="flex min-h-[50vh] flex-col items-center justify-center gap-2 p-4">
           <template v-if="loadFailed">
             <p role="alert">{{ t('adminPanel.catalog.loadError') }}</p>
             <v-btn variant="text" color="primary" @click="reload">{{ t('adminPanel.catalog.retry') }}</v-btn>
@@ -123,6 +124,7 @@ const props = defineProps<{
 const slots = defineSlots<{
   avatar?: (props: { row: Row }) => unknown;
   actions?: (props: { row: Row }) => unknown;
+  empty?: () => unknown;
   'empty-icon'?: () => unknown;
   expanded?: (props: { row: Row }) => unknown;
   [cell: `cell-${string}`]: ((props: { row: Row }) => unknown) | undefined;
