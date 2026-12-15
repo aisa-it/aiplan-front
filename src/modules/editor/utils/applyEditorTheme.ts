@@ -1,11 +1,11 @@
 import type { Editor } from '@tiptap/core';
 import { DOMParser, DOMSerializer, Mark } from '@tiptap/pm/model';
 import { Selection } from '@tiptap/pm/state';
-import { normalizeEditorContent } from './normalizeEditorContent';
+import { normalizeEditorColors } from './normalizeEditorContent';
 
 export function applyEditorTheme(editor: Editor, theme: 'light' | 'dark') {
   const element = document.createElement('div');
-  element.innerHTML = normalizeEditorContent(editor.getHTML(), theme);
+  element.innerHTML = normalizeEditorColors(editor.getHTML(), theme);
   const themed = DOMParser.fromSchema(editor.schema).parse(element, {
     preserveWhitespace: 'full',
   });
@@ -46,7 +46,7 @@ export function applyEditorTheme(editor: Editor, theme: 'light' | 'dark') {
         editor.schema.text('x', storedMarks),
       ),
     );
-    sample.innerHTML = normalizeEditorContent(sample.innerHTML, theme);
+    sample.innerHTML = normalizeEditorColors(sample.innerHTML, theme);
     DOMParser.fromSchema(editor.schema)
       .parse(sample)
       .descendants((node) => {

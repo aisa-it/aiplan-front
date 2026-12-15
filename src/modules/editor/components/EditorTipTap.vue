@@ -225,7 +225,7 @@ import type {
   EditorSpecialLink,
   EditorTipTapProps,
 } from '../model/editor.types';
-import { normalizeEditorContent } from '../utils/normalizeEditorContent';
+import { normalizeEditorColors, normalizeEditorContent } from '../utils/normalizeEditorContent';
 import { collectEditorHeadingLinks } from '../utils/editorHeadingLinks';
 import { applyEditorTheme } from '../utils/applyEditorTheme';
 import {
@@ -458,6 +458,7 @@ const { editor } = useEditorInstance({
   content: () => props.modelValue,
   normalizeContent: (html) =>
     normalizeEditorContent(html, theme.current.value.dark ? 'dark' : 'light'),
+  serializeContent: (html) => normalizeEditorColors(html, 'light'),
   editable: () => isEditable.value,
   extensions: () =>
     createEditorExtensions({
