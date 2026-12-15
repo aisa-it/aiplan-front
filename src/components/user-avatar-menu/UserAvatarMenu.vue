@@ -27,17 +27,18 @@
     >
       <UserAvatar :user="user" :rounded="false" />
 
-      <UserInfoDetails :user="user" v-bind="displayUserInfoOptions" />
+      <UserInfoDetails :user="user" :rewards="rewards" v-bind="displayUserInfoOptions" />
     </div>
   </v-menu>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, shallowRef, watch } from 'vue';
 import { RouterLink, type RouteLocationRaw } from 'vue-router';
 
 import UserAvatar from '@/components/user-avatar/UserAvatar.vue';
 import UserInfoDetails from './components/UserInfoDetails.vue';
+import { getCachedUserRewards, getUserRewards, type UserReward } from '@/services/user-rewards.service';
 
 import { pickDefinedKeys } from '@/utils/object.ts';
 
@@ -72,6 +73,18 @@ const props = withDefaults(
 );
 
 const model = defineModel<boolean>({ default: false });
+const rewards = shallowRef<UserReward[]>([]);
+
+watch([model, () => props.user.id], async ([open, userId], _, onCleanup) => {
+  if (!open) return;
+  rewards.value = userId ? getCachedUserRewards(userId) : [];
+  if (!userId) return;
+
+  let active = true;
+  onCleanup(() => { active = false; });
+  const updatedRewards = await getUserRewards(userId);
+  if (active) rewards.value = updatedRewards;
+}, { immediate: true });
 
 const emit = defineEmits<{
   contentPointerenter: [];
