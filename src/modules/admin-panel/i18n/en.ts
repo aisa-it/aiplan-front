@@ -156,6 +156,13 @@ export default {
     saveError: 'Could not save the version description',
     deleteError: 'Could not delete the version description',
   },
+  activeImports: {
+    count: 'Number of active imports: {count}',
+    users: 'Users running imports:',
+    progress: 'Progress',
+    loading: 'Loading...',
+    empty: 'No data',
+  },
   sections: {
     workspaces: 'Workspaces',
     users: 'Users',
