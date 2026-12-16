@@ -39,6 +39,11 @@ export const adminPanelRoute: RouteRecordRaw = {
       component: () => import('./pages/AdminReleaseNotesPage.vue'),
     },
     {
+      path: 'active-imports',
+      name: 'admin-active-imports',
+      component: () => import('./pages/AdminActiveImportsPage.vue'),
+    },
+    {
       path: ':adminUserId/user-settings',
       name: 'admin-user-settings',
       component: () => import('./pages/AdminUserSettingsPage.vue'),
@@ -62,7 +67,7 @@ export const adminPanelRoute: RouteRecordRaw = {
         inAdminPanel: true,
       }),
     },
-    ...adminPanelSections.filter(({ name }) => !['admin-workspaces', 'admin-users', 'admin-feedbacks', 'admin-release-notes'].includes(name)).map(({ path, name, title }) => ({
+    ...adminPanelSections.filter(({ name }) => !['admin-workspaces', 'admin-users', 'admin-feedbacks', 'admin-release-notes', 'admin-active-imports'].includes(name)).map(({ path, name, title }) => ({
       path,
       name,
       component: loadPlaceholder,

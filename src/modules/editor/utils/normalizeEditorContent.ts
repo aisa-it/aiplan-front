@@ -73,33 +73,41 @@ export const normalizeEditorColors = (
     '[style], [data-color], [data-icon-color]',
   )) {
     for (const property of ['color', 'background-color'] as const) {
-      const value = element.style.getPropertyValue(property);
+      const background = property === 'background-color';
+      const inlineColor = element.style.getPropertyValue(property);
+      const highlightColor = background && element.tagName === 'MARK'
+        ? element.getAttribute('data-color')
+        : null;
+      // Older saves can leave the highlight attribute out of sync with its inline color.
+      const value = inlineColor || highlightColor || '';
       const parsed = parseColor(value);
       if (!parsed) continue;
       const currentHex = rgbToHex(parsed.rgb);
-      const background = property === 'background-color';
       const palette = background ? EDITOR_HIGHLIGHT_COLORS : EDITOR_TEXT_COLORS;
       const color = findColor(currentHex, palette)?.[theme] ?? adaptCustomColor(parsed.rgb, theme, background);
-      if (!color || color.toUpperCase() === currentHex) continue;
-      element.style.setProperty(
-        property,
-        `${color}${parsed.alpha ?? ''}`,
-        element.style.getPropertyPriority(property),
-      );
-      changed = true;
+      const themedValue = color && color.toUpperCase() !== currentHex
+        ? `${color}${parsed.alpha ?? ''}`
+        : value;
+      if (themedValue !== inlineColor) {
+        element.style.setProperty(property, themedValue, element.style.getPropertyPriority(property));
+        changed = true;
+      }
+
+      const normalizedColor = element.style.getPropertyValue(property);
+      if (highlightColor !== null && highlightColor !== normalizedColor) {
+        // TipTap reads data-color before the inline background when parsing a highlight.
+        element.setAttribute('data-color', normalizedColor);
+        changed = true;
+      }
     }
-    for (const attribute of ['data-color', 'data-icon-color'] as const) {
-      const value = element.getAttribute(attribute);
-      if (!value) continue;
-      const palette =
-        attribute === 'data-color'
-          ? EDITOR_HIGHLIGHT_COLORS
-          : EDITOR_TEXT_COLORS;
-      const color = findColor(value, palette);
-      if (!color || color[theme].toUpperCase() === value.toUpperCase())
-        continue;
-      element.setAttribute(attribute, color[theme]);
-      changed = true;
+
+    const iconColor = element.getAttribute('data-icon-color');
+    if (iconColor) {
+      const themedIconColor = findColor(iconColor, EDITOR_TEXT_COLORS)?.[theme];
+      if (themedIconColor && themedIconColor.toUpperCase() !== iconColor.toUpperCase()) {
+        element.setAttribute('data-icon-color', themedIconColor);
+        changed = true;
+      }
     }
   }
   return changed ? template.innerHTML : content;
