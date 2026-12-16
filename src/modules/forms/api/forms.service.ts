@@ -4,10 +4,12 @@ import type {
 } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import { Forms } from '@aisa-it/aiplan-api-ts/src/Forms';
 import { PropertyTemplates } from '@aisa-it/aiplan-api-ts/src/PropertyTemplates';
+import { useEventBus } from '@vueuse/core';
 
 import { formsApi } from '@/services/clients';
 import { withInterceptors } from '@/utils/interceptorsWithInstanceClass';
 import type { FormAnswer } from '../model/form-answer';
+import { formChangedEvent } from '../model/form.events';
 import type { FormDetails, FormWritePayload } from '../model/form.types';
 
 const propertyTemplatesApi = new (withInterceptors(PropertyTemplates))();
@@ -90,14 +92,23 @@ export const FormService = {
     return (await formsApi.getAnswer(workspaceSlug, formSlug, String(answerSeqId), { signal })).data;
   },
   async createForm(workspaceSlug: string, payload: FormWritePayload) {
-    return (await formsApi.createForm(workspaceSlug, payload)).data;
+    const { data } = await formsApi.createForm(workspaceSlug, payload);
+    useEventBus(formChangedEvent).emit({ workspaceSlug, type: 'created' });
+    return data;
   },
   async updateForm(
     workspaceSlug: string,
     formSlug: string,
     payload: FormWritePayload,
   ) {
-    return (await formsApi.updateForm(workspaceSlug, formSlug, payload)).data;
+    const { data } = await formsApi.updateForm(workspaceSlug, formSlug, payload);
+    useEventBus(formChangedEvent).emit({
+      workspaceSlug,
+      formSlug,
+      type: 'updated',
+      title: data?.title ?? payload.title,
+    });
+    return data;
   },
   async getPropertyTemplates(
     workspaceSlug: string,
@@ -116,5 +127,6 @@ export const FormService = {
   },
   async deleteForm(workspaceSlug: string, formSlug: string) {
     await formsApi.deleteForm(workspaceSlug, formSlug);
+    useEventBus(formChangedEvent).emit({ workspaceSlug, formSlug, type: 'deleted' });
   },
 };

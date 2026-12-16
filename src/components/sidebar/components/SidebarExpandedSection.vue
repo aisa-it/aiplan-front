@@ -21,10 +21,12 @@
       @keydown.space.prevent="emit('toggle', $event)"
     >
       <component
-        :is="sectionIcon"
+        :is="sidebarSectionIcons[section]"
         :color="active ? 'rgb(var(--v-theme-primary))' : 'currentColor'"
       />
-      <span class="sidebar-section-title">{{ t(`sidebar.${section}`) }}</span>
+      <span class="sidebar-section-title">
+        {{ section === 'forms' ? t('forms.title') : t(`sidebar.${section}`) }}
+      </span>
       <ProjectCreateMenu
         v-if="section === 'projects' && canCreateProject"
         class="sidebar-header-add"
@@ -51,6 +53,21 @@
           >
         </template>
       </SidebarContextMenu>
+      <v-btn
+        v-if="section === 'forms' && canCreateForm"
+        color="text"
+        icon
+        size="x-small"
+        variant="text"
+        class="sidebar-header-add"
+        :aria-label="t('forms.editor.create')"
+        :title="t('forms.editor.create')"
+        @pointerdown.stop
+        @keydown.stop
+        @click.stop="openCreateForm"
+      >
+        <PlusIcon />
+      </v-btn>
       <span
         class="material-symbols-rounded sidebar-chevron"
         :class="{ 'sidebar-chevron--open': open }"
@@ -74,18 +91,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, type Component } from 'vue';
+import type { Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { DtoProjectMemberWithLead } from '@aisa-it/aiplan-api-ts/src/data-contracts';
-import MenuProjectsIcon from '../icons/MenuProjectsIcon.vue';
-import SprintIcon from '@/components/icons/SprintIcon.vue';
+import PlusIcon from '@/components/icons/PlusIcon.vue';
 import ProjectCreateMenu from '@/modules/projects/components/ProjectCreateMenu.vue';
 import type { ProjectNotificationTarget } from '@/modules/projects/model/project-notifications';
 import type { SidebarSectionId } from '../composables/useSidebarPreferences';
+import { sidebarSectionIcons } from '../composables/useSidebarSections';
+import { useFormManagement } from '@/modules/forms/composables/useFormManagement';
 import SidebarContextMenu from '@/components/menus/ActionMenu.vue';
 import SidebarSectionList from './SidebarSectionList.vue';
 
-const props = defineProps<{
+defineProps<{
   section: SidebarSectionId;
   hasPrevious: boolean;
   previousOpen: boolean;
@@ -105,9 +123,12 @@ const emit = defineEmits<{
   'open-notifications': [target: ProjectNotificationTarget];
 }>();
 const { t } = useI18n();
-const sectionIcon = computed(() =>
-  props.section === 'projects' ? MenuProjectsIcon : SprintIcon,
-);
+const { canCreateForm, openFormEditor } = useFormManagement();
+
+function openCreateForm() {
+  openFormEditor();
+  emit('navigate');
+}
 </script>
 
 <style scoped src="../styles/SidebarExpandedSection.css"></style>

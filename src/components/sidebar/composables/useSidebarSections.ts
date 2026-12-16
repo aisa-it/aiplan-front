@@ -3,6 +3,9 @@ import { useI18n } from 'vue-i18n';
 import { checkPermissionByWs } from '@/utils/permissions';
 import PlusIcon from '@/components/icons/PlusIcon.vue';
 import UnmutedIcon from '@/components/icons/UnmutedIcon.vue';
+import SprintIcon from '@/components/icons/SprintIcon.vue';
+import MenuFormsIcon from '../icons/MenuFormsIcon.vue';
+import MenuProjectsIcon from '../icons/MenuProjectsIcon.vue';
 import type { SidebarSectionId } from './useSidebarPreferences';
 import type { useSidebarPreferences } from './useSidebarPreferences';
 
@@ -10,6 +13,12 @@ type SectionPreferences = Pick<
   ReturnType<typeof useSidebarPreferences>,
   'open' | 'helpOpen' | 'sections' | 'weights'
 >;
+
+export const sidebarSectionIcons = {
+  projects: MenuProjectsIcon,
+  sprints: SprintIcon,
+  forms: MenuFormsIcon,
+};
 
 export function useSidebarSections(
   preferences: SectionPreferences,
@@ -22,6 +31,7 @@ export function useSidebarSections(
   const mobileSectionOpen = ref<Record<SidebarSectionId, boolean>>({
     projects: true,
     sprints: true,
+    forms: false,
   });
   const open = computed(() =>
     isNarrow.value ? mobileSectionOpen.value : preferences.open.value,
@@ -36,10 +46,8 @@ export function useSidebarSections(
     },
   });
   const visibleSections = computed(() =>
-    preferences.sections.value.filter(
-      (id) =>
-        id !== 'sprints' ||
-        checkPermissionByWs(workspaceRoleName.value, 'show-sprints-nav'),
+    preferences.sections.value.filter((id) =>
+      id === 'projects' || checkPermissionByWs(workspaceRoleName.value, `show-${id}-nav`),
     ),
   );
   const canCreateProject = computed(() =>

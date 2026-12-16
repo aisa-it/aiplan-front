@@ -1,6 +1,6 @@
 import { nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue';
 import Sortable from 'sortablejs';
-import type { SidebarSectionId } from './useSidebarPreferences';
+import { isSidebarSectionId, type SidebarSectionId } from './useSidebarPreferences';
 
 export function useSidebarSortable(
   sidebarMain: Ref<HTMLElement | null>,
@@ -40,10 +40,7 @@ export function useSidebarSortable(
           const item = event.item as HTMLElement;
           const ids = Array.from(event.to.children)
             .map((el) => (el as HTMLElement).dataset.sidebarSection)
-            .filter(
-              (id): id is SidebarSectionId =>
-                id === 'projects' || id === 'sprints',
-            );
+            .filter(isSidebarSectionId);
 
           item.remove();
           event.from.insertBefore(
