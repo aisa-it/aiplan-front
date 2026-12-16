@@ -2,9 +2,6 @@ import type { RouteRecordRaw } from 'vue-router';
 import { loadUserDataGuard } from '@/router/guards/load-user-data.guard';
 import { useUserStore } from '@/stores/user-store';
 import { getStringParam } from '@/utils/object';
-import { adminPanelSections } from './navigation';
-
-const loadPlaceholder = () => import('./pages/AdminSectionPlaceholder.vue');
 
 export const adminPanelRoute: RouteRecordRaw = {
   path: '/admin-panel',
@@ -49,6 +46,11 @@ export const adminPanelRoute: RouteRecordRaw = {
       component: () => import('./pages/AdminCreateNotificationPage.vue'),
     },
     {
+      path: 'activities',
+      name: 'admin-activities',
+      component: () => import('./pages/AdminActivitiesPage.vue'),
+    },
+    {
       path: ':adminUserId/user-settings',
       name: 'admin-user-settings',
       component: () => import('./pages/AdminUserSettingsPage.vue'),
@@ -72,11 +74,5 @@ export const adminPanelRoute: RouteRecordRaw = {
         inAdminPanel: true,
       }),
     },
-    ...adminPanelSections.filter(({ name }) => name === 'admin-activities').map(({ path, name, title }) => ({
-      path,
-      name,
-      component: loadPlaceholder,
-      props: { title },
-    })),
   ],
 };
