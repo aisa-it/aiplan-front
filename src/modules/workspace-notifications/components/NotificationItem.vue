@@ -39,7 +39,7 @@
               :disabled="isMarkingAsRead"
               @click.stop="onRead"
             >
-              <span class="material-symbols-rounded size-4.5 text-lg!"
+              <span class="material-symbols-rounded size-4.5 text-lg/none!" aria-hidden="true"
                 >domain_verification</span
               >
             </v-btn>
