@@ -163,6 +163,12 @@ export default {
     loading: 'Loading...',
     empty: 'No data',
   },
+  createNotification: {
+    timeFormat: 'HH:MM',
+    setDate: 'Set',
+    sent: 'Notification sent successfully',
+    sendError: 'An error occurred while sending the notification',
+  },
   sections: {
     workspaces: 'Workspaces',
     users: 'Users',

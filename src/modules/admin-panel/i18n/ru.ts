@@ -161,6 +161,12 @@ export default {
     loading: 'Загружается...',
     empty: 'Нет данных',
   },
+  createNotification: {
+    timeFormat: 'ЧЧ:ММ',
+    setDate: 'Установить',
+    sent: 'Уведомление успешно отправлено',
+    sendError: 'При отправке уведомления произошла ошибка',
+  },
   sections: {
     workspaces: 'Пространства',
     users: 'Пользователи',
