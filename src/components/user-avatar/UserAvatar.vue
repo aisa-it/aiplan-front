@@ -1,11 +1,11 @@
 <template>
   <div class="relative">
-    <v-avatar :size="AVATAR_SIZES[size]" class="text-white" :class="roundClass">
+    <v-avatar :size="avatarSize" class="text-white" :class="roundClass">
       <v-img v-if="user.avatar_id" :src="getUrlFile(user.avatar_id)" cover>
         <template #error>
           <AvatarFallback
             :text="avatarText"
-            :class="FALLBACK_TEXT_SIZE[size]"
+            :class="fallbackTextSize"
           />
         </template>
       </v-img>
@@ -13,7 +13,7 @@
       <AvatarFallback
         v-else
         :text="avatarText"
-        :class="FALLBACK_TEXT_SIZE[size]"
+        :class="fallbackTextSize"
       />
     </v-avatar>
     <HatXmasIcon
@@ -22,8 +22,8 @@
       :class="{
         'drop-shadow-[-3px_-1px_4px_rgba(0,0,0,0.7)]': !isDark,
       }"
-      :width="proportionHat"
-      :height="proportionHat"
+      :width="avatarSize"
+      :height="avatarSize"
     />
 
     <slot />
@@ -31,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 
 import { useUtilsStore } from '@/stores/utils-store.ts';
@@ -59,14 +59,19 @@ const props = withDefaults(
   DEFAULT_OPTIONS,
 );
 
-const proportionHat = ref(AVATAR_SIZES[props.size]);
+const avatarSize = computed(() =>
+  typeof props.size === 'number' ? props.size : AVATAR_SIZES[props.size],
+);
+const fallbackTextSize = computed(() =>
+  typeof props.size === 'number' ? 'text-lg' : FALLBACK_TEXT_SIZE[props.size],
+);
 
 const { isDark } = useAppTheme();
 
 const avatarText = computed(() =>
   [props.user.last_name?.[0], props.user.first_name?.[0]]
     .filter(Boolean)
-    .join(['extralarge', 'large'].includes(props.size) ? ' ' : '')
+    .join(avatarSize.value >= AVATAR_SIZES.large ? ' ' : '')
     .toUpperCase(),
 );
 

@@ -31,7 +31,7 @@
           class="relative shrink-0 rounded-full bg-[rgb(var(--v-theme-background))]"
           :style="{ zIndex: visibleAssignees.length - index }"
         >
-          <UserAvatarMenu :user="assignee" />
+          <UserAvatarMenu :user="assignee" navigate-to-activity />
         </span>
         <span
           v-if="extraAssignees > 0"
@@ -40,7 +40,7 @@
           +{{ extraAssignees }}
         </span>
       </div>
-      <UserAvatarMenu v-else-if="issue.author_detail" :user="issue.author_detail" />
+      <UserAvatarMenu v-else-if="issue.author_detail" :user="issue.author_detail" navigate-to-activity />
 
       <ParentIssueChip :issue="issue" />
       <QuantityChip column="attachment_count" :count="issue.attachment_count" />

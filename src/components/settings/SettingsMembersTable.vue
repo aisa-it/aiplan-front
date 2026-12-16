@@ -49,8 +49,7 @@
           <UserAvatarMenu
             v-if="item.member"
             :user="item.member"
-            :to="isCurrentUser(item) ? profileRoute : undefined"
-            :activator-label="isCurrentUser(item) ? t('common.menu.profile') : undefined"
+            navigate-to-activity
             :is-show-popup-middle="false"
             size="large"
           />
@@ -127,7 +126,6 @@ import PaginationDefault from '@/components/pagination/PaginationDefault.vue';
 import UserAvatarMenu from '@/components/user-avatar-menu/UserAvatarMenu.vue';
 import {
   memberName,
-  memberUserId,
   type SettingsMember,
   type SettingsMemberBadge,
   type SettingsMembersSortItem,
@@ -136,8 +134,6 @@ import {
 const props = defineProps<{
   title: string;
   countLabel?: string;
-  workspaceSlug: string;
-  currentUserId?: string;
   spacious?: boolean;
   rows: Member[];
   filteredCount: number;
@@ -160,12 +156,6 @@ const emit = defineEmits<{
   sort: [sortBy: SettingsMembersSortItem[]];
 }>();
 const { t } = useI18n();
-const profileRoute = computed(() => ({
-  name: 'profile',
-  params: { workspace: props.workspaceSlug },
-}));
-const isCurrentUser = (member: Member) =>
-  Boolean(props.currentUserId && memberUserId(member) === props.currentUserId);
 
 const headers = computed<DataTableHeader[]>(() => [
   {
