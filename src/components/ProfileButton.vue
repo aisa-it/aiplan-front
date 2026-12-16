@@ -15,7 +15,11 @@
           :title="t('common.menu.profile')"
           @click="$router.push('/profile')"
         />
-        <v-list-item :title="t('common.menu.adminPanel')" />
+        <v-list-item
+          v-if="user.is_superuser"
+          :title="t('common.menu.adminPanel')"
+          :to="{ name: 'admin-panel' }"
+        />
         <v-divider />
         <v-list-item
           :title="t('common.menu.signOut')"

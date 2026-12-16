@@ -85,7 +85,8 @@ import { useUtilsStore } from '@/stores/utils-store';
 import router from '@/router';
 import { getPendingSearchPath } from '@/modules/search-issues/model/search-entry';
 
-const props = defineProps<{ isRegister?: boolean }>();
+const props = defineProps<{ isRegister?: boolean; stayOnPage?: boolean }>();
+const emit = defineEmits<{ authenticated: [] }>();
 
 const { t } = useI18n();
 
@@ -114,6 +115,10 @@ const login = async () => {
         password.value,
         captchaPayload.value,
       );
+      if (props.stayOnPage) {
+        emit('authenticated');
+        return;
+      }
     }
     await router.push(getPendingSearchPath(router) ?? '/');
   } catch (e) {

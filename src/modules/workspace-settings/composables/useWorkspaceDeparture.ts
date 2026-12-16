@@ -3,13 +3,13 @@ import { useUserStore } from '@/stores/user-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import { useWorkspacesStore } from '@/stores/workspaces-store';
 
-export function useWorkspaceDeparture(slug: string, signal: AbortSignal) {
+export function useWorkspaceDeparture() {
   const router = useRouter();
   const userStore = useUserStore();
   const workspaceStore = useWorkspaceStore();
   const workspacesStore = useWorkspacesStore();
 
-  return async () => {
+  return async (slug: string, signal: AbortSignal, inAdminPanel = false) => {
     const removeWorkspace = () => {
       workspacesStore.workspaces = workspacesStore.workspaces.filter(
         (workspace) => workspace.slug !== slug,
@@ -35,9 +35,11 @@ export function useWorkspaceDeparture(slug: string, signal: AbortSignal) {
     workspaceStore.meInWorkspace = {};
     userStore.workspaceRoleName = '';
     await router.replace(
-      next
-        ? { name: 'general-workspace', params: { workspace: next } }
-        : { name: 'main' },
+      inAdminPanel
+        ? { name: 'admin-workspaces' }
+        : next
+          ? { name: 'general-workspace', params: { workspace: next } }
+          : { name: 'main' },
     );
   };
 }

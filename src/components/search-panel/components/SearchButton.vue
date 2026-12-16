@@ -1,16 +1,19 @@
 <template>
   <v-btn
     ref="trigger"
-    icon
+    :icon="!label"
     variant="text"
     color="icon"
     :ripple="false"
-    class="header-icon-btn"
+    :class="label ? 'header-menu-action' : 'header-icon-btn'"
     data-tour="search"
-    :aria-label="t('searchIssues.search')"
+    :aria-label="label || t('searchIssues.search')"
     aria-haspopup="dialog"
-    @click="open = true"
-  ><SearchIcon /></v-btn>
+    @click.stop="open = true"
+  >
+    <SearchIcon />
+    {{ label }}
+  </v-btn>
   <SearchIssuesDialog
     v-if="open"
     :workspace-slug="workspaceSlug"
@@ -33,6 +36,8 @@ import { useWorkspaceStore } from '@/stores/workspace-store';
 import { getPendingProgrammaticNavigation, getPendingRouteLoad } from '@/router/guards/route-load';
 import { getStringParam } from '@/utils/object';
 import { SEARCH_FILTER_QUERY, readSearchEntry, type SearchEntry } from '@/modules/search-issues/model/search-entry';
+
+defineProps<{ label?: string }>();
 
 const SearchIssuesDialog = defineAsyncComponent(
   () => import('@/modules/search-issues/components/SearchIssuesDialog.vue'),

@@ -53,6 +53,10 @@ export type ActivityRenderContext =
       entity: ActivityEntityReference;
     };
 
+export const isWorkspaceScopedActivity = (context: ActivityRenderContext) =>
+  context.scope === 'entity' &&
+  (context.entity.type === 'workspace' || context.entity.type === 'project');
+
 export interface ActivitiesListRequest {
   page: number;
   rowsPerPage: number;

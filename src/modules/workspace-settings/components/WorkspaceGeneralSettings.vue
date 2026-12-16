@@ -338,9 +338,9 @@ import {
   useWorkspaceSettings,
   workspaceLeaderName,
 } from '../composables/useWorkspaceSettings';
-import WorkspaceSettingsRow from './WorkspaceSettingsRow.vue';
+import WorkspaceSettingsRow from '@/components/settings/SettingsRow.vue';
 
-const props = defineProps<{ slug: string; workspace: DtoWorkspace }>();
+const props = defineProps<{ slug: string; workspace: DtoWorkspace; inAdminPanel?: boolean }>();
 const { t } = useI18n();
 const userStore = useUserStore();
 const leaderProfileLink = computed(() => {
@@ -374,7 +374,7 @@ const {
   resetToken,
   copyToken,
   deleteWorkspace,
-} = useWorkspaceSettings(props.slug, () => props.workspace);
+} = useWorkspaceSettings(props.slug, () => props.workspace, props.inAdminPanel);
 
 const baseUrl =
   (import.meta.env.VITE_API_URL || window.location.origin).replace(/\/+$/, '') +

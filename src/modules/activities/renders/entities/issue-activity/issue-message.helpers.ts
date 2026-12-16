@@ -5,7 +5,7 @@ import {
 } from '../../activity-message.helpers';
 import { createWorkspaceLink } from '../../entity-link.helpers';
 
-import type { ActivityRenderContext } from '../../../model/activity.types';
+import { isWorkspaceScopedActivity, type ActivityRenderContext } from '../../../model/activity.types';
 import type { ActivityMessagePart } from '../../activity-renderer.types';
 import type { DtoActivityEventFull } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import type { MessageKey } from '@/i18n';
@@ -29,9 +29,6 @@ const ISSUE_FIELD_ACTION_KEY: Readonly<Record<string, MessageKey>> = {
 
 const isCurrentIssue = (context: ActivityRenderContext) =>
   context.scope === 'entity' && context.entity.type === 'issue';
-
-const isCurrentWorkspace = (context: ActivityRenderContext) =>
-  context.scope === 'entity' && context.entity.type === 'workspace';
 
 export const getChangedValue = (activity: DtoActivityEventFull) =>
   activity.new_value || activity.old_value || '';
@@ -91,7 +88,7 @@ export const createIssueWorkspaceContextParts = (
   activity: DtoActivityEventFull,
   context: ActivityRenderContext,
 ): ActivityMessagePart[] => {
-  if (isCurrentWorkspace(context)) {
+  if (isWorkspaceScopedActivity(context)) {
     return [];
   }
 

@@ -4,28 +4,28 @@
     :rows-count="activitiesCount"
     :loading="loading"
     :load-failed="loadFailed"
-    :context="WORKSPACE_ACTIVITY_CONTEXT"
+    :context="context"
     :rows-per-page-options="[10, 25, 100]"
     @request="loadActivities"
   />
 </template>
 
 <script setup lang="ts">
-import { onScopeDispose, ref } from 'vue';
+import { computed, onScopeDispose, ref } from 'vue';
 import type { DtoActivityEventFull } from '@aisa-it/aiplan-api-ts/src/data-contracts';
-import {
-  ActivitiesList,
-  type ActivitiesListRequest,
-  type ActivityRenderContext,
-} from '@/modules/activities';
-import { workspaceApi } from '@/services/clients';
+import { projectsApi, workspaceApi } from '@/services/clients';
+import ActivitiesList from './ActivitiesList.vue';
+import type { ActivitiesListRequest, ActivityRenderContext } from '../model/activity.types';
 
-const props = defineProps<{ slug: string }>();
+type ActivitySource =
+  | { type: 'workspace' }
+  | { type: 'project'; id: string; identifier: string };
 
-const WORKSPACE_ACTIVITY_CONTEXT = {
+const props = defineProps<{ workspaceSlug: string; entity: ActivitySource }>();
+const context = computed<ActivityRenderContext>(() => ({
   scope: 'entity',
-  entity: { type: 'workspace' },
-} satisfies ActivityRenderContext;
+  entity: props.entity,
+}));
 
 const activities = ref<DtoActivityEventFull[]>([]);
 const activitiesCount = ref(0);
@@ -44,11 +44,11 @@ const loadActivities = async ({ page, rowsPerPage }: ActivitiesListRequest) => {
   loadFailed.value = false;
 
   try {
-    const { data } = await workspaceApi.getWorkspaceActivityList(
-      props.slug,
-      { offset: (page - 1) * rowsPerPage, limit: rowsPerPage },
-      { signal },
-    );
+    const { workspaceSlug, entity } = props;
+    const query = { offset: (page - 1) * rowsPerPage, limit: rowsPerPage };
+    const { data } = entity.type === 'project'
+      ? await projectsApi.getProjectActivityList(workspaceSlug, entity.id, query, { signal })
+      : await workspaceApi.getWorkspaceActivityList(workspaceSlug, query, { signal });
     if (signal.aborted) return;
     activities.value = data.result ?? [];
     activitiesCount.value = data.count ?? 0;

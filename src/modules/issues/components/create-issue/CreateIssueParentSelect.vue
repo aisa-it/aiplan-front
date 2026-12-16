@@ -44,7 +44,7 @@ import { useI18n } from 'vue-i18n';
 import type { DtoIssueWithCount } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
 import { searchIssueParents } from '../../api/create-issue-options.source';
-import { useCreateIssueOptionSearch } from '../../composables/useCreateIssueOptionSearch';
+import { usePagedOptionSearch } from '@/composables/usePagedOptionSearch';
 
 const props = defineProps<{
   workspaceSlug: string;
@@ -96,7 +96,7 @@ const {
   isLoading,
   hasMore,
   loadMore,
-} = useCreateIssueOptionSearch(load);
+} = usePagedOptionSearch(load);
 const items = computed(() => {
   const parent = selected.value;
   if (

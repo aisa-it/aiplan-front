@@ -1,12 +1,21 @@
 import type {
   AiplanCreateProjectRequest,
   AiplanProjectNotificationRequest,
+  DtoProject,
+  DtoProjectMemberLight,
   TypesViewProps,
 } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
 import { projectsApi } from './clients';
 
 type ProjectListQuery = Parameters<typeof projectsApi.getProjectList>[1];
+type ProjectMemberListQuery = Parameters<typeof projectsApi.getProjectMemberList>[2];
+
+export type ProjectDetails = DtoProject & {
+  member_attachments_allowed?: boolean;
+  member_properties_allowed?: boolean;
+  admin_rules_enforced?: boolean;
+};
 
 export const ProjectService = {
   async getProjects(
@@ -50,6 +59,22 @@ export const ProjectService = {
     ).data;
   },
 
+  async getProjectMembers(
+    workspaceSlug: string,
+    projectId: string,
+    query: ProjectMemberListQuery,
+    signal: AbortSignal,
+  ) {
+    const { data } = await projectsApi.getProjectMemberList(
+      workspaceSlug, projectId, query, { signal },
+    );
+    return {
+      result: (data.result ?? []) as DtoProjectMemberLight[],
+      count: data.count,
+      currentMembership: data.my_entity as DtoProjectMemberLight | undefined,
+    };
+  },
+
   async updateMyNotifications(
     workspaceSlug: string,
     projectId: string,
@@ -60,6 +85,22 @@ export const ProjectService = {
 
   async createProject(workspaceSlug: string, data: AiplanCreateProjectRequest) {
     return (await projectsApi.createProject(workspaceSlug, data)).data;
+  },
+
+  async updateProject(workspaceSlug: string, projectId: string, data: ProjectDetails, signal?: AbortSignal) {
+    return (await projectsApi.updateProject(workspaceSlug, projectId, data, { signal })).data;
+  },
+
+  async uploadLogo(workspaceSlug: string, projectId: string, file: File, signal: AbortSignal) {
+    return (await projectsApi.updateProjectLogo(workspaceSlug, projectId, { file }, { signal })).data;
+  },
+
+  async deleteLogo(workspaceSlug: string, projectId: string, signal: AbortSignal) {
+    return (await projectsApi.deleteProjectLogo(workspaceSlug, projectId, { signal })).data;
+  },
+
+  async deleteProject(workspaceSlug: string, projectId: string, signal: AbortSignal) {
+    await projectsApi.deleteProject(workspaceSlug, projectId, { signal });
   },
 
   async addToFavorites(workspaceSlug: string, projectId: string) {

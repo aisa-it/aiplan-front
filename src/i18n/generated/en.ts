@@ -3,6 +3,7 @@
 import type ru from './ru';
 import activitiesEn from '@/modules/activities/i18n/en';
 import activityHotMapEn from '@/components/activity-hot-map/i18n/en';
+import adminPanelEn from '@/modules/admin-panel/i18n/en';
 import authEn from '@/modules/auth/i18n/en';
 import dialogsEn from '@/components/dialogs/i18n/en';
 import docActivityEn from '@/modules/activities/renders/entities/doc-activity/i18n/en';
@@ -15,6 +16,7 @@ import issuesEn from '@/modules/issues/i18n/en';
 import paginationEn from '@/components/pagination/i18n/en';
 import profileEn from '@/modules/profile/i18n/en';
 import projectActivityEn from '@/modules/activities/renders/entities/project-activity/i18n/en';
+import projectSettingsEn from '@/modules/project-settings/i18n/en';
 import projectsEn from '@/modules/projects/i18n/en';
 import searchIssuesEn from '@/modules/search-issues/i18n/en';
 import selectWorkspaceEn from '@/components/select-workspace/i18n/en';
@@ -30,6 +32,7 @@ import workspaceSettingsEn from '@/modules/workspace-settings/i18n/en';
 const messages = {
   activities: activitiesEn,
   activityHotMap: activityHotMapEn,
+  adminPanel: adminPanelEn,
   auth: authEn,
   dialogs: dialogsEn,
   docActivity: docActivityEn,
@@ -42,6 +45,7 @@ const messages = {
   pagination: paginationEn,
   profile: profileEn,
   projectActivity: projectActivityEn,
+  projectSettings: projectSettingsEn,
   projects: projectsEn,
   searchIssues: searchIssuesEn,
   selectWorkspace: selectWorkspaceEn,

@@ -12,8 +12,11 @@ const isOrdinaryTextBlock = (editor: EditorKeyboardContext) => {
 
 type EditorKeyboardContext = Pick<import('@tiptap/core').Editor, 'state' | 'isActive'>;
 
-export const EditorKeyboard = Extension.create({
+export const EditorKeyboard = Extension.create<{ scrollOnPageNavigation: boolean }>({
   name: 'editorKeyboard',
+  addOptions() {
+    return { scrollOnPageNavigation: false };
+  },
   addKeyboardShortcuts() {
     return {
       'Ctrl-Enter': () => true,
@@ -45,6 +48,7 @@ export const EditorKeyboard = Extension.create({
     };
   },
   addProseMirrorPlugins() {
+    const { scrollOnPageNavigation } = this.options;
     return [new Plugin({
       props: {
         handleKeyDown(view, event) {
@@ -61,7 +65,8 @@ export const EditorKeyboard = Extension.create({
             Math.round(state.selection.$head.pos + direction * distance),
           ));
           const selection = TextSelection.near(state.doc.resolve(position), direction);
-          view.dispatch(state.tr.setSelection(selection));
+          const transaction = state.tr.setSelection(selection);
+          view.dispatch(scrollOnPageNavigation ? transaction.scrollIntoView() : transaction);
           return true;
         },
       },

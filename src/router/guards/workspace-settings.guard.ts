@@ -7,11 +7,14 @@ import { checkPermissionByWs } from '@/utils/permissions';
 import { getRouteLoadSignal } from './route-load';
 
 export const workspaceSettingsGuard: NavigationGuard = (to) => {
-  if (to.name !== 'workspace-settings' || getRouteLoadSignal(to)?.aborted) return;
+  const isAdminSettings = to.name === 'admin-workspace-settings';
+  if ((!isAdminSettings && to.name !== 'workspace-settings') || getRouteLoadSignal(to)?.aborted) return;
   const { workspaceInfo } = useWorkspaceStore();
   const { workspaceRoleName } = useUserStore();
-  if (workspaceInfo?.slug === to.params.workspace && checkPermissionByWs(workspaceRoleName, 'ws-settings')) return;
+  const slug = isAdminSettings ? to.params.adminWorkspaceSlug : to.params.workspace;
+  if (workspaceInfo?.slug === slug && checkPermissionByWs(workspaceRoleName, 'ws-settings')) return;
 
   toast.error(i18n.global.t('workspaceSettings.accessDenied'));
+  if (isAdminSettings) return { name: 'admin-workspaces', replace: true };
   return { name: 'general-workspace', params: { workspace: to.params.workspace }, replace: true };
 };

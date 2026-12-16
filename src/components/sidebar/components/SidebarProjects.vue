@@ -98,7 +98,7 @@ const compactProjects = computed(() => workspaceSummary.value?.projects ?? []);
 const activeProjectParam = computed(() => {
   const { workspace, project } = route.params;
   if (
-    route.name !== 'project' ||
+    (route.name !== 'project' && route.name !== 'project-settings') ||
     workspace !== workspaceSlug.value ||
     typeof project !== 'string'
   ) return;
@@ -183,9 +183,9 @@ function projectMenuItems(project: DtoProjectLight) {
 
 function openProjectSettings(project: DtoProjectLight) {
   if (!workspaceSlug.value) return;
-  const target = getProjectRoute(workspaceSlug.value, project);
+  const target = getProjectRoute(workspaceSlug.value, project, 'project-settings');
   if (!target) return;
-  void router.push(`${router.resolve(target).path}/settings`);
+  void router.push(target);
   emit('navigate');
 }
 

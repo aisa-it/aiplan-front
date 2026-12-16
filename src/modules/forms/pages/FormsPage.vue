@@ -20,9 +20,24 @@
       :items="filteredForms"
       :loading="loading"
       :no-data-text="t(loadFailed ? 'forms.loadError' : 'forms.noForms')"
+      :row-props="({ item }) => ({ class: item.slug ? 'cursor-pointer' : undefined })"
       item-value="slug"
       class="forms-table rounded-lg border border-solid border-border"
+      hover
+      @click:row="openFormAnswers"
     >
+      <template #item.title="{ item }">
+        <RouterLink
+          v-if="item.slug"
+          :to="formAnswersLocation(item.slug)"
+          class="hover:underline focus-visible:underline"
+          @click.stop
+        >
+          {{ item.title }}
+        </RouterLink>
+        <span v-else>{{ item.title }}</span>
+      </template>
+
       <template #item.end_date="{ item }">
         {{ item.end_date ? dayjs(item.end_date).format('DD.MM.YYYY') : '-' }}
       </template>
@@ -103,6 +118,7 @@ import type { DtoFormLight } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import dayjs from 'dayjs';
 import { computed, inject, onScopeDispose, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { RouterLink, useRouter } from 'vue-router';
 import { useTheme } from 'vuetify';
 
 import EditIcon from '@/components/icons/EditIcon.vue';
@@ -117,6 +133,7 @@ import { useFormsList } from '../composables/useFormsList';
 
 const props = defineProps<{ workspaceSlug: string }>();
 const { t } = useI18n();
+const router = useRouter();
 const theme = useTheme();
 const actionIconColor = computed(() =>
   theme.current.value.dark ? '#fff' : 'icon',
@@ -184,6 +201,17 @@ watch(
     formEditor.value = null;
   },
 );
+
+function formAnswersLocation(formSlug: string) {
+  return {
+    name: 'form-answers',
+    params: { workspace: props.workspaceSlug, formSlug },
+  };
+}
+
+function openFormAnswers(_event: MouseEvent, { item }: { item: DtoFormLight }) {
+  if (item.slug) void router.push(formAnswersLocation(item.slug));
+}
 
 async function copyFormLink(formSlug?: string) {
   if (!formSlug) return;

@@ -2,7 +2,7 @@ import { i18n } from '@/i18n';
 import { createTextPart } from '../../activity-message.helpers';
 import { createWorkspaceLink } from '../../entity-link.helpers';
 
-import type { ActivityRenderContext } from '../../../model/activity.types';
+import { isWorkspaceScopedActivity, type ActivityRenderContext } from '../../../model/activity.types';
 import type { ActivityMessagePart } from '../../activity-renderer.types';
 import type { DtoActivityEventFull } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import type { MessageKey } from '@/i18n';
@@ -21,10 +21,7 @@ export const createWorkspaceRelationParts = (
   context: ActivityRenderContext,
   relation: WorkspaceRelation,
 ): ActivityMessagePart[] => {
-  const isCurrentWorkspace =
-    context.scope === 'entity' && context.entity.type === 'workspace';
-
-  if (!isCurrentWorkspace) {
+  if (!isWorkspaceScopedActivity(context)) {
     return [
       createTextPart(i18n.global.t(WORKSPACE_RELATION_KEY[relation])),
       createWorkspaceLink(activity),
@@ -46,7 +43,7 @@ export const createWorkspaceContextParts = (
   context: ActivityRenderContext,
   relation: WorkspaceRelation,
 ): ActivityMessagePart[] => {
-  if (context.scope === 'entity' && context.entity.type === 'workspace') {
+  if (isWorkspaceScopedActivity(context)) {
     return [];
   }
 

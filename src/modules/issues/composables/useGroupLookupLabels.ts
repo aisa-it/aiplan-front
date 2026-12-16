@@ -1,6 +1,6 @@
 import { shallowRef, watch } from 'vue';
 import type { DtoProjectPropertyTemplate } from '@aisa-it/aiplan-api-ts/src/data-contracts';
-import { httpClient } from '@/services/clients';
+import { projectDictionaries } from '@/services/project-dictionaries.service';
 
 export const useGroupLookupLabels = (
   workspaceSlug: string,
@@ -20,24 +20,15 @@ export const useGroupLookupLabels = (
 
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      const [workspace, project, dictionary] = [
-        workspaceSlug,
-        projectId,
-        lookup.dictionary_id,
-      ].map(encodeURIComponent);
-      const endpoint = `/api/auth/workspaces/${workspace}/projects/${project}/dictionaries/${dictionary}/rows/`;
       const entries = new Map<string, string>();
       const limit = 500;
       let offset = 0;
       try {
         while (!controller.signal.aborted) {
-          const { data } = await httpClient.get<{
-            count?: number;
-            result?: { id?: string; value?: string }[];
-          }>(endpoint, {
-            params: { offset, limit, include_archived: true },
-            signal: controller.signal,
-          });
+          const data = await projectDictionaries.listRows(
+            workspaceSlug, projectId, lookup.dictionary_id,
+            { offset, limit, include_archived: true }, controller.signal,
+          );
           const rows = data.result ?? [];
           for (const row of rows) {
             if (row.id && row.value) entries.set(row.id, row.value);

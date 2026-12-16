@@ -2,6 +2,7 @@
 // Источник: scripts/i18n-dictionaries.mjs (запускается плагином Vite и `yarn i18n:generate`).
 import activitiesRu from '@/modules/activities/i18n/ru';
 import activityHotMapRu from '@/components/activity-hot-map/i18n/ru';
+import adminPanelRu from '@/modules/admin-panel/i18n/ru';
 import authRu from '@/modules/auth/i18n/ru';
 import dialogsRu from '@/components/dialogs/i18n/ru';
 import docActivityRu from '@/modules/activities/renders/entities/doc-activity/i18n/ru';
@@ -14,6 +15,7 @@ import issuesRu from '@/modules/issues/i18n/ru';
 import paginationRu from '@/components/pagination/i18n/ru';
 import profileRu from '@/modules/profile/i18n/ru';
 import projectActivityRu from '@/modules/activities/renders/entities/project-activity/i18n/ru';
+import projectSettingsRu from '@/modules/project-settings/i18n/ru';
 import projectsRu from '@/modules/projects/i18n/ru';
 import searchIssuesRu from '@/modules/search-issues/i18n/ru';
 import selectWorkspaceRu from '@/components/select-workspace/i18n/ru';
@@ -29,6 +31,7 @@ import workspaceSettingsRu from '@/modules/workspace-settings/i18n/ru';
 export default {
   activities: activitiesRu,
   activityHotMap: activityHotMapRu,
+  adminPanel: adminPanelRu,
   auth: authRu,
   dialogs: dialogsRu,
   docActivity: docActivityRu,
@@ -41,6 +44,7 @@ export default {
   pagination: paginationRu,
   profile: profileRu,
   projectActivity: projectActivityRu,
+  projectSettings: projectSettingsRu,
   projects: projectsRu,
   searchIssues: searchIssuesRu,
   selectWorkspace: selectWorkspaceRu,

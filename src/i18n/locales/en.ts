@@ -44,6 +44,8 @@ export default {
       time: 'Time',
     },
     menu: {
+      moreActions: 'More actions',
+      conference: 'Conference',
       profile: 'Profile',
       adminPanel: 'Admin panel',
       signOut: 'Sign out',

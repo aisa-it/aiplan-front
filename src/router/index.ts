@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { adminPanelRoute } from '@/modules/admin-panel/routes';
 import { getStringParam } from '@/utils/object';
 import {
   AQL_SEARCH_ROUTE,
@@ -83,6 +84,15 @@ const router = createRouter({
             workspaceSlug: getStringParam(route.params.workspace),
           }),
         },
+        {
+          path: ':workspace/forms/:formSlug',
+          name: 'form-answers',
+          component: () => import('@/modules/forms/pages/FormAnswersPage.vue'),
+          props: (route) => ({
+            workspaceSlug: getStringParam(route.params.workspace),
+            formSlug: getStringParam(route.params.formSlug),
+          }),
+        },
         // TODO: стенд для теста редактора, убрать после переноса страницы AIDOC
         {
           path: ':workspace/editor-playground',
@@ -108,6 +118,15 @@ const router = createRouter({
           }),
         },
         {
+          path: ':workspace/projects/:project/settings',
+          name: 'project-settings',
+          component: () => import('@/modules/project-settings/pages/ProjectSettingsPage.vue'),
+          props: (route) => ({
+            workspaceSlug: getStringParam(route.params.workspace),
+            projectKey: getStringParam(route.params.project),
+          }),
+        },
+        {
           path: ':workspace/sprints',
           name: 'sprints',
           component: () => import('@/pages/SprintsPage.vue'),
@@ -125,6 +144,13 @@ const router = createRouter({
           }),
         },
       ],
+    },
+    adminPanelRoute,
+    {
+      path: '/f/:workspaceSlug/:slug',
+      name: 'form-fill',
+      component: () => import('@/modules/forms/pages/FormFillPage.vue'),
+      props: true,
     },
     {
       path: '/onboarding',

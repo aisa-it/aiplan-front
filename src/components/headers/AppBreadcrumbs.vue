@@ -8,13 +8,19 @@
     <template #title="{ item, index }">
       <span class="breadcrumbs-title">
         <WorkspaceAvatar
-          v-if="isSettings && index === 0"
+          v-if="visibleItems[index]?.icon === 'workspace'"
           :name="workspaceInfo?.name"
           :logo="workspaceInfo?.logo"
           :size="18"
           class="shrink-0"
         />
-        <SettingsIcon v-else-if="isSettings" :width="18" :height="18" color="currentColor" class="shrink-0" />
+        <v-avatar v-else-if="visibleItems[index]?.icon === 'project' && project?.logo" size="18" rounded="sm" class="shrink-0">
+          <v-img :src="getUrlFile(project.logo)" />
+        </v-avatar>
+        <span v-else-if="visibleItems[index]?.icon === 'project' && project?.emoji" aria-hidden="true" class="shrink-0">
+          {{ formatProjectEmoji(project.emoji) }}
+        </span>
+        <SettingsIcon v-else-if="visibleItems[index]?.icon === 'settings'" :width="18" :height="18" color="currentColor" class="shrink-0" />
         <HomeIcon
           v-else-if="visibleItems[index]?.icon === 'home'"
           :width="20"
@@ -35,7 +41,12 @@ import { useI18n } from 'vue-i18n'
 import HomeIcon from '@/components/icons/HomeIcon.vue'
 import SettingsIcon from '@/components/icons/SettingsIcon.vue'
 import WorkspaceAvatar from '@/components/select-workspace/components/WorkspaceAvatar.vue'
+import { getProjectRoute } from '@/modules/projects/model/project-routes'
+import { formatProjectEmoji } from '@/modules/projects/model/project-emoji'
+import { useProjectStore } from '@/stores/project-store'
 import { useWorkspaceStore } from '@/stores/workspace-store'
+import { getUrlFile } from '@/utils/helpers'
+import { getStringParam } from '@/utils/object'
 import { useBreadcrumbs } from '@/composables/useBreadcrumbs'
 import type { BreadcrumbItem } from '@/composables/useBreadcrumbs'
 
@@ -44,14 +55,32 @@ const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const { workspaceInfo } = storeToRefs(useWorkspaceStore())
-const isSettings = computed(() => route.name === 'workspace-settings')
-const visibleItems = computed<BreadcrumbItem[]>(() => isSettings.value ? [
-  {
-    title: workspaceInfo.value?.name ?? String(route.params.workspace ?? ''),
-    to: router.resolve({ name: 'general-workspace', params: { workspace: route.params.workspace } }).fullPath,
-  },
-  { title: t('selectWorkspace.settings') },
-] : [...items.value])
+const { project } = storeToRefs(useProjectStore())
+const visibleItems = computed<BreadcrumbItem[]>(() => {
+  if (route.name !== 'workspace-settings' && route.name !== 'project-settings') {
+    return [...items.value]
+  }
+
+  const workspace = getStringParam(route.params.workspace)
+  if (!workspace) return []
+  const trail: BreadcrumbItem[] = [{
+    title: workspaceInfo.value?.name ?? workspace,
+    to: router.resolve({ name: 'general-workspace', params: { workspace } }).fullPath,
+    icon: 'workspace',
+  }]
+
+  if (route.name === 'project-settings' && project.value) {
+    const target = getProjectRoute(workspace, project.value)
+    trail.push({
+      title: project.value.name ?? '',
+      to: target ? router.resolve(target).fullPath : undefined,
+      icon: 'project',
+    })
+  }
+
+  trail.push({ title: t('selectWorkspace.settings'), icon: 'settings' })
+  return trail
+})
 
 const vuetifyItems = computed(() =>
   visibleItems.value.map((item, index) => ({

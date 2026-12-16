@@ -4,7 +4,7 @@ import { readonly, ref } from 'vue'
 export type BreadcrumbItem = {
   title: string
   to?: string
-  icon?: 'home'
+  icon?: 'home' | 'workspace' | 'project' | 'settings'
 }
 
 const useBreadcrumbsInternal = () => {
