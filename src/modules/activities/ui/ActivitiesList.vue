@@ -1,23 +1,25 @@
 <template>
   <section class="my-4">
-    <div class="flex items-center justify-between gap-4 px-4">
-      <h4 class="text-2xl font-medium">
-        {{
-          currentDay
-            ? t('activities.ui.titleWithDate', { date: currentDay })
-            : t('activities.ui.title')
-        }}
-      </h4>
+    <slot name="header">
+      <div class="flex items-center justify-between gap-4 px-4">
+        <h4 class="text-2xl font-medium">
+          {{
+            currentDay
+              ? t('activities.ui.titleWithDate', { date: currentDay })
+              : t('activities.ui.title')
+          }}
+        </h4>
 
-      <v-btn
-        v-if="currentDay"
-        icon="mdi-close"
-        size="x-small"
-        variant="text"
-        :aria-label="t('activities.ui.closeDay')"
-        @click="closeCurrentDay"
-      />
-    </div>
+        <v-btn
+          v-if="currentDay"
+          icon="mdi-close"
+          size="x-small"
+          variant="text"
+          :aria-label="t('activities.ui.closeDay')"
+          @click="closeCurrentDay"
+        />
+      </div>
+    </slot>
 
     <div v-if="loading" class="flex min-h-32 items-center justify-center">
       <DefaultLoader />
@@ -46,13 +48,15 @@
         />
       </ul>
 
-      <div v-else-if="!loadFailed" class="flex min-h-24 items-center px-4">
-        {{ t('activities.ui.noData') }}
-      </div>
+      <slot v-else-if="!loadFailed" name="empty">
+        <div class="flex min-h-24 items-center px-4">
+          {{ t('activities.ui.noData') }}
+        </div>
+      </slot>
     </template>
 
     <PaginationDefault
-      v-if="!loading && rowsCount > 0"
+      v-if="rowsCount > 0"
       v-model:selected-page="page"
       class="justify-end px-4"
       :rows-number="rowsCount"

@@ -4,7 +4,6 @@ export default {
   title: 'AIPlan Admin Panel',
   settings: 'Settings',
   home: 'Go to home',
-  placeholder: 'This section has yet to be migrated',
   catalog: {
     name: 'Name',
     participantsCount: 'Members',

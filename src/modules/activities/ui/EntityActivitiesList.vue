@@ -11,11 +11,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onScopeDispose, ref } from 'vue';
-import type { DtoActivityEventFull } from '@aisa-it/aiplan-api-ts/src/data-contracts';
+import { computed } from 'vue';
 import { projectsApi, workspaceApi } from '@/services/clients';
+import { useActivityPage } from '../composables/useActivityPage';
 import ActivitiesList from './ActivitiesList.vue';
-import type { ActivitiesListRequest, ActivityRenderContext } from '../model/activity.types';
+import type { ActivityRenderContext } from '../model/activity.types';
 
 type ActivitySource =
   | { type: 'workspace' }
@@ -27,38 +27,13 @@ const context = computed<ActivityRenderContext>(() => ({
   entity: props.entity,
 }));
 
-const activities = ref<DtoActivityEventFull[]>([]);
-const activitiesCount = ref(0);
-const loading = ref(true);
-const loadFailed = ref(false);
-let pendingRequest: AbortController | undefined;
-
-onScopeDispose(() => pendingRequest?.abort());
-
-const loadActivities = async ({ page, rowsPerPage }: ActivitiesListRequest) => {
-  pendingRequest?.abort();
-  const controller = new AbortController();
-  const { signal } = controller;
-  pendingRequest = controller;
-  loading.value = true;
-  loadFailed.value = false;
-
-  try {
+const { activities, activitiesCount, loading, loadFailed, loadActivities } = useActivityPage(
+  async (query, signal) => {
     const { workspaceSlug, entity } = props;
-    const query = { offset: (page - 1) * rowsPerPage, limit: rowsPerPage };
     const { data } = entity.type === 'project'
       ? await projectsApi.getProjectActivityList(workspaceSlug, entity.id, query, { signal })
       : await workspaceApi.getWorkspaceActivityList(workspaceSlug, query, { signal });
-    if (signal.aborted) return;
-    activities.value = data.result ?? [];
-    activitiesCount.value = data.count ?? 0;
-  } catch {
-    if (!signal.aborted) loadFailed.value = true;
-  } finally {
-    if (!signal.aborted) {
-      pendingRequest = undefined;
-      loading.value = false;
-    }
-  }
-};
+    return data;
+  },
+);
 </script>

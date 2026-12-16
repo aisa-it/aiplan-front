@@ -2,7 +2,6 @@ export default {
   title: 'Админ. панель АИПлан',
   settings: 'Настройки',
   home: 'На главную',
-  placeholder: 'Раздел пока не перенесён',
   catalog: {
     name: 'Имя',
     participantsCount: 'Кол-во участников',
