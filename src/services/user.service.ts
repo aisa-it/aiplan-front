@@ -1,4 +1,5 @@
 import type {
+  AiplanPostFeedbackRequest,
   AiplanUserUpdateRequest,
   DtoUser,
 } from '@aisa-it/aiplan-api-ts/src/data-contracts';
@@ -13,6 +14,15 @@ export type UpdateCurrentUserRequest = AiplanUserUpdateRequest & {
 export const UserService = {
   async getCurrentUser() {
     return (await usersApi.getCurrentUser()).data;
+  },
+
+  async getMyFeedback(signal?: AbortSignal) {
+    const response = await usersApi.getMyFeedback({ signal });
+    return response.status === 204 ? null : response.data;
+  },
+
+  async saveMyFeedback(feedback: AiplanPostFeedbackRequest) {
+    await usersApi.createMyFeedback(feedback);
   },
 
   async getCurrentUserProjectMemberships(projectIds: string[], signal?: AbortSignal) {

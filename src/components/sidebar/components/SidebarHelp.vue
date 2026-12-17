@@ -15,7 +15,12 @@
     </v-menu>
   </div>
   <div v-else class="sidebar-help">
-    <button class="sidebar-help-header" @click="emit('update:open', !open)">
+    <button
+      type="button"
+      class="sidebar-help-header"
+      :aria-expanded="open"
+      @click="emit('update:open', !open)"
+    >
       <HelpIcon color="currentColor" />
       <span class="sidebar-help-label">{{ t('sidebar.help') }}</span>
       <span
@@ -27,6 +32,8 @@
     <div
       class="sidebar-help-content"
       :class="{ 'sidebar-help-content--open': open }"
+      :inert="!open"
+      :aria-hidden="!open"
     >
       <div class="sidebar-help-content-inner"><HelpItems /></div>
     </div>

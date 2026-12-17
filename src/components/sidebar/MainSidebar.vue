@@ -109,10 +109,11 @@
     v-if="notificationTarget"
     v-model="notificationTarget"
   />
+  <UserFeedbackDialog v-model="isFeedbackOpen" :activator="feedbackActivator" />
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useEventBus } from '@vueuse/core';
 import { useRoute } from 'vue-router';
@@ -134,6 +135,8 @@ import { useProjectMemberships } from '@/modules/projects/composables/useProject
 import ProjectNotificationsDialog from '@/modules/projects/components/ProjectNotificationsDialog.vue';
 import type { ProjectNotificationTarget } from '@/modules/projects/model/project-notifications';
 import { openSprintEditorKey } from '@/modules/sprints/model/sprint-editor';
+import UserFeedbackDialog from '@/modules/feedback/components/UserFeedbackDialog.vue';
+import { openFeedbackDialogKey } from '@/modules/feedback/model/feedback-events';
 import { useSidebarResize } from './composables/useSidebarResize';
 import { useSidebarSections } from './composables/useSidebarSections';
 import { useSidebarSortable } from './composables/useSidebarSortable';
@@ -165,6 +168,13 @@ const { memberships: projectMemberships } = useProjectMemberships(
 const showToggle = ref(false);
 const isProjectCreateOpen = ref(false);
 const isJiraImportOpen = ref(false);
+const isFeedbackOpen = ref(false);
+const feedbackActivator = shallowRef<HTMLElement>();
+useEventBus(openFeedbackDialogKey).on((activator) => {
+  feedbackActivator.value = activator;
+  closeMobile();
+  isFeedbackOpen.value = true;
+});
 const JiraImportDialog = defineAsyncComponent(
   () => import('@/modules/import-jira/components/JiraImportDialog.vue'),
 );
