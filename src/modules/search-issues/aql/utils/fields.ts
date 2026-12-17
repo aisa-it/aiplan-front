@@ -198,6 +198,15 @@ export const AQL_USER_FUNCTIONS: AqlFunction[] = [
   { code: 'currentUser()', text: 'текущий пользователь' },
 ];
 
+// Списки пользователей: только после IN, внутрь списка (...) не ставятся
+export const AQL_USER_LIST_FUNCTIONS: AqlFunction[] = [
+  {
+    code: 'membersOf("")',
+    text: 'участники команды; вторым аргументом — роль',
+    caretBack: 2,
+  },
+];
+
 // Списки задач: только после IN
 export const AQL_ISSUE_FUNCTIONS: AqlFunction[] = [
   {

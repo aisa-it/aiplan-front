@@ -8,6 +8,7 @@ import {
   AQL_FIELDS,
   AQL_ISSUE_FUNCTIONS,
   AQL_USER_FUNCTIONS,
+  AQL_USER_LIST_FUNCTIONS,
   findAqlField,
   type AqlField,
   type AqlFunction,
@@ -175,6 +176,14 @@ const IN_OPERATORS: AqlSuggestItem[] = [
   { label: 'IN', insert: 'IN (', hint: 'одно из списка' },
   { label: 'NOT IN', insert: 'NOT IN (', hint: 'ни одно из списка' },
 ];
+const USER_LIST_OPERATORS: AqlSuggestItem[] = AQL_USER_LIST_FUNCTIONS.map(
+  (fn) => ({
+    label: `IN ${fn.code}`,
+    insert: `IN ${fn.code}`,
+    hint: fn.text,
+    caretBack: fn.caretBack,
+  }),
+);
 const EQUAL_OPERATORS = [keyword('=', 'равно'), keyword('!=', 'не равно')];
 const ORDER_OPERATORS = [
   keyword('<', 'раньше'),
@@ -202,6 +211,9 @@ function operatorItems(field: AqlField | null): AqlSuggestItem[] {
   const items: AqlSuggestItem[] = [];
   if (field.kind === 'ref' || field.kind === 'user' || field.kind === 'issue') {
     items.push(...EQUAL_OPERATORS, ...IN_OPERATORS);
+    // IN вставляется со скобкой, а функцию-список в скобки не поставить —
+    // без отдельного пункта до membersOf из подсказок не добраться
+    if (field.kind === 'user') items.push(...USER_LIST_OPERATORS);
   } else if (field.kind === 'date') {
     items.push(...EQUAL_OPERATORS, ...ORDER_OPERATORS);
   } else if (field.kind === 'text') {
@@ -459,12 +471,15 @@ export function getAqlSuggest(
       });
     }
 
-    case 'inValue':
-      return done(
+    case 'inValue': {
+      const listFunctions =
         field?.kind === 'issue'
-          ? AQL_ISSUE_FUNCTIONS.map((fn) => functionItem(fn, ' '))
-          : [],
-      );
+          ? AQL_ISSUE_FUNCTIONS
+          : field?.kind === 'user'
+            ? AQL_USER_LIST_FUNCTIONS
+            : [];
+      return done(listFunctions.map((fn) => functionItem(fn, ' ')));
+    }
 
     case 'afterClause':
       return done([

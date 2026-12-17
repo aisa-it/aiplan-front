@@ -210,7 +210,7 @@ const fieldGroups: FieldGroup[] = [
       { code: 'sprint', text: 'спринт: название или id' },
       {
         code: 'author  assignee  watcher',
-        text: 'автор, исполнитель, наблюдатель: логин, почта или имя',
+        text: 'автор, исполнитель, наблюдатель: логин, почта или имя; после IN — ещё и membersOf(...)',
       },
       { code: 'links', text: 'задача связана с указанной' },
       { code: 'blocks', text: 'задача блокирует указанную' },
@@ -320,6 +320,14 @@ const functions: HelpRow[] = [
     code: 'linkedTo("PRJ-1")',
     text: 'задачи, связанные с указанной; только после IN',
   },
+  {
+    code: 'membersOf("Команда")',
+    text: 'участники команды — для author, assignee, watcher; только после IN, в список (...) не ставится',
+  },
+  {
+    code: 'membersOf("Команда", "Роль")',
+    text: 'участники команды с этой ролью; "*" вместо команды — любая команда. Команда и роль — название (регистр не важен) или id',
+  },
 ];
 
 const examples: HelpRow[] = [
@@ -342,6 +350,14 @@ const examples: HelpRow[] = [
   {
     text: 'Подзадачи задачи, кроме помеченных меткой',
     code: 'issue IN childrenOf("PRJ-1") AND NOT labels = bug',
+  },
+  {
+    text: 'Задачи аналитиков команды «Мобильная» в работе',
+    code: 'assignee IN membersOf("Мобильная", "Аналитик") AND statusGroup = started',
+  },
+  {
+    text: 'Задачи, созданные Android-разработчиками любой команды',
+    code: 'author IN membersOf("*", "Android")',
   },
   {
     text: 'Задачи с параметром и вложениями',
