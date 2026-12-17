@@ -122,6 +122,7 @@ import { useIssueColumnResize } from '@/modules/issues/composables/useIssueColum
 import { sprintDeletedKey, sprintService } from '@/modules/sprints/api/sprint.service';
 import SprintFolderTable from '@/modules/sprints/components/SprintFolderTable.vue';
 import SprintOverviewDialog from '@/modules/sprints/components/SprintOverviewDialog.vue';
+import { openSprintEditorKey, sprintChangedKey } from '@/modules/sprints/model/sprint-editor';
 import CopyLinkIcon from '@/modules/sprints/icons/CopyLinkIcon.vue';
 import FolderAddIcon from '@/modules/sprints/icons/FolderAddIcon.vue';
 import {
@@ -159,8 +160,9 @@ const canCreateFolder = computed(() => checkPermissionByWs(userStore.workspaceRo
 const canEditSprint = computed(() => checkPermissionByWs(userStore.workspaceRoleName, 'edit-sprint'));
 const canManageFolders = computed(() => checkPermissionByWs(userStore.workspaceRoleName, 'edit-sprint-folders'));
 const canDeleteSprint = computed(() => checkPermissionByWs(userStore.workspaceRoleName, 'delete-sprint'));
+const sprintEditor = useEventBus(openSprintEditorKey);
 const createMenuItems = computed(() => [
-  { label: t('sidebar.createSprint') },
+  { label: t('sidebar.createSprint'), onClick: () => sprintEditor.emit({ workspaceSlug: props.workspaceSlug }) },
   {
     label: t('sprints.overview.createFolder'),
     onClick: () => (action.value = { type: 'createFolder' }),
@@ -221,6 +223,7 @@ const menuItems = computed(() => {
     ...(canEditSprint.value ? [{
       label: t('sidebar.projectSettings'),
       icon: SettingsIcon,
+      onClick: () => sprintEditor.emit({ workspaceSlug: props.workspaceSlug, sprintId: id }),
     }] : []),
     ...(canManageFolders.value ? [{
       label: t('sprints.overview.addToFolder'),
@@ -304,6 +307,9 @@ function onSaved(workspace: string, savedAction: SprintOverviewAction) {
 
 useEventBus(sprintDeletedKey).on((workspace) => {
   if (workspace === props.workspaceSlug) void load();
+});
+useEventBus(sprintChangedKey).on(({ workspaceSlug }) => {
+  if (workspaceSlug === props.workspaceSlug) void load();
 });
 
 watch(() => props.workspaceSlug, () => {

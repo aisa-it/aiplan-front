@@ -285,7 +285,7 @@ const isMobilePlatform =
   /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
   (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent));
 const isMobileToolbar = computed(
-  () => isMobilePlatform && display.width.value < 1024,
+  () => props.forceMobileToolbar || (isMobilePlatform && display.width.value < 1024),
 );
 const mobileBody = ref<HTMLElement>();
 const mobileBodyHeight = ref(240);

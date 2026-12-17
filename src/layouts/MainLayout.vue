@@ -5,19 +5,56 @@
     <v-main>
       <router-view />
     </v-main>
+    <SprintEditorDialog
+      v-if="sprintTarget && workspaceId"
+      :target="sprintTarget"
+      :workspace-id="workspaceId"
+      :can-create-folder="checkPermissionByWs(userStore.workspaceRoleName, 'create-sprint')"
+      @close="sprintTarget = null"
+      @changed="onSprintChanged"
+    />
   </v-app>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
+import { useEventBus } from '@vueuse/core'
 import MainHeader from '@/components/headers/MainHeader.vue'
 import MainSidebar from '@/components/sidebar/MainSidebar.vue'
 import { useBreadcrumbs } from '@/composables/useBreadcrumbs'
 import { createFormHandlerKey } from '@/modules/forms/composables/form-create-handler'
+import { openSprintEditorKey, sprintChangedKey, type SprintEditorTarget } from '@/modules/sprints/model/sprint-editor'
+import { useWorkspaceStore } from '@/stores/workspace-store'
+import { useUserStore } from '@/stores/user-store'
+import { checkPermissionByWs } from '@/utils/permissions'
 
 const { setBreadcrumbs, addBreadcrumb, reset } = useBreadcrumbs()
 const mobileMenuOpen = ref(false)
 provide(createFormHandlerKey, shallowRef<(() => void) | null>(null))
+
+const SprintEditorDialog = defineAsyncComponent(() => import('@/modules/sprints/components/SprintEditorDialog.vue'))
+const workspaceStore = useWorkspaceStore()
+const userStore = useUserStore()
+const sprintTarget = shallowRef<SprintEditorTarget | null>(null)
+const workspaceId = computed(() => workspaceStore.workspaceInfo?.id)
+const sprintChanges = useEventBus(sprintChangedKey)
+
+useEventBus(openSprintEditorKey).on((target) => {
+  const permission = target.sprintId ? 'edit-sprint' : 'create-sprint'
+  if (!sprintTarget.value && workspaceId.value && target.workspaceSlug === workspaceStore.currentWorkspaceSlug &&
+    checkPermissionByWs(userStore.workspaceRoleName, permission)) {
+    sprintTarget.value = target
+  }
+})
+
+watch(() => workspaceStore.currentWorkspaceSlug, () => { sprintTarget.value = null })
+
+function onSprintChanged(target: SprintEditorTarget) {
+  sprintChanges.emit(target)
+  if (target.workspaceSlug === workspaceStore.currentWorkspaceSlug) {
+    void workspaceStore.getWorkspaceSummary(target.workspaceSlug).catch(() => {})
+  }
+}
 
 // Временный пример заполенения крошек, не факт что будем наполнять крошки в компонентах
 onMounted(() => {

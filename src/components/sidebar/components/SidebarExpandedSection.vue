@@ -93,7 +93,7 @@ const props = defineProps<{
   active: boolean;
   grow: number;
   canCreateProject: boolean;
-  sprintHeaderItems: { label: string; icon?: Component }[];
+  sprintHeaderItems: { label: string; icon?: Component; onClick?: () => void }[];
   projectMemberships: Record<string, DtoProjectMemberWithLead>;
 }>();
 const emit = defineEmits<{

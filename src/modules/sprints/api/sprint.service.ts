@@ -1,5 +1,8 @@
 import { Sprint } from '@aisa-it/aiplan-api-ts/src/Sprint';
-import type { TypesViewProps } from '@aisa-it/aiplan-api-ts/src/data-contracts';
+import type {
+  DtoRequestSprint,
+  TypesViewProps,
+} from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import { useEventBus, type EventBusKey } from '@vueuse/core';
 import { withInterceptors } from '@/utils/interceptorsWithInstanceClass';
 import type { SprintIssueListScope } from '@/modules/issues/model/issue-list.types';
@@ -41,6 +44,24 @@ export const sprintService = {
     await pendingSettings.get(keyFor(scope))?.catch(() => {});
     signal.throwIfAborted();
     return (await sprintApi.getSprint(scope.workspaceSlug, scope.sprintId, { signal })).data;
+  },
+
+  async create(workspaceSlug: string, values: DtoRequestSprint) {
+    const { data } = await sprintApi.createSprint(workspaceSlug, values);
+    if (!data.id) throw new Error('Missing sprint ID');
+    return data.id;
+  },
+
+  async update({ workspaceSlug, sprintId }: SprintIssueListScope, values: DtoRequestSprint) {
+    await sprintApi.updateSprint(workspaceSlug, sprintId, values);
+  },
+
+  async updateIssues({ workspaceSlug, sprintId }: SprintIssueListScope, add: string[], remove: string[]) {
+    await sprintApi.sprintIssuesUpdate(workspaceSlug, sprintId, { issues_add: add, issues_remove: remove });
+  },
+
+  async updateWatchers({ workspaceSlug, sprintId }: SprintIssueListScope, add: string[], remove: string[]) {
+    await sprintApi.sprintWatchersUpdate(workspaceSlug, sprintId, { members_add: add, members_remove: remove });
   },
 
   async getStates(scope: SprintIssueListScope, signal: AbortSignal) {

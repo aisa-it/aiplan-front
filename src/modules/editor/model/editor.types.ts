@@ -15,6 +15,7 @@ export interface EditorTipTapProps {
   loading?: boolean;
   saving?: boolean;
   showActions?: boolean;
+  forceMobileToolbar?: boolean;
   placeholder?: string;
   showHeadings?: boolean;
   enableAnchors?: boolean;
