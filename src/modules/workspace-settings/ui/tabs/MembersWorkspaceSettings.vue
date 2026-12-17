@@ -126,6 +126,21 @@
       </q-td>
     </template>
 
+    <template v-slot:body-cell-teams="props">
+      <q-td :props="props">
+        <MemberTeamsCell
+          v-if="props.row.member?.id && props.row.isMember !== false"
+          :user-id="props.row.member.id"
+          :workspace-slug="currentWsSlug"
+          :memberships="membershipsByUser.get(props.row.member.id)"
+          :teams="teams"
+          :roles="teamRoles"
+          :can-edit="canEdit"
+          @changed="loadTeams(currentWsSlug)"
+        />
+      </q-td>
+    </template>
+
     <template v-slot:body-cell-buttons="props">
       <q-td :props="props">
         <WorkspaceMembersButtons
@@ -196,6 +211,8 @@ import PaginationDefault from 'components/pagination/PaginationDefault.vue';
 import WorkspaceMembersButtons from 'src/components/buttons/WorkspaceMembersButtons.vue';
 import SearchIcon from 'src/components/icons/SearchIcon.vue';
 import AvatarImage from 'src/components/AvatarImage.vue';
+import MemberTeamsCell from 'src/modules/workspace-settings/ui/components/MemberTeamsCell.vue';
+import { useWorkspaceTeams } from 'src/modules/workspace-settings/composables/useWorkspaceTeams';
 
 // utils
 import { valToRole } from 'src/utils/translator';
@@ -228,6 +245,14 @@ const { setNotificationView } = useNotificationStore();
 const { user } = storeToRefs(userStore);
 
 const computedWorkspaceInfo = computed(() => props.currentWsInfo);
+
+const {
+  teams,
+  roles: teamRoles,
+  load: loadTeamsAndRoles,
+  loadTeams,
+  membershipsByUser,
+} = useWorkspaceTeams();
 
 const canEdit = computed(() =>
   rolesStore.hasPermissionByWorkspace(
@@ -295,6 +320,12 @@ const columns = [
     align: 'left',
     format: (val: any) => valToRole(val).label,
   },
+  {
+    name: 'teams',
+    label: 'Команды',
+    align: 'left',
+    field: 'teams',
+  },
   { name: 'buttons' },
 ];
 
@@ -333,6 +364,7 @@ async function refreshData() {
 }
 
 onMounted(async () => {
+  loadTeamsAndRoles(props.currentWsSlug);
   await refreshData();
 });
 
@@ -346,6 +378,8 @@ const onSuccess = (msg?: string) => {
 };
 
 const onDelete = async () => {
+  // сервер убирает ушедшего из всех команд пространства
+  loadTeams(props.currentWsSlug);
   await onRequest({ pagination: pagination.value });
   onSuccess(SUCCESS_DELETE_USER);
 };

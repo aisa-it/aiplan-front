@@ -114,12 +114,40 @@ const componentTabs = [
         ),
     ),
   },
+  {
+    name: 5,
+    component: asyncImport(
+      () =>
+        import(
+          'src/modules/workspace-settings/ui/tabs/TeamsWorkspaceSettings.vue'
+        ),
+    ),
+  },
+  {
+    name: 6,
+    component: asyncImport(
+      () =>
+        import(
+          'src/modules/workspace-settings/ui/tabs/RolesWorkspaceSettings.vue'
+        ),
+    ),
+  },
 ];
 const listTabs = [
   {
     name: 0,
     label: 'Основные',
     dataId: 'general-workspace-settings',
+  },
+  {
+    name: 5,
+    label: 'Команды',
+    dataId: 'teams-workspace-settings',
+  },
+  {
+    name: 6,
+    label: 'Роли',
+    dataId: 'roles-workspace-settings',
   },
   {
     name: 1,

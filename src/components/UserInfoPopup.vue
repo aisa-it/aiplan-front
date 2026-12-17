@@ -78,6 +78,23 @@
               v-bind="userStatusProps"
             />
           </div>
+          <div
+            v-if="teamBadges.length"
+            class="team-list"
+            :class="{ 'team-list_center': isPopupTextCenter }"
+          >
+            <div
+              v-for="badge in teamBadges"
+              :key="badge.teamId"
+              class="team-badge"
+            >
+              <span class="team-badge__team">{{ badge.team }}</span>
+              <template v-if="badge.role">
+                <span class="team-badge__sep">/</span>
+                <span class="team-badge__role">{{ badge.role }}</span>
+              </template>
+            </div>
+          </div>
         </div>
 
         <span
@@ -116,6 +133,7 @@ import { getUrlFile } from 'src/utils/helpers';
 import { formatTime, getCityFromTimezone } from 'src/utils/time';
 //composables
 import { useUserRewards } from 'src/composables/useUserRewards';
+import { useUserTeams } from 'src/composables/useUserTeams';
 //components
 import UserStatus from './selects/components/UserStatus.vue';
 import HatXmasIcon from './icons/HatXmasIcon.vue';
@@ -152,8 +170,12 @@ const userStatusProps = ref({
   icon: true,
 });
 
-// Награды приходят после открытия и меняют высоту меню.
-watch(rewards, () => nextTick(() => userMenu.value?.updatePosition()));
+const { badges: teamBadges } = useUserTeams(() => props.member?.id);
+
+// Награды и команды приходят после открытия и меняют высоту меню.
+watch([rewards, teamBadges], () =>
+  nextTick(() => userMenu.value?.updatePosition()),
+);
 
 //methods
 const showMenu = () => {
@@ -207,6 +229,44 @@ defineExpose({
   gap: 8px;
   align-items: center;
   justify-content: center;
+}
+
+.team-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: 6px;
+  max-height: 52px;
+  overflow-y: auto;
+
+  &_center {
+    justify-content: center;
+  }
+}
+
+// цвета как у чипа команды в списке пользователей
+.team-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: $color_accent_light;
+  color: $color_accent;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+
+  &__team,
+  &__role {
+    overflow-wrap: anywhere;
+  }
+
+  &__sep,
+  &__role {
+    opacity: 0.75;
+  }
 }
 
 .award-list {
