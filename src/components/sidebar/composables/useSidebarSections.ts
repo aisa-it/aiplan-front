@@ -17,6 +17,7 @@ export function useSidebarSections(
   isNarrow: Ref<boolean>,
   viewportWidth: Ref<number>,
   ignoreNextClick: Ref<boolean>,
+  openSprintCreation: () => void,
 ) {
   const { t } = useI18n();
   const mobileSectionOpen = ref<Record<SidebarSectionId, boolean>>({
@@ -50,7 +51,7 @@ export function useSidebarSections(
   );
   const sprintHeaderItems = computed(() => [
     ...(canCreateSprint.value
-      ? [{ label: t('sidebar.createSprint'), icon: PlusIcon }]
+      ? [{ label: t('sidebar.createSprint'), icon: PlusIcon, onClick: openSprintCreation }]
       : []),
     { label: t('sidebar.notificationSettings'), icon: UnmutedIcon },
   ]);

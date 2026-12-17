@@ -114,6 +114,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
+import { useEventBus } from '@vueuse/core';
 import { useRoute } from 'vue-router';
 import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
@@ -132,6 +133,7 @@ import {
 import { useProjectMemberships } from '@/modules/projects/composables/useProjectMemberships';
 import ProjectNotificationsDialog from '@/modules/projects/components/ProjectNotificationsDialog.vue';
 import type { ProjectNotificationTarget } from '@/modules/projects/model/project-notifications';
+import { openSprintEditorKey } from '@/modules/sprints/model/sprint-editor';
 import { useSidebarResize } from './composables/useSidebarResize';
 import { useSidebarSections } from './composables/useSidebarSections';
 import { useSidebarSortable } from './composables/useSidebarSortable';
@@ -180,6 +182,7 @@ const { ignoreNextClick } = useSidebarSortable(
   isAiDocRoute,
   setVisibleOrder,
 );
+const sprintEditor = useEventBus(openSprintEditorKey);
 const {
   open,
   helpOpen,
@@ -194,6 +197,10 @@ const {
   isNarrow,
   viewportWidth,
   ignoreNextClick,
+  () => {
+    const slug = workspaceSlug.value;
+    if (slug) sprintEditor.emit({ workspaceSlug: slug });
+  },
 );
 watch(() => route.fullPath, onNavigate);
 watch(

@@ -67,7 +67,7 @@
     </div>
   </div>
   <RouterLink
-    v-if="workspaceSlug"
+    v-if="compact && workspaceSlug"
     class="sidebar-list-footer"
     :to="{ name: 'sprints', params: { workspace: workspaceSlug } }"
     @click="emit('navigate')"
@@ -85,6 +85,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, shallowRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
+import { useEventBus } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import type {
@@ -97,6 +98,7 @@ import BinIcon from '../icons/BinIcon.vue';
 import SidebarContextMenu from '@/components/menus/ActionMenu.vue';
 import SidebarSprintProgress from './SidebarSprintProgress.vue';
 import type { SprintOverviewAction } from '@/modules/sprints/model/sprint-folders';
+import { openSprintEditorKey } from '@/modules/sprints/model/sprint-editor';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import { useUserStore } from '@/stores/user-store';
 import { checkPermissionByWs } from '@/utils/permissions';
@@ -120,6 +122,10 @@ const canShowSprintMenu = computed(() =>
 const canDeleteSprint = computed(() =>
   checkPermissionByWs(workspaceRoleName.value, 'delete-sprint'),
 );
+const canEditSprint = computed(() =>
+  checkPermissionByWs(workspaceRoleName.value, 'edit-sprint'),
+);
+const sprintEditor = useEventBus(openSprintEditorKey);
 const deleteAction = shallowRef<SprintOverviewAction | null>(null);
 watch(workspaceSlug, () => {
   deleteAction.value = null;
@@ -153,7 +159,14 @@ function isActiveSprint({ id, sequence_id }: DtoSprintLight) {
 function sprintMenuItems(sprint: DtoSprintLight) {
   const { id } = sprint;
   return [
-    { label: t('sidebar.projectSettings'), icon: SettingsIcon },
+    ...(canEditSprint.value && id ? [{
+      label: t('sidebar.projectSettings'),
+      icon: SettingsIcon,
+      onClick: () => {
+        const slug = workspaceSlug.value;
+        if (slug) sprintEditor.emit({ workspaceSlug: slug, sprintId: id });
+      },
+    }] : []),
     {
       label: t('sidebar.copyLink'),
       icon: LinkIcon,

@@ -29,6 +29,7 @@
       <v-divider />
       <div class="min-h-0 flex-1">
         <IssueList
+          ref="issues"
           :workspace-slug="workspaceSlug"
           :list-key="`sprint:${workspaceSlug}:${sprint.id ?? sprintId}`"
           :source="source"
@@ -53,7 +54,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
+import { useEventBus } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import type { TypesViewProps } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import { EditorTipTap } from '@/modules/editor';
@@ -64,6 +66,7 @@ import { DEFAULT_PROJECT_ISSUE_VIEW_SETTINGS } from '@/modules/issues/model/issu
 import type { SprintIssueListScope } from '@/modules/issues/model/issue-list.types';
 import { createSprintIssueListSource } from '../api/sprint-issue-list.source';
 import { useSprintDetails } from '../composables/useSprintDetails';
+import { sprintChangedKey } from '../model/sprint-editor';
 import SprintProgress from './SprintProgress.vue';
 
 const props = defineProps<{ workspaceSlug: string; sprintId: string }>();
@@ -76,6 +79,14 @@ const scope: SprintIssueListScope = {
 const { sprint, viewSettings, loadFailed, statusOptions, stateById, load, refreshProgress, saveView, actions } =
   useSprintDetails(scope);
 const source = createSprintIssueListSource(scope, () => stateById.value);
+const issues = useTemplateRef('issues');
+
+useEventBus(sprintChangedKey).on(({ workspaceSlug, sprintId }) => {
+  if (workspaceSlug !== scope.workspaceSlug || !sprintId ||
+    (sprintId !== sprint.value?.id && sprintId !== scope.sprintId)) return;
+  void load();
+  void issues.value?.reload();
+});
 
 const dates = computed(() => {
   const { start_date, end_date } = sprint.value ?? {};
