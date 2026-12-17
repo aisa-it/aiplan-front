@@ -80,7 +80,7 @@
         </template>
       </div>
 
-      <SidebarHelp v-model:open="helpOpen" :compact="compact" />
+      <SidebarHelp v-model:open="helpOpen" :compact="compact" @open-guide="openUserGuide" />
     </div>
 
     <button
@@ -99,6 +99,7 @@
       @pointerdown="startWidthResize"
     />
   </v-navigation-drawer>
+  <UserGuideDialog v-if="hasOpenedGuide" v-model="isGuideOpen" />
   <NewProjectDialog v-model="isProjectCreateOpen" :workspace-slug="workspaceSlug" />
   <JiraImportDialog
     v-if="isJiraImportOpen && workspaceSlug"
@@ -163,6 +164,11 @@ const { memberships: projectMemberships } = useProjectMemberships(
   computed(() => workspaceSummary.value?.projects ?? []),
 );
 const showToggle = ref(false);
+const hasOpenedGuide = ref(false);
+const isGuideOpen = ref(false);
+const UserGuideDialog = defineAsyncComponent(
+  () => import('@/modules/user-guide/components/UserGuideDialog.vue'),
+);
 const isProjectCreateOpen = ref(false);
 const isJiraImportOpen = ref(false);
 const JiraImportDialog = defineAsyncComponent(
@@ -225,6 +231,11 @@ watch(
 );
 function closeMobile() {
   if (isNarrow.value && props.mobileOpen) emit('update:mobileOpen', false);
+}
+function openUserGuide() {
+  closeMobile();
+  hasOpenedGuide.value = true;
+  isGuideOpen.value = true;
 }
 function openProjectDialog() {
   popupOpen.value.projects = false;

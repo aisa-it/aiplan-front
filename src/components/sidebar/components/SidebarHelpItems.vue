@@ -3,7 +3,7 @@
     class="sidebar-help-items"
     :class="{ 'sidebar-help-items--compact': compact }"
   >
-    <button class="sidebar-help-item">
+    <button type="button" class="sidebar-help-item" @click="emit('open-guide')">
       <BookIcon />{{ t(compact ? 'sidebar.shortGuide' : 'sidebar.userGuide') }}
     </button>
     <button class="sidebar-help-item">
@@ -32,6 +32,7 @@ import BookIcon from '../icons/BookIcon.vue';
 import EditIcon from '@/components/icons/EditIcon.vue';
 import ChatIcon from '../icons/ChatIcon.vue';
 defineProps<{ compact?: boolean }>();
+const emit = defineEmits<{ 'open-guide': [] }>();
 const { t } = useI18n();
 </script>
 
