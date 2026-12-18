@@ -12,7 +12,11 @@
         </button>
       </template>
       <div class="sidebar-help-popup">
-        <HelpItems compact :release-notes-activator="compactMenu?.activatorEl" />
+        <HelpItems
+          compact
+          :release-notes-activator="compactMenu?.activatorEl"
+          @open-guide="emit('open-guide')"
+        />
       </div>
     </v-menu>
   </div>
@@ -37,7 +41,9 @@
       :inert="!open"
       :aria-hidden="!open"
     >
-      <div class="sidebar-help-content-inner"><HelpItems /></div>
+      <div class="sidebar-help-content-inner">
+        <HelpItems @open-guide="emit('open-guide')" />
+      </div>
     </div>
   </div>
 </template>
@@ -50,7 +56,7 @@ import HelpIcon from '../icons/HelpIcon.vue';
 import HelpItems from './SidebarHelpItems.vue';
 
 defineProps<{ compact: boolean; open: boolean }>();
-const emit = defineEmits<{ 'update:open': [value: boolean] }>();
+const emit = defineEmits<{ 'update:open': [value: boolean]; 'open-guide': [] }>();
 const { t } = useI18n();
 const compactMenu = useTemplateRef<InstanceType<typeof VMenu>>('compactMenu');
 </script>

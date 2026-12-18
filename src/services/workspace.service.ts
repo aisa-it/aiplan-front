@@ -1,4 +1,7 @@
-import type { AiplanCreateWorkspaceRequest } from '@aisa-it/aiplan-api-ts/src/data-contracts';
+import type {
+  AiplanCreateWorkspaceRequest,
+  AiplanWorkspaceNotificationRequest,
+} from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
 import { workspaceApi } from './clients';
 
@@ -21,6 +24,13 @@ export const WorkspaceService = {
         signal,
       })
     ).data;
+  },
+
+  async updateMyNotifications(
+    workspaceSlug: string,
+    settings: AiplanWorkspaceNotificationRequest,
+  ) {
+    await workspaceApi.updateMyWorkspaceNotifications(workspaceSlug, settings);
   },
 
   async createWorkspace(data: AiplanCreateWorkspaceRequest) {

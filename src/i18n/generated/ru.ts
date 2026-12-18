@@ -7,6 +7,7 @@ import authRu from '@/modules/auth/i18n/ru';
 import dialogsRu from '@/components/dialogs/i18n/ru';
 import docActivityRu from '@/modules/activities/renders/entities/doc-activity/i18n/ru';
 import editorRu from '@/modules/editor/i18n/ru';
+import feedbackRu from '@/modules/feedback/i18n/ru';
 import formsRu from '@/modules/forms/i18n/ru';
 import guidedToursRu from '@/modules/guided-tours/i18n/ru';
 import importJiraRu from '@/modules/import-jira/i18n/ru';
@@ -24,6 +25,7 @@ import sidebarRu from '@/components/sidebar/i18n/ru';
 import sprintActivityRu from '@/modules/activities/renders/entities/sprint-activity/i18n/ru';
 import sprintsRu from '@/modules/sprints/i18n/ru';
 import toastRu from '@/modules/toast/i18n/ru';
+import userGuideRu from '@/modules/user-guide/i18n/ru';
 import userStatusRu from '@/components/user-status/i18n/ru';
 import workspaceActivityRu from '@/modules/activities/renders/entities/workspace-activity/i18n/ru';
 import workspaceNotificationsRu from '@/modules/workspace-notifications/i18n/ru';
@@ -37,6 +39,7 @@ export default {
   dialogs: dialogsRu,
   docActivity: docActivityRu,
   editor: editorRu,
+  feedback: feedbackRu,
   forms: formsRu,
   guidedTours: guidedToursRu,
   importJira: importJiraRu,
@@ -54,6 +57,7 @@ export default {
   sprintActivity: sprintActivityRu,
   sprints: sprintsRu,
   toast: toastRu,
+  userGuide: userGuideRu,
   userStatus: userStatusRu,
   workspaceActivity: workspaceActivityRu,
   workspaceNotifications: workspaceNotificationsRu,

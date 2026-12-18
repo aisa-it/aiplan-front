@@ -18,6 +18,7 @@ export function useSidebarSections(
   viewportWidth: Ref<number>,
   ignoreNextClick: Ref<boolean>,
   openSprintCreation: () => void,
+  openSprintNotifications: () => void,
 ) {
   const { t } = useI18n();
   const mobileSectionOpen = ref<Record<SidebarSectionId, boolean>>({
@@ -53,7 +54,11 @@ export function useSidebarSections(
     ...(canCreateSprint.value
       ? [{ label: t('sidebar.createSprint'), icon: PlusIcon, onClick: openSprintCreation }]
       : []),
-    { label: t('sidebar.notificationSettings'), icon: UnmutedIcon },
+    {
+      label: t('sidebar.notificationSettings'),
+      icon: UnmutedIcon,
+      onClick: openSprintNotifications,
+    },
   ]);
 
   function sectionGrow(id: SidebarSectionId) {

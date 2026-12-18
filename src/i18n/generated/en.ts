@@ -8,6 +8,7 @@ import authEn from '@/modules/auth/i18n/en';
 import dialogsEn from '@/components/dialogs/i18n/en';
 import docActivityEn from '@/modules/activities/renders/entities/doc-activity/i18n/en';
 import editorEn from '@/modules/editor/i18n/en';
+import feedbackEn from '@/modules/feedback/i18n/en';
 import formsEn from '@/modules/forms/i18n/en';
 import guidedToursEn from '@/modules/guided-tours/i18n/en';
 import importJiraEn from '@/modules/import-jira/i18n/en';
@@ -25,6 +26,7 @@ import sidebarEn from '@/components/sidebar/i18n/en';
 import sprintActivityEn from '@/modules/activities/renders/entities/sprint-activity/i18n/en';
 import sprintsEn from '@/modules/sprints/i18n/en';
 import toastEn from '@/modules/toast/i18n/en';
+import userGuideEn from '@/modules/user-guide/i18n/en';
 import userStatusEn from '@/components/user-status/i18n/en';
 import workspaceActivityEn from '@/modules/activities/renders/entities/workspace-activity/i18n/en';
 import workspaceNotificationsEn from '@/modules/workspace-notifications/i18n/en';
@@ -38,6 +40,7 @@ const messages = {
   dialogs: dialogsEn,
   docActivity: docActivityEn,
   editor: editorEn,
+  feedback: feedbackEn,
   forms: formsEn,
   guidedTours: guidedToursEn,
   importJira: importJiraEn,
@@ -55,6 +58,7 @@ const messages = {
   sprintActivity: sprintActivityEn,
   sprints: sprintsEn,
   toast: toastEn,
+  userGuide: userGuideEn,
   userStatus: userStatusEn,
   workspaceActivity: workspaceActivityEn,
   workspaceNotifications: workspaceNotificationsEn,

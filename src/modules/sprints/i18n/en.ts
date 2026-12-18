@@ -3,6 +3,17 @@ import type ru from './ru';
 export default {
   loadError: 'Could not load the sprint',
   progress: '{percent}% done',
+  notificationSettings: {
+    title: 'Sprint notification settings',
+    watcher: 'Watcher',
+    fields: {
+      disable_sprint_name: 'Name changed',
+      disable_sprint_description: 'Description changed',
+      disable_sprint_date: 'Sprint dates changed',
+      disable_sprint_watcher_list: 'Watcher changed',
+      disable_sprint_issue_list: 'Issue list changed',
+    },
+  },
   editor: {
     createTitle: 'Create sprint',
     editTitle: 'Update sprint',
