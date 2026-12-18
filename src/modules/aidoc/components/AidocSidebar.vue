@@ -32,7 +32,7 @@
           <StarIcon v-if="section === 'favorites'" filled color="#f2994a" aria-hidden="true" />
           <DocumentIcon v-else aria-hidden="true" />
           <span class="sidebar-section-title">{{ t(section === 'favorites' ? 'aidoc.favorites' : 'aidoc.documents') }}</span>
-          <AidocActionsMenu :kind="section" />
+          <AidocActionsMenu :kind="section" @open-notifications="emit('open-notifications')" />
           <button
             type="button"
             class="aidoc-section-toggle"
@@ -90,6 +90,7 @@ import AidocActionsMenu from './AidocActionsMenu.vue';
 import AidocDocumentList from './AidocDocumentList.vue';
 
 const props = defineProps<{ workspace: string; documents: AidocDocuments }>();
+const emit = defineEmits<{ 'open-notifications': [] }>();
 const { t } = useI18n();
 const { open, temporary } = useAidocDrawer();
 const { width: viewportWidth } = useDisplay();

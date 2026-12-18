@@ -14,6 +14,20 @@ export default {
   watchers: 'Watchers',
   linkCopied: 'Link copied successfully',
   copyLinkError: 'Could not copy the link',
+  notificationSettings: {
+    title: 'Document notification settings',
+    fields: {
+      disable_doc_create: 'Document created',
+      disable_doc_delete: 'Document deleted',
+      disable_doc_move: 'Document moved',
+      disable_doc_title: 'Title changed',
+      disable_doc_desc: 'Description changed',
+      disable_doc_attachment: 'Attachments changed',
+      disable_doc_comment: 'Comments updated',
+      disable_doc_watchers: 'Watchers changed',
+      disable_doc_role: 'Member role changed',
+    },
+  },
   loading: 'Loading...',
   retry: 'Please try again',
 };

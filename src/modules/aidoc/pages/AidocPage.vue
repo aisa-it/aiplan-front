@@ -1,5 +1,10 @@
 <template>
-  <AidocSidebar :workspace="workspace" :documents="documents" />
+  <AidocSidebar
+    :workspace="workspace"
+    :documents="documents"
+    @open-notifications="notificationsWorkspace = workspace"
+  />
+  <AidocNotificationsDialog v-model="notificationsWorkspace" />
   <section class="aidoc-home">
     <DefaultLoader v-if="rootsState === 'loading'" :aria-label="t('aidoc.loading')" />
     <template v-else>
@@ -18,7 +23,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import AIDocIcon from '@/components/icons/AIDocIcon.vue';
@@ -26,6 +31,7 @@ import DefaultLoader from '@/components/loaders/DefaultLoader.vue';
 import { useUserStore } from '@/stores/user-store';
 import { getStringParam } from '@/utils/object';
 import { checkPermissionByWs } from '@/utils/permissions';
+import AidocNotificationsDialog from '../components/AidocNotificationsDialog.vue';
 import AidocSidebar from '../components/AidocSidebar.vue';
 import { useAidocDocuments } from '../composables/useAidocDocuments';
 import { useAidocDrawer } from '../composables/useAidocDrawer';
@@ -37,6 +43,7 @@ const userStore = useUserStore();
 const { mobileOpen } = useAidocDrawer();
 const workspace = computed(() => getStringParam(route.params.workspace) ?? '');
 const docRef = computed(() => getDocumentRef(route.params.docPath));
+const notificationsWorkspace = ref<string | null>(null);
 const documents = useAidocDocuments(workspace, docRef);
 const { roots, rootsState, selectedTitle } = documents;
 const canChangeHierarchy = computed(() => checkPermissionByWs(userStore.workspaceRoleName, 'edit-document'));
@@ -49,6 +56,7 @@ const title = computed(() => {
   return t('aidoc.title');
 });
 
+watch(workspace, () => { notificationsWorkspace.value = null; });
 watch([workspace, docRef], () => { mobileOpen.value = false; });
 onBeforeUnmount(() => { mobileOpen.value = false; });
 </script>

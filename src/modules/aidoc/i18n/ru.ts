@@ -14,6 +14,20 @@ export default {
   watchers: 'Наблюдатели',
   linkCopied: 'Ссылка успешно скопирована',
   copyLinkError: 'Ссылку не удалось скопировать',
+  notificationSettings: {
+    title: 'Настройка уведомлений документа',
+    fields: {
+      disable_doc_create: 'Создание документа',
+      disable_doc_delete: 'Удаление документа',
+      disable_doc_move: 'Перенос документа',
+      disable_doc_title: 'Изменение названия',
+      disable_doc_desc: 'Изменение описания',
+      disable_doc_attachment: 'Изменение вложений',
+      disable_doc_comment: 'Обновление комментариев',
+      disable_doc_watchers: 'Изменение наблюдателей',
+      disable_doc_role: 'Изменение роли участника',
+    },
+  },
   loading: 'Загрузка...',
   retry: 'Пожалуйста, попробуйте еще раз',
 };

@@ -24,11 +24,18 @@ import ParentIcon from '@/components/icons/ParentIcon.vue';
 import ActionMenu from '@/components/menus/ActionMenu.vue';
 
 const props = defineProps<{ kind: 'favorites' | 'docs' | 'document' }>();
-const emit = defineEmits<{ 'copy-link': [] }>();
+const emit = defineEmits<{
+  'copy-link': [];
+  'open-notifications': [];
+}>();
 const { t } = useI18n();
 
 const items = computed(() => {
-  const notifications = { label: t('sidebar.notificationSettings'), icon: BellIcon };
+  const notifications = {
+    label: t('sidebar.notificationSettings'),
+    icon: BellIcon,
+    onClick: () => emit('open-notifications'),
+  };
   switch (props.kind) {
     case 'favorites':
       return [notifications];
