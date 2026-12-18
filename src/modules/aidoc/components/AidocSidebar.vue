@@ -66,6 +66,7 @@
             :workspace="workspace"
             :flat="section === 'favorites'"
             @navigate="closeOnMobile"
+            @open-watchers="emit('open-watchers', $event)"
           />
         </div>
       </section>
@@ -90,7 +91,10 @@ import AidocActionsMenu from './AidocActionsMenu.vue';
 import AidocDocumentList from './AidocDocumentList.vue';
 
 const props = defineProps<{ workspace: string; documents: AidocDocuments }>();
-const emit = defineEmits<{ 'open-notifications': [] }>();
+const emit = defineEmits<{
+  'open-notifications': [];
+  'open-watchers': [docId: string];
+}>();
 const { t } = useI18n();
 const { open, temporary } = useAidocDrawer();
 const { width: viewportWidth } = useDisplay();

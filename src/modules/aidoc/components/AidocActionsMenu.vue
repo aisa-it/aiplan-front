@@ -27,6 +27,7 @@ const props = defineProps<{ kind: 'favorites' | 'docs' | 'document' }>();
 const emit = defineEmits<{
   'copy-link': [];
   'open-notifications': [];
+  'open-watchers': [];
 }>();
 const { t } = useI18n();
 
@@ -44,7 +45,7 @@ const items = computed(() => {
     case 'document':
       return [
         { label: t('aidoc.accessRights'), icon: 'manage_accounts' },
-        { label: t('aidoc.watchers'), icon: 'visibility' },
+        { label: t('aidoc.watchers'), icon: 'visibility', onClick: () => emit('open-watchers') },
         { label: t('sidebar.copyLink'), icon: LinkIcon, onClick: () => emit('copy-link') },
       ];
   }

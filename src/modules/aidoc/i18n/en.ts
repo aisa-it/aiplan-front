@@ -12,6 +12,8 @@ export default {
   actions: 'Actions',
   accessRights: 'Access rights',
   watchers: 'Watchers',
+  watcher: 'Watcher',
+  loadWatchersError: 'Could not load the watchers',
   linkCopied: 'Link copied successfully',
   copyLinkError: 'Could not copy the link',
   notificationSettings: {

@@ -40,7 +40,11 @@
         >
           <StarIcon :width="16" :height="16" :filled="favoriteIds.has(doc.id)" color="currentColor" aria-hidden="true" />
         </button>
-        <AidocActionsMenu kind="document" @copy-link="documents.copyLink(doc)" />
+        <AidocActionsMenu
+          kind="document"
+          @copy-link="documents.copyLink(doc)"
+          @open-watchers="emit('open-watchers', doc.id)"
+        />
       </div>
       <template v-if="!flat && expanded.has(doc.id)">
         <div v-if="loadingChildren.has(doc.id)" class="aidoc-child-status">
@@ -58,6 +62,7 @@
           :workspace="workspace"
           :documents="documents"
           @navigate="emit('navigate')"
+          @open-watchers="emit('open-watchers', $event)"
         />
       </template>
     </li>
@@ -78,7 +83,7 @@ const props = defineProps<{
   workspace: string;
   flat?: boolean;
 }>();
-const emit = defineEmits<{ navigate: [] }>();
+const emit = defineEmits<{ navigate: []; 'open-watchers': [docId: string] }>();
 const { t } = useI18n();
 const {
   favoriteIds, favoritesState, pendingFavorites, expanded, children,

@@ -12,6 +12,8 @@ export default {
   actions: 'Действия',
   accessRights: 'Права доступа',
   watchers: 'Наблюдатели',
+  watcher: 'Наблюдатель',
+  loadWatchersError: 'Не удалось загрузить наблюдателей',
   linkCopied: 'Ссылка успешно скопирована',
   copyLinkError: 'Ссылку не удалось скопировать',
   notificationSettings: {
