@@ -80,7 +80,11 @@
         </template>
       </div>
 
-      <SidebarHelp v-model:open="helpOpen" :compact="compact" />
+      <SidebarHelp
+        v-model:open="helpOpen"
+        :compact="compact"
+        @open-guide="openUserGuide"
+      />
     </div>
 
     <button
@@ -99,7 +103,11 @@
       @pointerdown="startWidthResize"
     />
   </v-navigation-drawer>
-  <NewProjectDialog v-model="isProjectCreateOpen" :workspace-slug="workspaceSlug" />
+  <UserGuideDialog v-if="hasOpenedGuide" v-model="isGuideOpen" />
+  <NewProjectDialog
+    v-model="isProjectCreateOpen"
+    :workspace-slug="workspaceSlug"
+  />
   <JiraImportDialog
     v-if="isJiraImportOpen && workspaceSlug"
     v-model="isJiraImportOpen"
@@ -109,7 +117,14 @@
     v-if="notificationTarget"
     v-model="notificationTarget"
   />
+
   <UserFeedbackDialog v-model="isFeedbackOpen" :activator="feedbackActivator" />
+
+  <SprintNotificationsDialog
+    v-if="workspaceSlug"
+    :key="workspaceSlug"
+    v-model="sprintNotificationsWorkspace"
+  />
 </template>
 
 <script setup lang="ts">
@@ -134,6 +149,7 @@ import {
 import { useProjectMemberships } from '@/modules/projects/composables/useProjectMemberships';
 import ProjectNotificationsDialog from '@/modules/projects/components/ProjectNotificationsDialog.vue';
 import type { ProjectNotificationTarget } from '@/modules/projects/model/project-notifications';
+import SprintNotificationsDialog from '@/modules/sprints/components/SprintNotificationsDialog.vue';
 import { openSprintEditorKey } from '@/modules/sprints/model/sprint-editor';
 import UserFeedbackDialog from '@/modules/feedback/components/UserFeedbackDialog.vue';
 import { openFeedbackDialogKey } from '@/modules/feedback/model/feedback-events';
@@ -166,6 +182,11 @@ const { memberships: projectMemberships } = useProjectMemberships(
   computed(() => workspaceSummary.value?.projects ?? []),
 );
 const showToggle = ref(false);
+const hasOpenedGuide = ref(false);
+const isGuideOpen = ref(false);
+const UserGuideDialog = defineAsyncComponent(
+  () => import('@/modules/user-guide/components/UserGuideDialog.vue'),
+);
 const isProjectCreateOpen = ref(false);
 const isJiraImportOpen = ref(false);
 const isFeedbackOpen = ref(false);
@@ -179,6 +200,7 @@ const JiraImportDialog = defineAsyncComponent(
   () => import('@/modules/import-jira/components/JiraImportDialog.vue'),
 );
 const notificationTarget = ref<ProjectNotificationTarget | null>(null);
+const sprintNotificationsWorkspace = ref<string | null>(null);
 const popupOpen = ref<Record<SidebarSectionId, boolean>>({
   projects: false,
   sprints: false,
@@ -211,12 +233,14 @@ const {
     const slug = workspaceSlug.value;
     if (slug) sprintEditor.emit({ workspaceSlug: slug });
   },
+  openSprintNotifications,
 );
 watch(() => route.fullPath, onNavigate);
 watch(
   currentWorkspaceSlug,
   (slug) => {
     notificationTarget.value = null;
+    sprintNotificationsWorkspace.value = null;
     isJiraImportOpen.value = false;
     if (slug) workspaceStore.getWorkspaceSummary(slug);
   },
@@ -236,6 +260,11 @@ watch(
 function closeMobile() {
   if (isNarrow.value && props.mobileOpen) emit('update:mobileOpen', false);
 }
+function openUserGuide() {
+  closeMobile();
+  hasOpenedGuide.value = true;
+  isGuideOpen.value = true;
+}
 function openProjectDialog() {
   popupOpen.value.projects = false;
   closeMobile();
@@ -248,6 +277,10 @@ function openJiraImport() {
 function openProjectNotifications(target: ProjectNotificationTarget) {
   closeMobile();
   notificationTarget.value = target;
+}
+function openSprintNotifications() {
+  closeMobile();
+  sprintNotificationsWorkspace.value = workspaceSlug.value;
 }
 function onNavigate() {
   popupOpen.value.projects = false;

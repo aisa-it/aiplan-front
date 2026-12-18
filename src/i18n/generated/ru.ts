@@ -24,6 +24,7 @@ import sidebarRu from '@/components/sidebar/i18n/ru';
 import sprintActivityRu from '@/modules/activities/renders/entities/sprint-activity/i18n/ru';
 import sprintsRu from '@/modules/sprints/i18n/ru';
 import toastRu from '@/modules/toast/i18n/ru';
+import userGuideRu from '@/modules/user-guide/i18n/ru';
 import userStatusRu from '@/components/user-status/i18n/ru';
 import workspaceActivityRu from '@/modules/activities/renders/entities/workspace-activity/i18n/ru';
 import workspaceNotificationsRu from '@/modules/workspace-notifications/i18n/ru';
@@ -54,6 +55,7 @@ export default {
   sprintActivity: sprintActivityRu,
   sprints: sprintsRu,
   toast: toastRu,
+  userGuide: userGuideRu,
   userStatus: userStatusRu,
   workspaceActivity: workspaceActivityRu,
   workspaceNotifications: workspaceNotificationsRu,
