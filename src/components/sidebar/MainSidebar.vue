@@ -80,7 +80,11 @@
         </template>
       </div>
 
-      <SidebarHelp v-model:open="helpOpen" :compact="compact" @open-guide="openUserGuide" />
+      <SidebarHelp
+        v-model:open="helpOpen"
+        :compact="compact"
+        @open-guide="openUserGuide"
+      />
     </div>
 
     <button
@@ -100,7 +104,10 @@
     />
   </v-navigation-drawer>
   <UserGuideDialog v-if="hasOpenedGuide" v-model="isGuideOpen" />
-  <NewProjectDialog v-model="isProjectCreateOpen" :workspace-slug="workspaceSlug" />
+  <NewProjectDialog
+    v-model="isProjectCreateOpen"
+    :workspace-slug="workspaceSlug"
+  />
   <JiraImportDialog
     v-if="isJiraImportOpen && workspaceSlug"
     v-model="isJiraImportOpen"
@@ -110,6 +117,9 @@
     v-if="notificationTarget"
     v-model="notificationTarget"
   />
+
+  <UserFeedbackDialog v-model="isFeedbackOpen" :activator="feedbackActivator" />
+
   <SprintNotificationsDialog
     v-if="workspaceSlug"
     :key="workspaceSlug"
@@ -118,7 +128,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useEventBus } from '@vueuse/core';
 import { useRoute } from 'vue-router';
@@ -141,6 +151,8 @@ import ProjectNotificationsDialog from '@/modules/projects/components/ProjectNot
 import type { ProjectNotificationTarget } from '@/modules/projects/model/project-notifications';
 import SprintNotificationsDialog from '@/modules/sprints/components/SprintNotificationsDialog.vue';
 import { openSprintEditorKey } from '@/modules/sprints/model/sprint-editor';
+import UserFeedbackDialog from '@/modules/feedback/components/UserFeedbackDialog.vue';
+import { openFeedbackDialogKey } from '@/modules/feedback/model/feedback-events';
 import { useSidebarResize } from './composables/useSidebarResize';
 import { useSidebarSections } from './composables/useSidebarSections';
 import { useSidebarSortable } from './composables/useSidebarSortable';
@@ -177,6 +189,13 @@ const UserGuideDialog = defineAsyncComponent(
 );
 const isProjectCreateOpen = ref(false);
 const isJiraImportOpen = ref(false);
+const isFeedbackOpen = ref(false);
+const feedbackActivator = shallowRef<HTMLElement>();
+useEventBus(openFeedbackDialogKey).on((activator) => {
+  feedbackActivator.value = activator;
+  closeMobile();
+  isFeedbackOpen.value = true;
+});
 const JiraImportDialog = defineAsyncComponent(
   () => import('@/modules/import-jira/components/JiraImportDialog.vue'),
 );

@@ -6,7 +6,7 @@
     <button type="button" class="sidebar-help-item" @click="emit('open-guide')">
       <BookIcon />{{ t(compact ? 'sidebar.shortGuide' : 'sidebar.userGuide') }}
     </button>
-    <button class="sidebar-help-item">
+    <button type="button" class="sidebar-help-item" @click="openFeedback">
       <EditIcon />{{ t('sidebar.leaveFeedback') }}
     </button>
     <a
@@ -26,14 +26,21 @@
 </template>
 
 <script setup lang="ts">
+import { useEventBus } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import AiplanVersion from '@/components/AiplanVersion.vue';
+import { openFeedbackDialogKey } from '@/modules/feedback/model/feedback-events';
 import BookIcon from '../icons/BookIcon.vue';
 import EditIcon from '@/components/icons/EditIcon.vue';
 import ChatIcon from '../icons/ChatIcon.vue';
 defineProps<{ compact?: boolean }>();
 const emit = defineEmits<{ 'open-guide': [] }>();
 const { t } = useI18n();
+const feedbackDialog = useEventBus(openFeedbackDialogKey);
+
+function openFeedback(event: MouseEvent) {
+  if (event.currentTarget instanceof HTMLElement) feedbackDialog.emit(event.currentTarget);
+}
 </script>
 
 <style scoped>

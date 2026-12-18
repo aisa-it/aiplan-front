@@ -7,6 +7,7 @@ import authRu from '@/modules/auth/i18n/ru';
 import dialogsRu from '@/components/dialogs/i18n/ru';
 import docActivityRu from '@/modules/activities/renders/entities/doc-activity/i18n/ru';
 import editorRu from '@/modules/editor/i18n/ru';
+import feedbackRu from '@/modules/feedback/i18n/ru';
 import formsRu from '@/modules/forms/i18n/ru';
 import guidedToursRu from '@/modules/guided-tours/i18n/ru';
 import importJiraRu from '@/modules/import-jira/i18n/ru';
@@ -37,6 +38,7 @@ export default {
   dialogs: dialogsRu,
   docActivity: docActivityRu,
   editor: editorRu,
+  feedback: feedbackRu,
   forms: formsRu,
   guidedTours: guidedToursRu,
   importJira: importJiraRu,
