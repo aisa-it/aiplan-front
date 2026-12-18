@@ -19,19 +19,29 @@
       }}</a
     >
     <v-divider />
-    <button class="sidebar-help-item">
+    <button type="button" class="sidebar-help-item" aria-haspopup="dialog" @click="openReleaseNotes">
       <span>{{ t('sidebar.version') }} <AiplanVersion /></span>
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useEventBus } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import AiplanVersion from '@/components/AiplanVersion.vue';
 import BookIcon from '../icons/BookIcon.vue';
 import EditIcon from '@/components/icons/EditIcon.vue';
 import ChatIcon from '../icons/ChatIcon.vue';
-defineProps<{ compact?: boolean }>();
+import { openReleaseNotesKey } from '@/modules/release-notes/model/release-notes-events';
+
+const releaseNotes = useEventBus(openReleaseNotesKey);
+
+function openReleaseNotes(event: MouseEvent) {
+  const activator = props.releaseNotesActivator ?? event.currentTarget;
+  if (activator instanceof HTMLElement) releaseNotes.emit(activator);
+}
+
+const props = defineProps<{ compact?: boolean; releaseNotesActivator?: HTMLElement }>();
 const { t } = useI18n();
 </script>
 
