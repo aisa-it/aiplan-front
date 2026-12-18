@@ -40,7 +40,7 @@
         >
           <StarIcon :width="16" :height="16" :filled="favoriteIds.has(doc.id)" color="currentColor" aria-hidden="true" />
         </button>
-        <AidocActionsPlaceholder />
+        <AidocActionsMenu kind="document" @copy-link="documents.copyLink(doc)" />
       </div>
       <template v-if="!flat && expanded.has(doc.id)">
         <div v-if="loadingChildren.has(doc.id)" class="aidoc-child-status">
@@ -70,7 +70,7 @@ import StarIcon from '@/components/icons/StarIcon.vue';
 import DefaultLoader from '@/components/loaders/DefaultLoader.vue';
 import { aidocDocumentRoute } from '../model/aidoc-route';
 import type { AidocDocuments, AidocEntry } from '../composables/useAidocDocuments';
-import AidocActionsPlaceholder from './AidocActionsPlaceholder.vue';
+import AidocActionsMenu from './AidocActionsMenu.vue';
 
 const props = defineProps<{
   entries: AidocEntry[];

@@ -1,6 +1,7 @@
 import type { DtoDoc, DtoDocFavorites, DtoDocLight } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import { computed, reactive, ref, watch, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import { toast } from '@/modules/toast';
 import { docsApi } from '@/services/clients';
 
@@ -11,12 +12,19 @@ export type AidocEntry = {
   id: string;
   title: string;
   path: string;
+  shortUrl?: string;
   hasChildren: boolean;
 };
 
 function toEntry(doc?: DocumentSummary, id = doc?.id): AidocEntry | undefined {
   if (!id) return;
-  return { id, title: doc?.title ?? '', path: doc?.slug || id, hasChildren: !!doc?.has_child_docs };
+  return {
+    id,
+    title: doc?.title ?? '',
+    path: doc?.slug || id,
+    shortUrl: doc?.short_url,
+    hasChildren: !!doc?.has_child_docs,
+  };
 }
 
 function toEntries(docs?: DocumentSummary[]) {
@@ -29,6 +37,7 @@ function toFavorites(docs?: DtoDocFavorites[]) {
 
 export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<string>) {
   const { t, locale } = useI18n();
+  const router = useRouter();
   const roots = ref<AidocEntry[]>([]);
   const favorites = ref<AidocEntry[]>([]);
   const rootsState = ref<LoadState>('loading');
@@ -164,6 +173,19 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
     }
   }, { immediate: true });
 
+  async function copyLink(doc: AidocEntry) {
+    try {
+      const href = doc.shortUrl || router.resolve({
+        name: 'aidoc-short-link',
+        params: { workspaceSlug: workspace.value, docId: doc.id },
+      }).href;
+      await navigator.clipboard.writeText(new URL(href, window.location.origin).href);
+      toast.success(t('aidoc.linkCopied'));
+    } catch {
+      toast.error(t('aidoc.copyLinkError'));
+    }
+  }
+
   async function toggleFavorite(doc: AidocEntry) {
     if (favoritesState.value !== 'ready' || pendingFavorites.has(doc.id)) return;
     const slug = workspace.value;
@@ -194,7 +216,7 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
   return {
     roots, rootsState, favorites, favoritesState, favoriteIds, pendingFavorites,
     children, expanded, loadingChildren, failedChildren, selectedId, selectedTitle,
-    loadRoots, loadFavorites, loadChildren, toggleChildren, toggleFavorite,
+    loadRoots, loadFavorites, loadChildren, toggleChildren, toggleFavorite, copyLink,
   };
 }
 

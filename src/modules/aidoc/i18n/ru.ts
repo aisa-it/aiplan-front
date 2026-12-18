@@ -10,6 +10,10 @@ export default {
   favoriteAdded: 'Документ добавлен в избранное',
   favoriteRemoved: 'Документ удален из избранного',
   actions: 'Действия',
+  accessRights: 'Права доступа',
+  watchers: 'Наблюдатели',
+  linkCopied: 'Ссылка успешно скопирована',
+  copyLinkError: 'Ссылку не удалось скопировать',
   loading: 'Загрузка...',
   retry: 'Пожалуйста, попробуйте еще раз',
 };

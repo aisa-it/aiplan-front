@@ -10,6 +10,10 @@ export default {
   favoriteAdded: 'Document added to favorites',
   favoriteRemoved: 'Document removed from favorites',
   actions: 'Actions',
+  accessRights: 'Access rights',
+  watchers: 'Watchers',
+  linkCopied: 'Link copied successfully',
+  copyLinkError: 'Could not copy the link',
   loading: 'Loading...',
   retry: 'Please try again',
 };

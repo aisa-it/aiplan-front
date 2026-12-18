@@ -32,7 +32,7 @@
           <StarIcon v-if="section === 'favorites'" filled color="#f2994a" aria-hidden="true" />
           <DocumentIcon v-else aria-hidden="true" />
           <span class="sidebar-section-title">{{ t(section === 'favorites' ? 'aidoc.favorites' : 'aidoc.documents') }}</span>
-          <AidocActionsPlaceholder />
+          <AidocActionsMenu :kind="section" />
           <button
             type="button"
             class="aidoc-section-toggle"
@@ -86,7 +86,7 @@ import { useSidebarResize } from '@/components/sidebar/composables/useSidebarRes
 import { useSidebarSortable } from '@/components/sidebar/composables/useSidebarSortable';
 import type { AidocDocuments } from '../composables/useAidocDocuments';
 import { useAidocDrawer } from '../composables/useAidocDrawer';
-import AidocActionsPlaceholder from './AidocActionsPlaceholder.vue';
+import AidocActionsMenu from './AidocActionsMenu.vue';
 import AidocDocumentList from './AidocDocumentList.vue';
 
 const props = defineProps<{ workspace: string; documents: AidocDocuments }>();

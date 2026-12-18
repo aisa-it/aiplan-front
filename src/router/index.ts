@@ -165,6 +165,14 @@ const router = createRouter({
     },
     adminPanelRoute,
     {
+      path: '/d/:workspaceSlug/:docId',
+      name: 'aidoc-short-link',
+      redirect: ({ params }) => ({
+        name: 'doc',
+        params: { workspace: params.workspaceSlug, docPath: params.docId },
+      }),
+    },
+    {
       path: '/f/:workspaceSlug/:slug',
       name: 'form-fill',
       component: () => import('@/modules/forms/pages/FormFillPage.vue'),
