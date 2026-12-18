@@ -13,6 +13,14 @@
       @close="sprintTarget = null"
       @changed="onSprintChanged"
     />
+    <ReleaseNotesDialog
+      v-if="hasOpenedReleaseNotes"
+      v-model="releaseNotesOpen"
+      :activator="releaseNotesActivator"
+      :notes="releaseNotes"
+      :load-state="releaseNotesState"
+      @retry="retryReleaseNotes"
+    />
   </v-app>
 </template>
 
@@ -23,6 +31,8 @@ import MainHeader from '@/components/headers/MainHeader.vue'
 import MainSidebar from '@/components/sidebar/MainSidebar.vue'
 import { useBreadcrumbs } from '@/composables/useBreadcrumbs'
 import { createFormHandlerKey } from '@/modules/forms/composables/form-create-handler'
+import { useReleaseNotes } from '@/modules/release-notes/composables/useReleaseNotes'
+import { openReleaseNotesKey } from '@/modules/release-notes/model/release-notes-events'
 import { openSprintEditorKey, sprintChangedKey, type SprintEditorTarget } from '@/modules/sprints/model/sprint-editor'
 import { useWorkspaceStore } from '@/stores/workspace-store'
 import { useUserStore } from '@/stores/user-store'
@@ -31,6 +41,23 @@ import { checkPermissionByWs } from '@/utils/permissions'
 const { setBreadcrumbs, addBreadcrumb, reset } = useBreadcrumbs()
 const mobileMenuOpen = ref(false)
 provide(createFormHandlerKey, shallowRef<(() => void) | null>(null))
+
+const ReleaseNotesDialog = defineAsyncComponent(() => import('@/modules/release-notes/components/ReleaseNotesDialog.vue'))
+const {
+  open: releaseNotesOpen,
+  activator: releaseNotesActivator,
+  notes: releaseNotes,
+  loadState: releaseNotesState,
+  openFromMenu: openReleaseNotesFromMenu,
+  loadNotes: retryReleaseNotes,
+} = useReleaseNotes()
+const hasOpenedReleaseNotes = ref(false)
+watch(releaseNotesOpen, () => { hasOpenedReleaseNotes.value = true }, { once: true })
+
+useEventBus(openReleaseNotesKey).on((activator) => {
+  mobileMenuOpen.value = false
+  openReleaseNotesFromMenu(activator)
+})
 
 const SprintEditorDialog = defineAsyncComponent(() => import('@/modules/sprints/components/SprintEditorDialog.vue'))
 const workspaceStore = useWorkspaceStore()

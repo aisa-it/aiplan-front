@@ -138,7 +138,6 @@ import HomeIcon from '@/components/icons/HomeIcon.vue';
 import NewProjectDialog from '@/components/dialogs/NewProjectDialog.vue';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import { useUserStore } from '@/stores/user-store';
-import { useUtilsStore } from '@/stores/utils-store';
 import SidebarCompactSection from './components/SidebarCompactSection.vue';
 import SidebarExpandedSection from './components/SidebarExpandedSection.vue';
 import SidebarHelp from './components/SidebarHelp.vue';
@@ -205,8 +204,6 @@ const popupOpen = ref<Record<SidebarSectionId, boolean>>({
   projects: false,
   sprints: false,
 });
-const utilsStore = useUtilsStore();
-if (!utilsStore.version) void utilsStore.getVersion();
 const sidebarMain = ref<HTMLElement | null>(null);
 const { ignoreNextClick } = useSidebarSortable(
   sidebarMain,

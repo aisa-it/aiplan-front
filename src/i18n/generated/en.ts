@@ -19,6 +19,7 @@ import profileEn from '@/modules/profile/i18n/en';
 import projectActivityEn from '@/modules/activities/renders/entities/project-activity/i18n/en';
 import projectSettingsEn from '@/modules/project-settings/i18n/en';
 import projectsEn from '@/modules/projects/i18n/en';
+import releaseNotesEn from '@/modules/release-notes/i18n/en';
 import searchIssuesEn from '@/modules/search-issues/i18n/en';
 import selectWorkspaceEn from '@/components/select-workspace/i18n/en';
 import sidebarEn from '@/components/sidebar/i18n/en';
@@ -50,6 +51,7 @@ const messages = {
   projectActivity: projectActivityEn,
   projectSettings: projectSettingsEn,
   projects: projectsEn,
+  releaseNotes: releaseNotesEn,
   searchIssues: searchIssuesEn,
   selectWorkspace: selectWorkspaceEn,
   sidebar: sidebarEn,

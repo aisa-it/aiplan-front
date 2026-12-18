@@ -1,6 +1,6 @@
 <template>
   <div v-if="compact" class="sidebar-help-rail">
-    <v-menu location="end" :offset="8">
+    <v-menu ref="compactMenu" location="end" :offset="8">
       <template #activator="{ props: menuProps }">
         <button
           v-bind="menuProps"
@@ -12,7 +12,11 @@
         </button>
       </template>
       <div class="sidebar-help-popup">
-        <HelpItems compact @open-guide="emit('open-guide')" />
+        <HelpItems
+          compact
+          :release-notes-activator="compactMenu?.activatorEl"
+          @open-guide="emit('open-guide')"
+        />
       </div>
     </v-menu>
   </div>
@@ -45,13 +49,16 @@
 </template>
 
 <script setup lang="ts">
+import { useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { VMenu } from 'vuetify/components';
 import HelpIcon from '../icons/HelpIcon.vue';
 import HelpItems from './SidebarHelpItems.vue';
 
 defineProps<{ compact: boolean; open: boolean }>();
 const emit = defineEmits<{ 'update:open': [value: boolean]; 'open-guide': [] }>();
 const { t } = useI18n();
+const compactMenu = useTemplateRef<InstanceType<typeof VMenu>>('compactMenu');
 </script>
 
 <style scoped src="../styles/SidebarHelp.css"></style>
