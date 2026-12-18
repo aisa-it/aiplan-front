@@ -1,6 +1,17 @@
 export default {
   loadError: 'Не удалось загрузить спринт',
   progress: 'Выполнено {percent}%',
+  notificationSettings: {
+    title: 'Настройка уведомлений спринтов',
+    watcher: 'Наблюдатель',
+    fields: {
+      disable_sprint_name: 'Изменилось название',
+      disable_sprint_description: 'Изменилось описание',
+      disable_sprint_date: 'Изменение дат спринта',
+      disable_sprint_watcher_list: 'Изменился наблюдатель',
+      disable_sprint_issue_list: 'Изменение списка задач',
+    },
+  },
   editor: {
     createTitle: 'Создание спринта',
     editTitle: 'Обновление спринта',
