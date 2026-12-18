@@ -1,0 +1,201 @@
+import type { DtoDoc, DtoDocFavorites, DtoDocLight } from '@aisa-it/aiplan-api-ts/src/data-contracts';
+import { computed, reactive, ref, watch, type Ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { toast } from '@/modules/toast';
+import { docsApi } from '@/services/clients';
+
+type DocumentSummary = DtoDocLight & { slug?: string };
+type LoadState = 'loading' | 'ready' | 'error';
+
+export type AidocEntry = {
+  id: string;
+  title: string;
+  path: string;
+  hasChildren: boolean;
+};
+
+function toEntry(doc?: DocumentSummary, id = doc?.id): AidocEntry | undefined {
+  if (!id) return;
+  return { id, title: doc?.title ?? '', path: doc?.slug || id, hasChildren: !!doc?.has_child_docs };
+}
+
+function toEntries(docs?: DocumentSummary[]) {
+  return (docs ?? []).flatMap((doc) => toEntry(doc) ?? []);
+}
+
+function toFavorites(docs?: DtoDocFavorites[]) {
+  return (docs ?? []).flatMap((item) => toEntry(item.doc, item.doc_id) ?? []);
+}
+
+export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<string>) {
+  const { t, locale } = useI18n();
+  const roots = ref<AidocEntry[]>([]);
+  const favorites = ref<AidocEntry[]>([]);
+  const rootsState = ref<LoadState>('loading');
+  const favoritesState = ref<LoadState>('loading');
+  const children = reactive(new Map<string, AidocEntry[]>());
+  const expanded = reactive(new Set<string>());
+  const pendingFavorites = reactive(new Set<string>());
+  const loadingChildren = reactive(new Set<string>());
+  const failedChildren = reactive(new Set<string>());
+  const childRequests = new Map<string, Promise<AidocEntry[] | undefined>>();
+  const resolvedDocument = ref<DtoDoc>();
+  let workspaceSignal: AbortSignal;
+
+  const favoriteIds = computed(() => new Set(favorites.value.map((doc) => doc.id)));
+  const selectedEntry = computed(() => [...roots.value, ...Array.from(children.values()).flat()].find(matchesRoute));
+  const selectedId = computed(() => selectedEntry.value?.id ?? resolvedDocument.value?.id ?? selectedRef.value);
+  const selectedTitle = computed(() => selectedEntry.value?.title ?? resolvedDocument.value?.title ??
+    favorites.value.find(matchesRoute)?.title);
+
+  function matchesRoute(doc: AidocEntry) {
+    return doc.id === selectedRef.value || doc.path === selectedRef.value;
+  }
+
+  async function loadRoots() {
+    const signal = workspaceSignal;
+    rootsState.value = 'loading';
+    try {
+      const { data } = await docsApi.getRootDocList(workspace.value, { signal });
+      if (signal.aborted) return;
+      roots.value = toEntries(data);
+      rootsState.value = 'ready';
+    } catch {
+      if (!signal.aborted) rootsState.value = 'error';
+    }
+  }
+
+  async function loadFavorites() {
+    const signal = workspaceSignal;
+    favoritesState.value = 'loading';
+    try {
+      const { data } = await docsApi.getFavoriteDocList(workspace.value, { signal });
+      if (signal.aborted) return;
+      favorites.value = toFavorites(data);
+      favoritesState.value = 'ready';
+    } catch {
+      if (!signal.aborted) favoritesState.value = 'error';
+    }
+  }
+
+  watch(workspace, (slug, _, onCleanup) => {
+    const controller = new AbortController();
+    workspaceSignal = controller.signal;
+    onCleanup(() => controller.abort());
+    roots.value = [];
+    favorites.value = [];
+    children.clear();
+    expanded.clear();
+    childRequests.clear();
+    loadingChildren.clear();
+    failedChildren.clear();
+    pendingFavorites.clear();
+    if (!slug) return;
+    void loadRoots();
+    void loadFavorites();
+  }, { immediate: true });
+
+  async function loadChildren(id: string) {
+    if (children.has(id)) return children.get(id);
+    const pending = childRequests.get(id);
+    if (pending) return pending;
+
+    const signal = workspaceSignal;
+    loadingChildren.add(id);
+    failedChildren.delete(id);
+    const request = docsApi.getChildDocList(workspace.value, id, { signal })
+      .then(({ data }) => {
+        if (signal.aborted) return;
+        const entries = toEntries(data);
+        children.set(id, entries);
+        return entries;
+      })
+      .catch(() => {
+        if (!signal.aborted) failedChildren.add(id);
+        return undefined;
+      })
+      .finally(() => {
+        if (signal.aborted) return;
+        loadingChildren.delete(id);
+        childRequests.delete(id);
+      });
+    childRequests.set(id, request);
+    return request;
+  }
+
+  function toggleChildren(id: string) {
+    if (expanded.delete(id)) return;
+    expanded.add(id);
+    void loadChildren(id);
+  }
+
+  watch([workspace, selectedRef, rootsState], async ([slug, path, state], _, onCleanup) => {
+    resolvedDocument.value = undefined;
+    if (!path || state !== 'ready') return;
+    if (selectedEntry.value) {
+      const parents = new Map<string, string>();
+      for (const [parent, nodes] of children) {
+        for (const node of nodes) parents.set(node.id, parent);
+      }
+      for (let parent = parents.get(selectedEntry.value.id); parent; parent = parents.get(parent)) {
+        expanded.add(parent);
+      }
+      return;
+    }
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    onCleanup(() => controller.abort());
+    try {
+      const { data } = await docsApi.getDoc(slug, encodeURIComponent(path), { signal });
+      if (signal.aborted) return;
+      resolvedDocument.value = data;
+
+      let level = roots.value;
+      for (const id of data.breadcrumbs ?? []) {
+        if (id === data.id || !level.some((doc) => doc.id === id)) continue;
+        expanded.add(id);
+        const entries = await loadChildren(id);
+        if (signal.aborted || !entries) return;
+        level = entries;
+      }
+    } catch {
+      // Ошибку запроса показывает общий интерцептор.
+    }
+  }, { immediate: true });
+
+  async function toggleFavorite(doc: AidocEntry) {
+    if (favoritesState.value !== 'ready' || pendingFavorites.has(doc.id)) return;
+    const slug = workspace.value;
+    const signal = workspaceSignal;
+    const removing = favoriteIds.value.has(doc.id);
+    pendingFavorites.add(doc.id);
+
+    try {
+      if (removing) {
+        await docsApi.removeDocFromFavorites(slug, doc.id, { signal });
+        if (signal.aborted) return;
+        favorites.value = favorites.value.filter(({ id }) => id !== doc.id);
+      } else {
+        const { data } = await docsApi.addDocToFavorites(slug, { doc: doc.id }, { signal });
+        if (signal.aborted) return;
+        const added = data?.doc ? toEntry(data.doc, doc.id) ?? doc : doc;
+        favorites.value = [...favorites.value, added]
+          .sort((a, b) => a.title.localeCompare(b.title, locale.value, { sensitivity: 'base' }));
+      }
+      toast.success(t(removing ? 'aidoc.favoriteRemoved' : 'aidoc.favoriteAdded'));
+    } catch {
+      // Ошибку запроса показывает общий интерцептор.
+    } finally {
+      if (!signal.aborted) pendingFavorites.delete(doc.id);
+    }
+  }
+
+  return {
+    roots, rootsState, favorites, favoritesState, favoriteIds, pendingFavorites,
+    children, expanded, loadingChildren, failedChildren, selectedId, selectedTitle,
+    loadRoots, loadFavorites, loadChildren, toggleChildren, toggleFavorite,
+  };
+}
+
+export type AidocDocuments = ReturnType<typeof useAidocDocuments>;

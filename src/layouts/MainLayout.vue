@@ -1,8 +1,8 @@
 <template>
   <v-app>
-    <MainHeader @toggle-menu="mobileMenuOpen = !mobileMenuOpen" />
+    <MainHeader :show-menu-toggle="onAidocPage" @toggle-menu="toggleMenu" />
     <MainSidebar v-model:mobile-open="mobileMenuOpen" />
-    <v-main>
+    <v-main :class="{ 'aidoc-main': onAidocPage }">
       <router-view />
     </v-main>
     <SprintEditorDialog
@@ -27,6 +27,9 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { useEventBus } from '@vueuse/core'
+import { useRoute } from 'vue-router'
+import { useAidocDrawer } from '@/modules/aidoc/composables/useAidocDrawer'
+import { isAidocRoute } from '@/modules/aidoc/model/aidoc-route'
 import MainHeader from '@/components/headers/MainHeader.vue'
 import MainSidebar from '@/components/sidebar/MainSidebar.vue'
 import { useBreadcrumbs } from '@/composables/useBreadcrumbs'
@@ -40,6 +43,14 @@ import { checkPermissionByWs } from '@/utils/permissions'
 
 const { setBreadcrumbs, addBreadcrumb, reset } = useBreadcrumbs()
 const mobileMenuOpen = ref(false)
+const route = useRoute()
+const onAidocPage = computed(() => isAidocRoute(route.name))
+const { open: aidocMenuOpen } = useAidocDrawer()
+
+function toggleMenu() {
+  const menu = onAidocPage.value ? aidocMenuOpen : mobileMenuOpen
+  menu.value = !menu.value
+}
 provide(createFormHandlerKey, shallowRef<(() => void) | null>(null))
 
 const ReleaseNotesDialog = defineAsyncComponent(() => import('@/modules/release-notes/components/ReleaseNotesDialog.vue'))
@@ -94,3 +105,8 @@ onBeforeUnmount(() => {
   reset()
 })
 </script>
+
+<style scoped>
+.aidoc-main { display: flex; }
+.aidoc-main:has(.main-sidebar--resizing) { transition: none; }
+</style>

@@ -1,7 +1,7 @@
 <template>
   <v-app-bar flat border="b" height="50" color="background">
     <v-btn
-      v-if="isNarrow"
+      v-if="isNarrow || showMenuToggle"
       icon
       variant="text"
       class="ml-2"
@@ -25,6 +25,7 @@ import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useI18n } from 'vue-i18n'
 
+defineProps<{ showMenuToggle?: boolean }>()
 const emit = defineEmits<{ 'toggle-menu': [] }>()
 const { t } = useI18n()
 const { width } = useDisplay()

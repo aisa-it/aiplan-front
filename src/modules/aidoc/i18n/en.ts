@@ -1,0 +1,15 @@
+export default {
+  title: 'AIDoc',
+  favorites: 'Favorites',
+  documents: 'Documents',
+  selectDocument: 'Select a document',
+  createDocument: 'Create a document',
+  changeHierarchy: 'Reorder the document hierarchy',
+  addFavorite: 'Add to favorites',
+  removeFavorite: 'Remove from favorites',
+  favoriteAdded: 'Document added to favorites',
+  favoriteRemoved: 'Document removed from favorites',
+  actions: 'Actions',
+  loading: 'Loading...',
+  retry: 'Please try again',
+};

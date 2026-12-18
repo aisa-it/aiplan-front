@@ -1,0 +1,15 @@
+export default {
+  title: 'АИДок',
+  favorites: 'Избранное',
+  documents: 'Документы',
+  selectDocument: 'Выберите документ',
+  createDocument: 'Создайте документ',
+  changeHierarchy: 'Изменить порядок иерархии',
+  addFavorite: 'Добавить в избранное',
+  removeFavorite: 'Убрать из избранного',
+  favoriteAdded: 'Документ добавлен в избранное',
+  favoriteRemoved: 'Документ удален из избранного',
+  actions: 'Действия',
+  loading: 'Загрузка...',
+  retry: 'Пожалуйста, попробуйте еще раз',
+};

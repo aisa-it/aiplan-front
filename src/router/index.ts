@@ -101,6 +101,16 @@ const router = createRouter({
             formSlug: getStringParam(route.params.formSlug),
           }),
         },
+        {
+          path: ':workspace/aidoc/:docPath+',
+          name: 'doc',
+          component: () => import('@/modules/aidoc/pages/AidocPage.vue'),
+        },
+        {
+          path: ':workspace/aidoc',
+          name: 'aidoc',
+          component: () => import('@/modules/aidoc/pages/AidocPage.vue'),
+        },
         // TODO: стенд для теста редактора, убрать после переноса страницы AIDOC
         {
           path: ':workspace/editor-playground',
