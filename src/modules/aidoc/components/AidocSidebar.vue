@@ -67,6 +67,7 @@
             :flat="section === 'favorites'"
             @navigate="closeOnMobile"
             @open-watchers="emit('open-watchers', $event)"
+            @open-access-rights="emit('open-access-rights', $event)"
           />
         </div>
       </section>
@@ -94,6 +95,7 @@ const props = defineProps<{ workspace: string; documents: AidocDocuments }>();
 const emit = defineEmits<{
   'open-notifications': [];
   'open-watchers': [docId: string];
+  'open-access-rights': [docId: string];
 }>();
 const { t } = useI18n();
 const { open, temporary } = useAidocDrawer();

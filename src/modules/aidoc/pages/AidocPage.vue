@@ -4,9 +4,11 @@
     :documents="documents"
     @open-notifications="notificationsWorkspace = workspace"
     @open-watchers="openWatchers"
+    @open-access-rights="openAccessRights"
   />
   <AidocNotificationsDialog v-model="notificationsWorkspace" />
   <AidocWatchersDialog v-model="watchersTarget" />
+  <AidocAccessDialog v-model="accessRightsTarget" />
   <section class="aidoc-home">
     <DefaultLoader v-if="rootsState === 'loading'" :aria-label="t('aidoc.loading')" />
     <template v-else>
@@ -34,7 +36,9 @@ import { useUserStore } from '@/stores/user-store';
 import { getStringParam } from '@/utils/object';
 import { checkPermissionByWs } from '@/utils/permissions';
 import AidocNotificationsDialog from '../components/AidocNotificationsDialog.vue';
-import AidocWatchersDialog, { type AidocWatchersTarget } from '../components/AidocWatchersDialog.vue';
+import AidocWatchersDialog from '../components/AidocWatchersDialog.vue';
+import AidocAccessDialog from '../components/AidocAccessDialog.vue';
+import type { AidocDocumentTarget } from '../model/aidoc-access';
 import AidocSidebar from '../components/AidocSidebar.vue';
 import { useAidocDocuments } from '../composables/useAidocDocuments';
 import { useAidocDrawer } from '../composables/useAidocDrawer';
@@ -47,7 +51,8 @@ const { mobileOpen } = useAidocDrawer();
 const workspace = computed(() => getStringParam(route.params.workspace) ?? '');
 const docRef = computed(() => getDocumentRef(route.params.docPath));
 const notificationsWorkspace = ref<string | null>(null);
-const watchersTarget = shallowRef<AidocWatchersTarget | null>(null);
+const watchersTarget = shallowRef<AidocDocumentTarget | null>(null);
+const accessRightsTarget = shallowRef<AidocDocumentTarget | null>(null);
 const documents = useAidocDocuments(workspace, docRef);
 const { roots, rootsState, selectedTitle } = documents;
 const canChangeHierarchy = computed(() => checkPermissionByWs(userStore.workspaceRoleName, 'edit-document'));
@@ -64,9 +69,14 @@ function openWatchers(docId: string) {
   watchersTarget.value = { workspaceSlug: workspace.value, docId };
 }
 
+function openAccessRights(docId: string) {
+  accessRightsTarget.value = { workspaceSlug: workspace.value, docId };
+}
+
 watch(workspace, () => {
   notificationsWorkspace.value = null;
   watchersTarget.value = null;
+  accessRightsTarget.value = null;
 });
 watch([workspace, docRef], () => { mobileOpen.value = false; });
 onBeforeUnmount(() => { mobileOpen.value = false; });

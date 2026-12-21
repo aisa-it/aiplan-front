@@ -43,13 +43,6 @@
   </v-dialog>
 </template>
 
-<script lang="ts">
-export type AidocWatchersTarget = {
-  workspaceSlug: string;
-  docId: string;
-};
-</script>
-
 <script setup lang="ts">
 import { computed, ref, shallowRef, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -61,9 +54,9 @@ import { toast } from '@/modules/toast';
 import { docsApi } from '@/services/clients';
 import { useUserStore } from '@/stores/user-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
-import { defineRole } from '@/utils/permissions';
+import { canManageAidocAccess, type AidocDocumentTarget } from '../model/aidoc-access';
 
-const target = defineModel<AidocWatchersTarget | null>({ required: true });
+const target = defineModel<AidocDocumentTarget | null>({ required: true });
 const { t } = useI18n();
 const titleId = useId();
 const userStore = useUserStore();
@@ -74,14 +67,10 @@ const loading = ref(false);
 const saving = ref(false);
 let requestSignal: AbortSignal | undefined;
 
-const canChangeWatchers = computed(() => {
-  const userId = userStore.user?.id;
-  if (!document.value || !userId || target.value?.workspaceSlug !== workspaceStore.currentWorkspaceSlug) {
-    return false;
-  }
-  return document.value.author?.id === userId ||
-    defineRole(workspaceStore.meInWorkspace.role ?? 0) === 'admin';
-});
+const canChangeWatchers = computed(() =>
+  target.value?.workspaceSlug === workspaceStore.currentWorkspaceSlug &&
+  canManageAidocAccess(document.value, userStore.user?.id, workspaceStore.meInWorkspace.role),
+);
 
 watch(target, async (selection, _, onCleanup) => {
   document.value = undefined;

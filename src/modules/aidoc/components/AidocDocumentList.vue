@@ -44,6 +44,7 @@
           kind="document"
           @copy-link="documents.copyLink(doc)"
           @open-watchers="emit('open-watchers', doc.id)"
+          @open-access-rights="emit('open-access-rights', doc.id)"
         />
       </div>
       <template v-if="!flat && expanded.has(doc.id)">
@@ -63,6 +64,7 @@
           :documents="documents"
           @navigate="emit('navigate')"
           @open-watchers="emit('open-watchers', $event)"
+          @open-access-rights="emit('open-access-rights', $event)"
         />
       </template>
     </li>
@@ -83,7 +85,11 @@ const props = defineProps<{
   workspace: string;
   flat?: boolean;
 }>();
-const emit = defineEmits<{ navigate: []; 'open-watchers': [docId: string] }>();
+const emit = defineEmits<{
+  navigate: [];
+  'open-watchers': [docId: string];
+  'open-access-rights': [docId: string];
+}>();
 const { t } = useI18n();
 const {
   favoriteIds, favoritesState, pendingFavorites, expanded, children,

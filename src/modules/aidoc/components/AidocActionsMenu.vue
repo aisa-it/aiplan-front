@@ -28,6 +28,7 @@ const emit = defineEmits<{
   'copy-link': [];
   'open-notifications': [];
   'open-watchers': [];
+  'open-access-rights': [];
 }>();
 const { t } = useI18n();
 
@@ -44,7 +45,7 @@ const items = computed(() => {
       return [notifications, { label: t('aidoc.changeHierarchy'), icon: ParentIcon }];
     case 'document':
       return [
-        { label: t('aidoc.accessRights'), icon: 'manage_accounts' },
+        { label: t('aidoc.accessRights'), icon: 'manage_accounts', onClick: () => emit('open-access-rights') },
         { label: t('aidoc.watchers'), icon: 'visibility', onClick: () => emit('open-watchers') },
         { label: t('sidebar.copyLink'), icon: LinkIcon, onClick: () => emit('copy-link') },
       ];
