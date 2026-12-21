@@ -91,7 +91,7 @@
 
       <v-card-actions v-if="canEdit" class="justify-end px-4 pb-4">
         <v-btn width="110" variant="outlined" color="primary" :disabled="saving" @click="target = null">
-          {{ t('aidoc.documentAccess.cancel') }}
+          {{ t('aidoc.cancel') }}
         </v-btn>
         <v-btn width="110" variant="flat" color="primary" :loading="saving" @click="save">
           {{ t('common.actions.save') }}

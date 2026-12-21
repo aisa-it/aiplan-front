@@ -5,7 +5,7 @@
     :ripple="false"
     class="new-issue-btn"
     data-tour="create-issue"
-    :disabled="!workspaceSlug || isWorkspaceLoading || (isFormsPage && !canCreateForm)"
+    :disabled="!workspaceSlug || isWorkspaceLoading || (isFormsPage && !createFormHandler) || (isAidocPage && !createAidocHandler)"
     @click="openDialog"
   >
     <AddIcon />
@@ -26,6 +26,8 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
 import AddIcon from '@/components/icons/AddIcon.vue';
+import { createAidocHandlerKey } from '@/modules/aidoc/model/aidoc-create-handler';
+import { isAidocRoute } from '@/modules/aidoc/model/aidoc-route';
 import { createFormHandlerKey } from '@/modules/forms/composables/form-create-handler';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import { getStringParam } from '@/utils/object';
@@ -39,7 +41,8 @@ const { t } = useI18n();
 const route = useRoute();
 const createFormHandler = inject(createFormHandlerKey, null);
 const isFormsPage = computed(() => route.name === 'forms');
-const canCreateForm = computed(() => Boolean(createFormHandler?.value));
+const createAidocHandler = inject(createAidocHandlerKey, null);
+const isAidocPage = computed(() => isAidocRoute(route.name));
 const { currentWorkspaceSlug, isLoading: isWorkspaceLoading } =
   storeToRefs(useWorkspaceStore());
 const workspaceSlug = computed(
@@ -53,6 +56,11 @@ const dialog = shallowRef<{
 const openDialog = () => {
   const slug = workspaceSlug.value;
   if (!slug || isWorkspaceLoading.value) return;
+
+  if (isAidocPage.value) {
+    createAidocHandler?.value?.();
+    return;
+  }
 
   if (isFormsPage.value) {
     createFormHandler?.value?.();

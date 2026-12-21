@@ -29,15 +29,16 @@
         </template>
       </span>
     </template>
-    <template #prepend-item>
+    <template v-if="pinnedUser" #menu-header>
       <v-list-item
-        v-if="pinnedUser"
         class="workspace-watchers-self"
         density="compact"
-        role="option"
+        role="button"
+        link
+        color="primary"
         :title="title(pinnedUser)"
-        :value="pinnedUser.id"
-        :aria-selected="pinnedUserSelected"
+        :aria-pressed="pinnedUserSelected"
+        :aria-disabled="disabled || saving || undefined"
         :active="pinnedUserSelected"
         :disabled="disabled || saving"
         @click="togglePinnedUser"
@@ -159,10 +160,6 @@ function loadVisiblePage(visible: boolean) {
 
 <style scoped>
 .workspace-watchers-self {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background-color: rgb(var(--v-theme-surface));
   border-bottom: 1px solid rgb(var(--v-theme-border));
 }
 </style>

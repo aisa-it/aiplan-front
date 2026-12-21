@@ -50,12 +50,14 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
   const childRequests = new Map<string, Promise<AidocEntry[] | undefined>>();
   const resolvedDocument = ref<DtoDoc>();
   let workspaceSignal: AbortSignal;
+  let latestRootsRequest = 0;
 
   const favoriteIds = computed(() => new Set(favorites.value.map((doc) => doc.id)));
   const selectedEntry = computed(() => [...roots.value, ...Array.from(children.values()).flat()].find(matchesRoute));
-  const selectedId = computed(() => selectedEntry.value?.id ?? resolvedDocument.value?.id ?? selectedRef.value);
-  const selectedTitle = computed(() => selectedEntry.value?.title ?? resolvedDocument.value?.title ??
-    favorites.value.find(matchesRoute)?.title);
+  const selectedDocument = computed(() => selectedEntry.value ?? toEntry(resolvedDocument.value) ??
+    favorites.value.find(matchesRoute));
+  const selectedId = computed(() => selectedDocument.value?.id ?? selectedRef.value);
+  const selectedTitle = computed(() => selectedDocument.value?.title);
 
   function matchesRoute(doc: AidocEntry) {
     return doc.id === selectedRef.value || doc.path === selectedRef.value;
@@ -63,14 +65,15 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
 
   async function loadRoots() {
     const signal = workspaceSignal;
+    const request = ++latestRootsRequest;
     rootsState.value = 'loading';
     try {
       const { data } = await docsApi.getRootDocList(workspace.value, { signal });
-      if (signal.aborted) return;
+      if (signal.aborted || request !== latestRootsRequest) return;
       roots.value = toEntries(data);
       rootsState.value = 'ready';
     } catch {
-      if (!signal.aborted) rootsState.value = 'error';
+      if (!signal.aborted && request === latestRootsRequest) rootsState.value = 'error';
     }
   }
 
@@ -138,17 +141,23 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
     void loadChildren(id);
   }
 
+  function getAncestorIds(id: string) {
+    const parents = new Map<string, string>();
+    for (const [parent, nodes] of children) {
+      for (const node of nodes) parents.set(node.id, parent);
+    }
+    const ancestors: string[] = [];
+    for (let parent = parents.get(id); parent; parent = parents.get(parent)) {
+      ancestors.push(parent);
+    }
+    return ancestors.reverse();
+  }
+
   watch([workspace, selectedRef, rootsState], async ([slug, path, state], _, onCleanup) => {
     resolvedDocument.value = undefined;
     if (!path || state !== 'ready') return;
     if (selectedEntry.value) {
-      const parents = new Map<string, string>();
-      for (const [parent, nodes] of children) {
-        for (const node of nodes) parents.set(node.id, parent);
-      }
-      for (let parent = parents.get(selectedEntry.value.id); parent; parent = parents.get(parent)) {
-        expanded.add(parent);
-      }
+      for (const parent of getAncestorIds(selectedEntry.value.id)) expanded.add(parent);
       return;
     }
 
@@ -173,6 +182,25 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
       // Ошибку запроса показывает общий интерцептор.
     }
   }, { immediate: true });
+
+  async function refreshAfterCreate(parentId?: string) {
+    if (!parentId) {
+      await loadRoots();
+      return;
+    }
+
+    for (const list of [roots.value, favorites.value, ...children.values()]) {
+      const parent = list.find(({ id }) => id === parentId);
+      if (parent) parent.hasChildren = true;
+    }
+
+    const signal = workspaceSignal;
+    // Let any request started before the document was created finish before reloading.
+    await childRequests.get(parentId);
+    if (signal.aborted) return;
+    children.delete(parentId);
+    if (expanded.has(parentId)) await loadChildren(parentId);
+  }
 
   async function copyLink(doc: AidocEntry) {
     try {
@@ -216,8 +244,9 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
 
   return {
     roots, rootsState, favorites, favoritesState, favoriteIds, pendingFavorites,
-    children, expanded, loadingChildren, failedChildren, selectedId, selectedTitle,
+    children, expanded, loadingChildren, failedChildren, selectedId, selectedTitle, selectedDocument,
     loadRoots, loadFavorites, loadChildren, toggleChildren, toggleFavorite, copyLink,
+    getAncestorIds, refreshAfterCreate,
   };
 }
 

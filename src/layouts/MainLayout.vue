@@ -29,6 +29,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, re
 import { useEventBus } from '@vueuse/core'
 import { useRoute } from 'vue-router'
 import { useAidocDrawer } from '@/modules/aidoc/composables/useAidocDrawer'
+import { createAidocHandlerKey } from '@/modules/aidoc/model/aidoc-create-handler'
 import { isAidocRoute } from '@/modules/aidoc/model/aidoc-route'
 import MainHeader from '@/components/headers/MainHeader.vue'
 import MainSidebar from '@/components/sidebar/MainSidebar.vue'
@@ -52,6 +53,7 @@ function toggleMenu() {
   menu.value = !menu.value
 }
 provide(createFormHandlerKey, shallowRef<(() => void) | null>(null))
+provide(createAidocHandlerKey, shallowRef<(() => void) | null>(null))
 
 const ReleaseNotesDialog = defineAsyncComponent(() => import('@/modules/release-notes/components/ReleaseNotesDialog.vue'))
 const {
