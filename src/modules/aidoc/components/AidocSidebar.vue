@@ -1,13 +1,14 @@
 <template>
   <v-navigation-drawer
     v-model="open"
-    :temporary="temporary"
+    :mobile="temporary"
     :width="temporary ? 300 : sidebarWidth"
     disable-resize-watcher
     disable-route-watcher
     color="background"
     class="aidoc-sidebar"
     :class="{
+      'aidoc-sidebar--mobile': temporary,
       'main-sidebar--resizing': isWidthResizing,
       'main-sidebar--resizing-height': isHeightResizing,
     }"
@@ -119,7 +120,7 @@ const reload = { favorites: loadFavorites, docs: loadRoots };
 
 const sidebarWidth = ref(savedWidth.value || 300);
 watch(viewportWidth, (value) => {
-  if (value > 760) sidebarWidth.value = Math.max(300, Math.min(sidebarWidth.value, value / 2));
+  if (!temporary.value) sidebarWidth.value = Math.max(300, Math.min(sidebarWidth.value, value / 2));
 }, { immediate: true });
 
 const { startWidthResize, startHeightResize, isWidthResizing, isHeightResizing } =
@@ -177,7 +178,5 @@ function closeOnMobile() {
 }
 .aidoc-section-toggle { display: grid; place-items: center; width: 20px; height: 24px; }
 .aidoc-section-status { display: flex; justify-content: center; padding: 8px; }
-@media (max-width: 760px) {
-  .aidoc-sidebar .sidebar-section--open { min-height: 40px; }
-}
+.aidoc-sidebar--mobile .sidebar-section--open { min-height: 40px; }
 </style>

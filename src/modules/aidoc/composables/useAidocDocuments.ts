@@ -161,7 +161,8 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
       resolvedDocument.value = data;
 
       let level = roots.value;
-      for (const id of data.breadcrumbs ?? []) {
+      // API breadcrumbs start with the document, but children are loaded from the root down.
+      for (const id of data.breadcrumbs?.slice().reverse() ?? []) {
         if (id === data.id || !level.some((doc) => doc.id === id)) continue;
         expanded.add(id);
         const entries = await loadChildren(id);
