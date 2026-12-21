@@ -101,6 +101,16 @@ const router = createRouter({
             formSlug: getStringParam(route.params.formSlug),
           }),
         },
+        {
+          path: ':workspace/aidoc/:docPath+',
+          name: 'doc',
+          component: () => import('@/modules/aidoc/pages/AidocPage.vue'),
+        },
+        {
+          path: ':workspace/aidoc',
+          name: 'aidoc',
+          component: () => import('@/modules/aidoc/pages/AidocPage.vue'),
+        },
         // TODO: стенд для теста редактора, убрать после переноса страницы AIDOC
         {
           path: ':workspace/editor-playground',
@@ -154,6 +164,14 @@ const router = createRouter({
       ],
     },
     adminPanelRoute,
+    {
+      path: '/d/:workspaceSlug/:docId',
+      name: 'aidoc-short-link',
+      redirect: ({ params }) => ({
+        name: 'doc',
+        params: { workspace: params.workspaceSlug, docPath: params.docId },
+      }),
+    },
     {
       path: '/f/:workspaceSlug/:slug',
       name: 'form-fill',

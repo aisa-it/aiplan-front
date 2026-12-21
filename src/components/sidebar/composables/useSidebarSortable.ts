@@ -1,24 +1,22 @@
-import { nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue';
+import { onBeforeUnmount, ref, watch, type Ref } from 'vue';
 import Sortable from 'sortablejs';
-import type { SidebarSectionId } from './useSidebarPreferences';
 
-export function useSidebarSortable(
+export function useSidebarSortable<Section extends string>(
   sidebarMain: Ref<HTMLElement | null>,
-  compact: Ref<boolean>,
-  isAiDocRoute: Ref<boolean>,
-  setVisibleOrder: (ids: SidebarSectionId[]) => void,
+  disabled: Ref<boolean>,
+  sections: Ref<readonly Section[]>,
+  setVisibleOrder: (ids: Section[]) => void,
 ) {
   const ignoreNextClick = ref(false);
   let sortable: Sortable | null = null;
 
   watch(
-    [compact, isAiDocRoute],
-    async () => {
-      await nextTick();
+    [sidebarMain, disabled],
+    ([element, isDisabled]) => {
       sortable?.destroy();
       sortable = null;
-      if (compact.value || isAiDocRoute.value || !sidebarMain.value) return;
-      sortable = Sortable.create(sidebarMain.value, {
+      if (isDisabled || !element) return;
+      sortable = Sortable.create(element, {
         draggable: '.sidebar-section',
         handle: '.sidebar-section-header',
         filter: 'button, a, .sidebar-height-handle',
@@ -41,8 +39,7 @@ export function useSidebarSortable(
           const ids = Array.from(event.to.children)
             .map((el) => (el as HTMLElement).dataset.sidebarSection)
             .filter(
-              (id): id is SidebarSectionId =>
-                id === 'projects' || id === 'sprints',
+              (id): id is Section => sections.value.some((section) => section === id),
             );
 
           item.remove();

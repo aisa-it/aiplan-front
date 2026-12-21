@@ -118,7 +118,12 @@
             <div class="sprint-editor__form-body min-h-0 overflow-y-auto pt-5">
               <div class="sprint-editor__field">
                 <div class="sprint-editor__label"><ObserveIcon />{{ t('sprints.editor.watchers') }}</div>
-                <SprintWatchersSelect v-model="selectedWatchers" :workspace-slug="workspaceSlug" :density="formDensity" />
+                <WorkspaceWatchersSelect
+                  v-model="selectedWatchers"
+                  :workspace-slug="workspaceSlug"
+                  :label="t('sprints.editor.selectWatcher')"
+                  :density="formDensity"
+                />
               </div>
               <div class="sprint-editor__field">
                 <div class="sprint-editor__label"><v-icon icon="mdi-clock-outline" size="20" />{{ t('sprints.editor.interval') }}</div>
@@ -240,7 +245,7 @@ import { useSprintEditor } from '../composables/useSprintEditor';
 import type { SprintEditorTarget } from '../model/sprint-editor';
 import { ROOT_SPRINT_FOLDER_ID, type SprintFolder, type SprintOverviewAction } from '../model/sprint-folders';
 import SprintOverviewDialog from './SprintOverviewDialog.vue';
-import SprintWatchersSelect from './SprintWatchersSelect.vue';
+import WorkspaceWatchersSelect from '@/components/selects/WorkspaceWatchersSelect.vue';
 
 const props = defineProps<{ target: SprintEditorTarget; workspaceId: string; canCreateFolder: boolean }>();
 const emit = defineEmits<{ close: []; changed: [target: SprintEditorTarget] }>();

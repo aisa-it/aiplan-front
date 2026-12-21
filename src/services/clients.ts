@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { AdminPanel } from '@aisa-it/aiplan-api-ts/src/AdminPanel';
+import { Docs } from '@aisa-it/aiplan-api-ts/src/Docs';
 import { Forms } from '@aisa-it/aiplan-api-ts/src/Forms';
 import { Integrations } from '@aisa-it/aiplan-api-ts/src/Integrations';
 import { Projects } from '@aisa-it/aiplan-api-ts/src/Projects';
@@ -16,6 +17,7 @@ export const workspaceApi = new (withInterceptors(Workspace))();
 export const projectsApi = new (withInterceptors(Projects))();
 export const releaseNotesApi = new (withInterceptors(ReleaseNotes))();
 export const integrationsApi = new (withInterceptors(Integrations))();
+export const docsApi = new (withInterceptors(Docs))();
 export const formsApi = new (withInterceptors(Forms))();
 
 export const httpClient = applyInterceptors(

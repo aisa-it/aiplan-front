@@ -80,6 +80,18 @@
         </template>
       </div>
 
+      <RouterLink
+        v-if="workspaceSlug && !isDemo"
+        class="sidebar-home sidebar-aidoc"
+        :to="{ name: 'aidoc', params: { workspace: workspaceSlug } }"
+        :title="compact ? t('aidoc.title') : undefined"
+        :aria-label="t('aidoc.title')"
+        @click="closeMobile"
+      >
+        <AIDocIcon aria-hidden="true" />
+        <span v-if="!compact">{{ t('aidoc.title') }}</span>
+      </RouterLink>
+
       <SidebarHelp
         v-model:open="helpOpen"
         :compact="compact"
@@ -135,9 +147,12 @@ import { useRoute } from 'vue-router';
 import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
 import HomeIcon from '@/components/icons/HomeIcon.vue';
+import AIDocIcon from '@/components/icons/AIDocIcon.vue';
+import { isAidocRoute as matchesAidocRoute } from '@/modules/aidoc/model/aidoc-route';
 import NewProjectDialog from '@/components/dialogs/NewProjectDialog.vue';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import { useUserStore } from '@/stores/user-store';
+import { useUtilsStore } from '@/stores/utils-store';
 import SidebarCompactSection from './components/SidebarCompactSection.vue';
 import SidebarExpandedSection from './components/SidebarExpandedSection.vue';
 import SidebarHelp from './components/SidebarHelp.vue';
@@ -163,7 +178,8 @@ const route = useRoute();
 const { width: viewportWidth } = useDisplay();
 const isNarrow = computed(() => viewportWidth.value < 1024);
 const compact = computed(() => !isNarrow.value && mini.value);
-const isAiDocRoute = computed(() => route.path.includes('/aidoc'));
+const isAiDocRoute = computed(() => matchesAidocRoute(route.name));
+const { isDemo } = storeToRefs(useUtilsStore());
 const workspaceStore = useWorkspaceStore();
 const { currentWorkspaceSlug, workspaceSummary } = storeToRefs(workspaceStore);
 const { workspaceRoleName } = storeToRefs(useUserStore());
@@ -207,8 +223,8 @@ const popupOpen = ref<Record<SidebarSectionId, boolean>>({
 const sidebarMain = ref<HTMLElement | null>(null);
 const { ignoreNextClick } = useSidebarSortable(
   sidebarMain,
-  compact,
-  isAiDocRoute,
+  computed(() => compact.value || isAiDocRoute.value),
+  preferences.sections,
   setVisibleOrder,
 );
 const sprintEditor = useEventBus(openSprintEditorKey);
