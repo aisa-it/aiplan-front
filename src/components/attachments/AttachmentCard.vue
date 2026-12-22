@@ -2,10 +2,24 @@
   <div class="attachment-card" :title="name">
     <div class="attachment-card__thumbnail">
       <div class="attachment-card__icon" aria-hidden="true">
-        <FilePictureIcon v-if="icon === 'mdi-file-image'" :width="42" :height="42" />
-        <v-icon v-else :icon="icon" size="38" />
+        <slot name="icon">
+          <FilePictureIcon v-if="icon === 'mdi-file-image'" :width="42" :height="42" />
+          <v-icon v-else :icon="icon" size="38" />
+        </slot>
       </div>
-      <div v-if="download || previewLabel || removeLabel" class="attachment-card__actions">
+      <div v-if="download || previewLabel || removeLabel || copyLabel || $slots.actions" class="attachment-card__actions">
+        <v-btn
+          v-if="copyLabel"
+          type="button"
+          icon="mdi-link-variant"
+          size="28"
+          rounded="sm"
+          variant="flat"
+          :disabled="disabled"
+          :title="copyLabel"
+          :aria-label="copyLabel"
+          @click="emit('copy')"
+        />
         <v-btn
           v-if="download"
           icon="mdi-download-outline"
@@ -43,6 +57,7 @@
           :aria-label="removeLabel"
           @click="emit('remove')"
         />
+        <slot name="actions" />
       </div>
     </div>
     <div class="attachment-card__details">
@@ -51,12 +66,15 @@
         <span class="shrink-0 text-xs font-semibold">{{ formattedSize }}</span>
       </div>
       <div class="attachment-card__row attachment-card__metadata">
-        <time v-if="createdAt" :datetime="createdAt.toISOString()" class="truncate">
-          {{ formattedDate }}
-        </time>
+        <slot name="metadata">
+          <time v-if="createdAt" :datetime="createdAt.toISOString()" class="truncate">
+            {{ formattedDate }}
+          </time>
+        </slot>
         <span v-if="extension" class="ml-auto shrink-0 font-semibold">.{{ extension }}</span>
       </div>
     </div>
+    <slot name="footer" />
   </div>
 </template>
 
@@ -65,6 +83,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import FilePictureIcon from '@/components/icons/FilePictureIcon.vue';
+import { attachmentIcon, attachmentNameParts } from './entity-attachments';
 
 const props = defineProps<{
   name: string;
@@ -72,33 +91,18 @@ const props = defineProps<{
   createdAt?: Date;
   download?: { url: string; label: string };
   previewLabel?: string;
+  copyLabel?: string;
   removeLabel?: string;
   disabled?: boolean;
 }>();
-const emit = defineEmits<{ preview: []; remove: [] }>();
+const emit = defineEmits<{ preview: []; remove: []; copy: [] }>();
 const { locale } = useI18n();
 
 const fileSizeUnits = ['KB', 'MB', 'GB', 'TB'];
-const iconsByExtension: Record<string, string> = {
-  'mdi-file-image': 'png jpg jpeg gif webp svg bmp tif tiff psd ai eps',
-  'mdi-file-pdf-box': 'pdf',
-  'mdi-file-table': 'xls xlsx ods csv',
-  'mdi-file-document': 'doc docx odt rtf ppt pptx odp',
-  'mdi-folder-zip': 'zip rar tar gz bz2 7z',
-  'mdi-file-video': 'mp4 avi mov webm mkv wmv flv 3gp',
-  'mdi-file-music': 'mp3 wav ogg oga opus m4a aac flac aiff aif ape weba wma',
-  'mdi-file-code': 'js ts jsx tsx css html htm json xml yaml yml md txt vue py sql',
-};
-
-const extensionIndex = computed(() => {
-  const index = props.name.lastIndexOf('.');
-  return index > 0 && index < props.name.length - 1 ? index : props.name.length;
-});
-const fileName = computed(() => props.name.slice(0, extensionIndex.value));
-const extension = computed(() => props.name.slice(extensionIndex.value + 1).toLowerCase());
-const icon = computed(() => Object.entries(iconsByExtension).find(
-  ([, extensions]) => extensions.split(' ').includes(extension.value),
-)?.[0] ?? 'mdi-file-outline');
+const nameParts = computed(() => attachmentNameParts(props.name));
+const fileName = computed(() => nameParts.value.baseName);
+const extension = computed(() => nameParts.value.extension);
+const icon = computed(() => attachmentIcon(extension.value));
 
 const formattedSize = computed(() => {
   let size = props.size / 1024;

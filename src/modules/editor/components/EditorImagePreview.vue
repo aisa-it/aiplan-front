@@ -1,7 +1,7 @@
 <template>
   <v-dialog
     v-model="model"
-    :width="isDiagram ? '90vw' : undefined"
+    :width="isDiagram ? '90vw' : 'fit-content'"
     max-width="90vw"
   >
     <div

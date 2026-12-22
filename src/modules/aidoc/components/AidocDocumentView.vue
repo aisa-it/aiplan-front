@@ -26,6 +26,15 @@
         enable-anchors
       />
     </div>
+    <AidocAttachments
+      v-if="target"
+      :key="target.docId"
+      :workspace="target.workspaceSlug"
+      :doc-id="target.docId"
+      :can-edit="canEdit"
+      class="mt-3"
+    />
+    <v-divider class="mt-3" />
     <AidocVersionsDialog
       v-if="historyOpen && target"
       v-model="historyOpen"
@@ -74,6 +83,7 @@ import { useWorkspaceStore } from '@/stores/workspace-store';
 import type { AidocDocuments } from '../composables/useAidocDocuments';
 import { canEditAidocDocument, canManageAidocAccess } from '../model/aidoc-access';
 import { aidocDocumentRoute } from '../model/aidoc-route';
+import AidocAttachments from './AidocAttachments.vue';
 import AidocDocumentHeader from './AidocDocumentHeader.vue';
 
 const props = defineProps<{ workspace: string; document: DtoDoc & { slug?: string }; documents: AidocDocuments }>();

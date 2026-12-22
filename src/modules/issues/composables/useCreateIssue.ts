@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 import type { AiplanIssueCreateRequest } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
-import { uploadIssueAttachment } from '../api/create-issue-attachments.source';
+import { uploadAttachment, type PendingAttachment } from '@/components/attachments/attachment-upload';
 import { addIssueToSprint, createIssue } from '../api/create-issue.source';
 import type { ProjectIssueListScope } from '../model/issue-list.types';
 
@@ -9,7 +9,7 @@ export const useCreateIssue = () => {
   const isSaving = ref(false);
   const createdIssueId = ref<string>();
   let createdInWorkspace: string | undefined;
-  let pendingAttachments: Parameters<typeof uploadIssueAttachment>[1][] = [];
+  let pendingAttachments: PendingAttachment[] = [];
   let pendingSprintIds: string[] = [];
 
   const save = async (
@@ -38,7 +38,7 @@ export const useCreateIssue = () => {
       const failedAttachments: typeof pendingAttachments = [];
       for (const attachment of pendingAttachments) {
         try {
-          await uploadIssueAttachment(issueId, attachment);
+          await uploadAttachment({ type: 'issue', id: issueId }, attachment);
         } catch {
           failedAttachments.push(attachment);
         }

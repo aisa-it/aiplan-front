@@ -4,6 +4,7 @@ import activitiesRu from '@/modules/activities/i18n/ru';
 import activityHotMapRu from '@/components/activity-hot-map/i18n/ru';
 import adminPanelRu from '@/modules/admin-panel/i18n/ru';
 import aidocRu from '@/modules/aidoc/i18n/ru';
+import attachmentsRu from '@/components/attachments/i18n/ru';
 import authRu from '@/modules/auth/i18n/ru';
 import dialogsRu from '@/components/dialogs/i18n/ru';
 import docActivityRu from '@/modules/activities/renders/entities/doc-activity/i18n/ru';
@@ -37,6 +38,7 @@ export default {
   activityHotMap: activityHotMapRu,
   adminPanel: adminPanelRu,
   aidoc: aidocRu,
+  attachments: attachmentsRu,
   auth: authRu,
   dialogs: dialogsRu,
   docActivity: docActivityRu,
