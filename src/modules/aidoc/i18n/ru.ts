@@ -12,6 +12,15 @@ export default {
   actions: 'Действия',
   accessRights: 'Права доступа',
   cancel: 'Отмена',
+  document: {
+    tabTitle: 'Документ {title}',
+    loadError: 'Не удалось загрузить документ',
+    aiGenerated: 'Создано с помощью ИИ',
+    createdBy: 'Создал(а) {user} {date}',
+    updatedBy: 'Редактировал(а) {user} {date}',
+    updatedByAfterAuthor: ', редактировал(а) {user} {date}',
+    versions: 'Версии',
+  },
   hierarchy: {
     title: 'Иерархия документов',
     moved: 'Перемещено документов: {count}',

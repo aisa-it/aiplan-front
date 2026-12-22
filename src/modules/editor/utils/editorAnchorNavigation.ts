@@ -24,12 +24,14 @@ export const parseEditorAnchorHref = (
     if (!anchorId) return null;
     if (value.startsWith('#')) return { anchorId };
 
-    const parts = url.pathname.split('/').filter(Boolean);
-    if (parts.length !== 3 || parts[1] !== 'aidoc') return null;
+    const [workspace, section, ...documentPath] = url.pathname.split('/').filter(Boolean);
+    if (!workspace || section !== 'aidoc' || !documentPath.length) {
+      return null;
+    }
     return {
       anchorId,
-      workspaceSlug: decodeURIComponent(parts[0]),
-      documentSlug: decodeURIComponent(parts[2]),
+      workspaceSlug: decodeURIComponent(workspace),
+      documentSlug: documentPath.map(decodeURIComponent).join('/'),
     };
   } catch {
     return null;

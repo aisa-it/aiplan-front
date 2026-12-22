@@ -12,6 +12,15 @@ export default {
   actions: 'Actions',
   accessRights: 'Access rights',
   cancel: 'Cancel',
+  document: {
+    tabTitle: 'Document {title}',
+    loadError: 'Could not load the document',
+    aiGenerated: 'Created with AI',
+    createdBy: 'Created by {user} on {date}',
+    updatedBy: 'Edited by {user} on {date}',
+    updatedByAfterAuthor: ', edited by {user} on {date}',
+    versions: 'Versions',
+  },
   hierarchy: {
     title: 'Document hierarchy',
     moved: 'Documents moved: {count}',

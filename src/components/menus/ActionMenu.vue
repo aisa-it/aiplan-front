@@ -12,6 +12,7 @@
         :key="item.label"
         type="button"
         class="action-menu-item"
+        :class="{ 'text-error': item.danger }"
         :aria-disabled="item.disabledReason ? true : undefined"
         @click="item.disabledReason ? $event.stopPropagation() : item.onClick?.()"
       >
@@ -45,7 +46,7 @@
 import type { Component } from 'vue';
 
 defineProps<{
-  items: { label: string; icon?: Component | string; onClick?: () => void; disabledReason?: string }[];
+  items: { label: string; icon?: Component | string; onClick?: () => void; disabledReason?: string; danger?: boolean }[];
   plain?: boolean;
   location?: 'bottom start' | 'bottom end';
 }>();
