@@ -12,6 +12,12 @@ export default {
   actions: 'Actions',
   accessRights: 'Access rights',
   cancel: 'Cancel',
+  hierarchy: {
+    title: 'Document hierarchy',
+    moved: 'Documents moved: {count}',
+    loadError: 'Could not load the document hierarchy',
+    saveError: 'Could not save the document hierarchy',
+  },
   create: {
     title: 'Create document page',
     name: 'Enter the page title',

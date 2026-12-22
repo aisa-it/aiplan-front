@@ -3,12 +3,19 @@
     :workspace="workspace"
     :documents="documents"
     @open-notifications="notificationsWorkspace = workspace"
+    @open-hierarchy="hierarchyOpen = true"
     @open-watchers="openWatchers"
     @open-access-rights="openAccessRights"
   />
   <AidocNotificationsDialog v-model="notificationsWorkspace" />
   <AidocWatchersDialog v-model="watchersTarget" />
   <AidocAccessDialog v-model="accessRightsTarget" />
+  <AidocHierarchyDialog
+    v-if="hierarchyOpen"
+    :workspace="workspace"
+    @close="hierarchyOpen = false"
+    @saved="documents.refreshAfterHierarchyChange"
+  />
   <AidocCreateDialog
     v-if="createTarget"
     :workspace-slug="createTarget.workspaceSlug"
@@ -27,8 +34,7 @@
         color="primary"
         variant="flat"
         class="aidoc-hierarchy-button"
-        aria-disabled="true"
-        tabindex="-1"
+        @click="hierarchyOpen = true"
       >{{ t('aidoc.changeHierarchy') }}</v-btn>
     </template>
   </section>
@@ -55,6 +61,7 @@ import { useAidocDrawer } from '../composables/useAidocDrawer';
 import { getDocumentRef } from '../model/aidoc-route';
 
 const AidocCreateDialog = defineAsyncComponent(() => import('../components/AidocCreateDialog.vue'));
+const AidocHierarchyDialog = defineAsyncComponent(() => import('../components/AidocHierarchyDialog.vue'));
 
 const route = useRoute();
 const { t } = useI18n();
@@ -64,6 +71,7 @@ const { mobileOpen } = useAidocDrawer();
 const workspace = computed(() => getStringParam(route.params.workspace) ?? '');
 const docRef = computed(() => getDocumentRef(route.params.docPath));
 const notificationsWorkspace = ref<string | null>(null);
+const hierarchyOpen = ref(false);
 const watchersTarget = shallowRef<AidocDocumentTarget | null>(null);
 const accessRightsTarget = shallowRef<AidocDocumentTarget | null>(null);
 const createTarget = shallowRef<{ workspaceSlug: string; parent?: AidocEntry } | null>(null);
@@ -107,6 +115,7 @@ function openAccessRights(docId: string) {
 
 watch(workspace, () => {
   notificationsWorkspace.value = null;
+  hierarchyOpen.value = false;
   watchersTarget.value = null;
   accessRightsTarget.value = null;
   createTarget.value = null;
