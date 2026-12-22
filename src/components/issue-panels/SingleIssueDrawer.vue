@@ -368,6 +368,10 @@
 
       <q-separator class="q-mt-md issue-panel__separator" />
 
+      <WorklogPanel class="q-pt-md" />
+
+      <q-separator class="q-mt-md issue-panel__separator" />
+
       <SelectLinks
         v-if="!hideSettings.includes('link_count')"
         class="q-pt-md"
@@ -447,6 +451,7 @@ import { useStatusSelect } from 'src/composables/useStatusSelect';
 import AvatarImage from 'src/components/AvatarImage.vue';
 import SingleIssueButtons from 'src/components/issue-panels/SingleIssueButtons.vue';
 import IssueCustomProperties from 'src/modules/single-issue/custom-properties/ui/IssueCustomProperties.vue';
+import WorklogPanel from 'src/modules/single-issue/worklog/ui/WorklogPanel.vue';
 
 // components - selectors
 import SelectDate from 'src/components/SelectDate.vue';
