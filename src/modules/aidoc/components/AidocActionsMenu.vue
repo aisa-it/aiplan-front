@@ -27,6 +27,7 @@ const props = defineProps<{ kind: 'favorites' | 'docs' | 'document' }>();
 const emit = defineEmits<{
   'copy-link': [];
   'open-notifications': [];
+  'open-hierarchy': [];
   'open-watchers': [];
   'open-access-rights': [];
 }>();
@@ -42,7 +43,11 @@ const items = computed(() => {
     case 'favorites':
       return [notifications];
     case 'docs':
-      return [notifications, { label: t('aidoc.changeHierarchy'), icon: ParentIcon }];
+      return [notifications, {
+        label: t('aidoc.changeHierarchy'),
+        icon: ParentIcon,
+        onClick: () => emit('open-hierarchy'),
+      }];
     case 'document':
       return [
         { label: t('aidoc.accessRights'), icon: 'manage_accounts', onClick: () => emit('open-access-rights') },

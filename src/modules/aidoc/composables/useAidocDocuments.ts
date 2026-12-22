@@ -27,7 +27,7 @@ function toEntry(doc?: DocumentSummary, id = doc?.id): AidocEntry | undefined {
   };
 }
 
-function toEntries(docs?: DocumentSummary[]) {
+export function toAidocEntries(docs?: DocumentSummary[]) {
   return (docs ?? []).flatMap((doc) => toEntry(doc) ?? []);
 }
 
@@ -51,6 +51,7 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
   const resolvedDocument = ref<DtoDoc>();
   let workspaceSignal: AbortSignal;
   let latestRootsRequest = 0;
+  let childrenRevision = 0;
 
   const favoriteIds = computed(() => new Set(favorites.value.map((doc) => doc.id)));
   const selectedEntry = computed(() => [...roots.value, ...Array.from(children.values()).flat()].find(matchesRoute));
@@ -70,7 +71,8 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
     try {
       const { data } = await docsApi.getRootDocList(workspace.value, { signal });
       if (signal.aborted || request !== latestRootsRequest) return;
-      roots.value = toEntries(data);
+      roots.value = toAidocEntries(data);
+      restoreExpanded(roots.value);
       rootsState.value = 'ready';
     } catch {
       if (!signal.aborted && request === latestRootsRequest) rootsState.value = 'error';
@@ -96,43 +98,61 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
     onCleanup(() => controller.abort());
     roots.value = [];
     favorites.value = [];
-    children.clear();
+    clearChildren();
     expanded.clear();
-    childRequests.clear();
-    loadingChildren.clear();
-    failedChildren.clear();
     pendingFavorites.clear();
     if (!slug) return;
     void loadRoots();
     void loadFavorites();
   }, { immediate: true });
 
+  function clearChildren() {
+    childrenRevision++;
+    children.clear();
+    childRequests.clear();
+    loadingChildren.clear();
+    failedChildren.clear();
+  }
+
   async function loadChildren(id: string) {
-    if (children.has(id)) return children.get(id);
+    const cached = children.get(id);
+    if (cached) {
+      if (expanded.has(id)) restoreExpanded(cached);
+      return cached;
+    }
     const pending = childRequests.get(id);
     if (pending) return pending;
 
     const signal = workspaceSignal;
+    const revision = childrenRevision;
+    const isCurrent = () => !signal.aborted && revision === childrenRevision;
     loadingChildren.add(id);
     failedChildren.delete(id);
     const request = docsApi.getChildDocList(workspace.value, id, { signal })
       .then(({ data }) => {
-        if (signal.aborted) return;
-        const entries = toEntries(data);
+        if (!isCurrent()) return;
+        const entries = toAidocEntries(data);
         children.set(id, entries);
+        if (expanded.has(id)) restoreExpanded(entries);
         return entries;
       })
       .catch(() => {
-        if (!signal.aborted) failedChildren.add(id);
+        if (isCurrent()) failedChildren.add(id);
         return undefined;
       })
       .finally(() => {
-        if (signal.aborted) return;
+        if (!isCurrent()) return;
         loadingChildren.delete(id);
         childRequests.delete(id);
       });
     childRequests.set(id, request);
     return request;
+  }
+
+  function restoreExpanded(entries: AidocEntry[]) {
+    for (const { id, hasChildren } of entries) {
+      if (hasChildren && expanded.has(id)) void loadChildren(id);
+    }
   }
 
   function toggleChildren(id: string) {
@@ -202,6 +222,12 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
     if (expanded.has(parentId)) await loadChildren(parentId);
   }
 
+  async function refreshAfterHierarchyChange() {
+    clearChildren();
+    void loadFavorites();
+    await loadRoots();
+  }
+
   async function copyLink(doc: AidocEntry) {
     try {
       const href = doc.shortUrl || router.resolve({
@@ -246,7 +272,7 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
     roots, rootsState, favorites, favoritesState, favoriteIds, pendingFavorites,
     children, expanded, loadingChildren, failedChildren, selectedId, selectedTitle, selectedDocument,
     loadRoots, loadFavorites, loadChildren, toggleChildren, toggleFavorite, copyLink,
-    getAncestorIds, refreshAfterCreate,
+    getAncestorIds, refreshAfterCreate, refreshAfterHierarchyChange,
   };
 }
 
