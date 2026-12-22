@@ -56,6 +56,7 @@
             <input
               v-model="query"
               type="search"
+              autocomplete="off"
               :aria-label="t('common.actions.search')"
               :placeholder="t('common.actions.search')"
             />

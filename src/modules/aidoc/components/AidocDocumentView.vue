@@ -5,6 +5,12 @@
       :workspace="workspace"
       :can-edit="canEdit"
       :can-delete="canManage"
+      :rename="renameDocument"
+      @access="target && emit('openAccessRights', target.docId)"
+      @watchers="target && emit('openWatchers', target.docId)"
+      @versions="historyOpen = true"
+      @copy="copyLink"
+      @delete="deleteOpen = true"
     />
     <div class="aidoc-document-editor">
       <EditorTipTap
@@ -20,38 +26,124 @@
         enable-anchors
       />
     </div>
+    <AidocVersionsDialog
+      v-if="historyOpen && target"
+      v-model="historyOpen"
+      :target="target"
+      :can-edit="canEdit"
+      @restored="documents.refreshActiveDocument"
+    />
+    <v-dialog
+      v-model="deleteOpen"
+      :persistent="deleting"
+      max-width="560"
+      :aria-labelledby="deleteTitleId"
+      :aria-describedby="deleteDescriptionId"
+    >
+      <v-card rounded="xl">
+        <v-card-title :id="deleteTitleId">{{ t('aidoc.document.deleteTitle') }}</v-card-title>
+        <v-card-text :id="deleteDescriptionId" class="wrap-break-word">
+          <i18n-t keypath="aidoc.document.deleteConfirm" scope="global" tag="p">
+            <template #title><strong>{{ document.title }}</strong></template>
+          </i18n-t>
+          <p>{{ t('aidoc.document.deleteWarning') }}</p>
+        </v-card-text>
+        <v-card-actions class="justify-end">
+          <v-btn variant="outlined" color="primary" :disabled="deleting" @click="deleteOpen = false">
+            {{ t('common.actions.cancel') }}
+          </v-btn>
+          <v-btn variant="flat" color="error" class="text-white" :loading="deleting" :disabled="!canManage" @click="deleteDocument">
+            {{ t('common.actions.delete') }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </article>
 </template>
 
 <script setup lang="ts">
 import type { DtoDoc } from '@aisa-it/aiplan-api-ts/src/data-contracts';
-import { computed, useTemplateRef, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, useId, useTemplateRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { EditorTipTap, type EditorDocumentAnchorTarget } from '@/modules/editor';
+import { toast } from '@/modules/toast';
+import { docsApi } from '@/services/clients';
 import { useUserStore } from '@/stores/user-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
-import { checkPermissionByWs } from '@/utils/permissions';
+import type { AidocDocuments } from '../composables/useAidocDocuments';
+import { canEditAidocDocument, canManageAidocAccess } from '../model/aidoc-access';
 import { aidocDocumentRoute } from '../model/aidoc-route';
 import AidocDocumentHeader from './AidocDocumentHeader.vue';
 
-const props = defineProps<{ workspace: string; document: DtoDoc & { slug?: string } }>();
+const props = defineProps<{ workspace: string; document: DtoDoc & { slug?: string }; documents: AidocDocuments }>();
+const emit = defineEmits<{ openWatchers: [docId: string]; openAccessRights: [docId: string] }>();
+const AidocVersionsDialog = defineAsyncComponent(() => import('./AidocVersionsDialog.vue'));
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const userStore = useUserStore();
 const workspaceStore = useWorkspaceStore();
 const editorView = useTemplateRef('editorView');
+const historyOpen = ref(false);
+const deleteOpen = ref(false);
+const deleting = ref(false);
+const deleteTitleId = useId();
+const deleteDescriptionId = useId();
+const target = computed(() => props.document.id && { workspaceSlug: props.workspace, docId: props.document.id });
 
-const canManage = computed(() => {
-  const userId = userStore.user?.id;
-  return !!userId && (props.document.author?.id === userId ||
-    checkPermissionByWs(userStore.workspaceRoleName, 'change-issue-primary'));
-});
-const canEdit = computed(() => {
-  const userId = userStore.user?.id;
-  const { editor_role, editor_ids } = props.document;
-  return canManage.value || (!!userId && !!editor_ids?.includes(userId)) ||
-    (editor_role !== undefined && (workspaceStore.meInWorkspace.role ?? 0) >= editor_role);
-});
+const canManage = computed(() => canManageAidocAccess(
+  props.document, userStore.user?.id, workspaceStore.meInWorkspace.role, workspaceStore.meInWorkspace.is_workspace_owner,
+));
+const canEdit = computed(() => canEditAidocDocument(
+  props.document, userStore.user?.id, workspaceStore.meInWorkspace.role, workspaceStore.meInWorkspace.is_workspace_owner,
+));
+
+async function renameDocument(title: string) {
+  const selection = target.value;
+  if (!selection || !canEdit.value) return false;
+  try {
+    await docsApi.updateDoc(selection.workspaceSlug, selection.docId, { doc: JSON.stringify({ title }) });
+    if (route.params.workspace === selection.workspaceSlug) {
+      props.documents.refreshActiveDocument(selection);
+      void props.documents.refreshAfterHierarchyChange();
+    }
+    toast.success(t('aidoc.documentAccess.saved'));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function copyLink() {
+  if (target.value) void props.documents.copyLink({ id: target.value.docId, shortUrl: props.document.short_url });
+}
+
+async function deleteDocument() {
+  const selection = target.value;
+  if (!selection || !canManage.value || deleting.value) return;
+  if (props.document.has_child_docs) {
+    toast.error(t('aidoc.document.deleteHasChildren'));
+    deleteOpen.value = false;
+    return;
+  }
+  deleting.value = true;
+  try {
+    await docsApi.deleteDoc(selection.workspaceSlug, selection.docId);
+    toast.success(t('aidoc.document.deleted'));
+    deleteOpen.value = false;
+    if (route.params.workspace === selection.workspaceSlug) {
+      if (props.documents.activeDocument.value?.id === selection.docId) {
+        await router.push({ name: 'aidoc', params: { workspace: selection.workspaceSlug } });
+      }
+      if (route.params.workspace === selection.workspaceSlug) void props.documents.refreshAfterHierarchyChange();
+    }
+  } catch {
+    // Keep the confirmation open after an API error.
+  } finally {
+    deleting.value = false;
+  }
+}
 
 function navigateToDocumentAnchor(target: EditorDocumentAnchorTarget) {
   void router.push({

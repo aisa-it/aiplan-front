@@ -87,16 +87,20 @@ const vuetify = createVuetify({
     VTextField: {
       color: 'primary',
       variant: 'underlined',
+      autocomplete: 'off',
     },
-    VSelect: { color: 'primary', variant: 'underlined' },
+    VSelect: { color: 'primary', variant: 'underlined', autocomplete: 'off' },
     VTextarea: {
       color: 'primary',
       variant: 'underlined',
+      autocomplete: 'off',
     },
     VAutocomplete: {
       color: 'primary',
       variant: 'underlined',
+      autocomplete: 'off',
     },
+    VCombobox: { autocomplete: 'off' },
     VDialog: {
       VCardText: {
         class: 'px-4 py-2 pt-4',

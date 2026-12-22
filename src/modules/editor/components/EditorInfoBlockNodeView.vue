@@ -6,6 +6,7 @@
       <input
         v-else
         v-model="title"
+        autocomplete="off"
         :readonly="readonly"
         :placeholder="t('editor.enterText')"
         :aria-label="t('editor.infoBlockTitle')"

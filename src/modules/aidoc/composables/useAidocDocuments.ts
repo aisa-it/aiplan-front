@@ -174,26 +174,29 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
     return ancestors.reverse();
   }
 
-  watch([workspace, selectedRef, documentRetry], async ([slug, path], [previousWorkspace], onCleanup) => {
+  watch([workspace, selectedRef, documentRetry], async ([slug, path, retry], [previousWorkspace, , previousRetry], onCleanup) => {
     const current = activeDocument.value;
-    if (current && slug === previousWorkspace && (path === current.id || path === current.slug)) return;
-    activeDocument.value = undefined;
-    documentState.value = 'loading';
+    const sameDocument = current && slug === previousWorkspace && (path === current.id || path === current.slug);
+    if (sameDocument && retry === previousRetry) return;
+    if (!sameDocument) {
+      activeDocument.value = undefined;
+      documentState.value = 'loading';
+    }
     if (!slug || !path) return;
     const controller = new AbortController();
     const { signal } = controller;
     onCleanup(() => controller.abort());
     try {
-      const { data } = await docsApi.getDoc(slug, encodeURIComponent(path), { signal });
+      const { data } = await docsApi.getDoc(slug, encodeURIComponent((sameDocument && current.id) || path), { signal });
       if (signal.aborted) return;
       if (!data?.id) {
-        documentState.value = 'error';
+        if (!sameDocument) documentState.value = 'error';
         return;
       }
       activeDocument.value = data;
       documentState.value = 'ready';
     } catch {
-      if (!signal.aborted) documentState.value = 'error';
+      if (!signal.aborted && !sameDocument) documentState.value = 'error';
     }
   }, { immediate: true });
 
@@ -216,6 +219,10 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
 
   function retryDocument() {
     documentRetry.value++;
+  }
+
+  function refreshActiveDocument(target: { workspaceSlug: string; docId: string }) {
+    if (target.workspaceSlug === workspace.value && target.docId === activeDocument.value?.id) retryDocument();
   }
 
   async function refreshAfterCreate(parentId?: string) {
@@ -243,7 +250,7 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
     await loadRoots();
   }
 
-  async function copyLink(doc: AidocEntry) {
+  async function copyLink(doc: Pick<AidocEntry, 'id' | 'shortUrl'>) {
     try {
       const href = doc.shortUrl || router.resolve({
         name: 'aidoc-short-link',
@@ -286,7 +293,7 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
   return {
     roots, rootsState, favorites, favoritesState, favoriteIds, pendingFavorites,
     children, expanded, loadingChildren, failedChildren, selectedId, selectedDocument,
-    activeDocument, documentState, retryDocument,
+    activeDocument, documentState, retryDocument, refreshActiveDocument,
     loadRoots, loadFavorites, loadChildren, toggleChildren, toggleFavorite, copyLink,
     getAncestorIds, refreshAfterCreate, refreshAfterHierarchyChange,
   };

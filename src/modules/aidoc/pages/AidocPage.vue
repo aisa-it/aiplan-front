@@ -8,8 +8,8 @@
     @open-access-rights="openAccessRights"
   />
   <AidocNotificationsDialog v-model="notificationsWorkspace" />
-  <AidocWatchersDialog v-model="watchersTarget" />
-  <AidocAccessDialog v-model="accessRightsTarget" />
+  <AidocWatchersDialog v-model="watchersTarget" @saved="documents.refreshActiveDocument" />
+  <AidocAccessDialog v-model="accessRightsTarget" @saved="documents.refreshActiveDocument" />
   <AidocHierarchyDialog
     v-if="hierarchyOpen"
     :workspace="workspace"
@@ -30,6 +30,9 @@
       :key="activeDocument.id"
       :workspace="workspace"
       :document="activeDocument"
+      :documents="documents"
+      @open-watchers="openWatchers"
+      @open-access-rights="openAccessRights"
     />
     <section v-else class="aidoc-home">
       <DefaultLoader v-if="documentState === 'loading'" :aria-label="t('aidoc.loading')" />

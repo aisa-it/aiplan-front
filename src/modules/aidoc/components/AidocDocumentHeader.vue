@@ -1,7 +1,22 @@
 <template>
   <header class="aidoc-document-header">
     <div class="aidoc-document-header-row">
-      <h1 class="aidoc-document-title">{{ document.title }}</h1>
+      <h1 v-if="!editingTitle" class="aidoc-document-title">{{ document.title }}</h1>
+      <v-textarea
+        v-else
+        v-model="titleDraft"
+        :aria-label="t('aidoc.create.name')"
+        :error-messages="titleError"
+        :readonly="savingTitle"
+        class="aidoc-document-title-input"
+        density="compact"
+        hide-details="auto"
+        rows="1"
+        auto-grow
+        autofocus
+        @keydown.enter.exact.prevent="saveTitle"
+        @keydown.esc.stop.prevent="cancelTitle"
+      />
       <div class="aidoc-document-actions">
         <v-tooltip v-if="document.llm_content" :text="t('aidoc.document.aiGenerated')">
           <template #activator="{ props: tooltipProps }">
@@ -18,7 +33,8 @@
           class="aidoc-document-action"
           :class="{ 'text-error': action.danger }"
           :aria-label="action.label"
-          aria-disabled="true"
+          :disabled="action.disabled"
+          @click="action.onClick"
         >
           <component
             :is="action.icon"
@@ -75,34 +91,97 @@
 <script setup lang="ts">
 import type { DtoDoc, DtoUserLight } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import { useWindowSize } from '@vueuse/core';
-import { computed, type Component } from 'vue';
+import { computed, ref, type Component } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import EditIcon from '@/components/icons/EditIcon.vue';
+import CloseIcon from '@/components/icons/CloseIcon.vue';
 import LinkIcon from '@/components/icons/LinkIcon.vue';
 import ActionMenu from '@/components/menus/ActionMenu.vue';
 import BinIcon from '@/components/sidebar/icons/BinIcon.vue';
 import { useUserStore } from '@/stores/user-store';
 
-const props = defineProps<{ workspace: string; document: DtoDoc; canEdit: boolean; canDelete: boolean }>();
+const props = defineProps<{
+  workspace: string;
+  document: DtoDoc;
+  canEdit: boolean;
+  canDelete: boolean;
+  rename: (title: string) => Promise<boolean>;
+}>();
+const emit = defineEmits<{
+  access: [];
+  watchers: [];
+  versions: [];
+  copy: [];
+  delete: [];
+}>();
 const { t } = useI18n();
 const { width } = useWindowSize();
 const userStore = useUserStore();
+const editingTitle = ref(false);
+const savingTitle = ref(false);
+const titleDraft = ref('');
+const titleError = computed(() => {
+  if (!titleDraft.value.trim()) return t('aidoc.create.nameRequired');
+  if (titleDraft.value.length > 150) return t('aidoc.create.nameTooLong', { max: 150 });
+  return '';
+});
 
-type HeaderAction = { label: string; icon: string | Component; minWidth: number; danger?: boolean };
+type HeaderAction = {
+  label: string;
+  icon: string | Component;
+  minWidth: number;
+  onClick: () => void;
+  danger?: boolean;
+  disabled?: boolean;
+};
 
 // Keep the Quasar breakpoints so the same actions move into the overflow menu.
 const actions = computed<HeaderAction[]>(() => [
-  ...(props.canEdit ? [{ label: t('common.actions.edit'), icon: EditIcon, minWidth: 0 }] : []),
-  { label: t('aidoc.accessRights'), icon: 'manage_accounts', minWidth: 1024 },
-  { label: t('aidoc.watchers'), icon: 'visibility', minWidth: 1440 },
-  { label: t('aidoc.document.versions'), icon: 'history', minWidth: 1440 },
-  { label: t('sidebar.copyLink'), icon: LinkIcon, minWidth: 1920 },
-  ...(props.canDelete ? [{ label: t('common.actions.delete'), icon: BinIcon, minWidth: 1920, danger: true }] : []),
+  ...(props.canEdit && !editingTitle.value
+    ? [{ label: t('common.actions.edit'), icon: EditIcon, minWidth: 0, onClick: startTitleEdit }]
+    : []),
+  ...(editingTitle.value
+    ? [{
+      label: t('common.actions.save'), icon: 'check', minWidth: 0, onClick: saveTitle,
+      disabled: !props.canEdit || !!titleError.value || savingTitle.value,
+    }, { label: t('common.actions.close'), icon: CloseIcon, minWidth: 0, onClick: cancelTitle, disabled: savingTitle.value }]
+    : []),
+  { label: t('aidoc.accessRights'), icon: 'manage_accounts', minWidth: 1024, onClick: () => emit('access') },
+  { label: t('aidoc.watchers'), icon: 'visibility', minWidth: 1440, onClick: () => emit('watchers') },
+  { label: t('aidoc.document.versions'), icon: 'history', minWidth: 1440, onClick: () => emit('versions') },
+  { label: t('sidebar.copyLink'), icon: LinkIcon, minWidth: 1920, onClick: () => emit('copy') },
+  ...(props.canDelete
+    ? [{ label: t('common.actions.delete'), icon: BinIcon, minWidth: 1920, danger: true, onClick: () => emit('delete') }]
+    : []),
 ]);
 
 const directActions = computed(() => actions.value.filter((action) => width.value >= action.minWidth));
 const overflowActions = computed(() => actions.value.filter((action) => width.value < action.minWidth));
+
+function startTitleEdit() {
+  titleDraft.value = props.document.title ?? '';
+  editingTitle.value = true;
+}
+
+function cancelTitle() {
+  if (!savingTitle.value) editingTitle.value = false;
+}
+
+async function saveTitle() {
+  if (!props.canEdit || !editingTitle.value || savingTitle.value || titleError.value) return;
+  const title = titleDraft.value.trim();
+  if (title === props.document.title) {
+    editingTitle.value = false;
+    return;
+  }
+  savingTitle.value = true;
+  try {
+    if (await props.rename(title)) editingTitle.value = false;
+  } finally {
+    savingTitle.value = false;
+  }
+}
 
 function formatDocumentDate(date?: string) {
   return date?.split('T')[0]?.split('-').reverse().join('.');
@@ -141,6 +220,11 @@ function userRoute(id: string) {
   overflow-wrap: anywhere;
 }
 
+.aidoc-document-title-input {
+  flex: 1;
+  min-width: 0;
+}
+
 .aidoc-document-actions {
   display: flex;
   flex: none;
@@ -159,10 +243,12 @@ function userRoute(id: string) {
   border-radius: 6px;
 }
 
-.aidoc-document-action:hover,
+.aidoc-document-action:not(:disabled):hover,
 .aidoc-document-action[aria-expanded='true'] {
   background-color: rgba(var(--v-theme-on-background), var(--v-hover-opacity));
 }
+
+.aidoc-document-action:disabled { opacity: .45; }
 
 .aidoc-document-byline {
   color: rgba(var(--v-theme-text), .75);

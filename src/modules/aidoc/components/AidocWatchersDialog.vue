@@ -54,9 +54,10 @@ import { toast } from '@/modules/toast';
 import { docsApi } from '@/services/clients';
 import { useUserStore } from '@/stores/user-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
-import { canManageAidocAccess, type AidocDocumentTarget } from '../model/aidoc-access';
+import { canEditAidocDocument, type AidocDocumentTarget } from '../model/aidoc-access';
 
 const target = defineModel<AidocDocumentTarget | null>({ required: true });
+const emit = defineEmits<{ saved: [target: AidocDocumentTarget] }>();
 const { t } = useI18n();
 const titleId = useId();
 const userStore = useUserStore();
@@ -69,7 +70,10 @@ let requestSignal: AbortSignal | undefined;
 
 const canChangeWatchers = computed(() =>
   target.value?.workspaceSlug === workspaceStore.currentWorkspaceSlug &&
-  canManageAidocAccess(document.value, userStore.user?.id, workspaceStore.meInWorkspace.role),
+  canEditAidocDocument(
+    document.value, userStore.user?.id, workspaceStore.meInWorkspace.role,
+    workspaceStore.meInWorkspace.is_workspace_owner,
+  ),
 );
 
 watch(target, async (selection, _, onCleanup) => {
@@ -131,6 +135,7 @@ async function updateWatchers(users: DtoUserLight[]) {
     if (data?.watcher_ids || data?.watchers) {
       watchers.value = documentWatchers(data, watchers.value);
     }
+    emit('saved', selection);
     toast.success();
   } catch {
     if (!signal.aborted && target.value === selection) watchers.value = previous;
