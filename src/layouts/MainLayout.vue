@@ -2,10 +2,11 @@
   <q-layout
     v-show="$q.loading.isActive === false"
     view="hHh Lpr lff"
+    :class="{ 'ny-layout': isNyTheme }"
     style="max-height: 100%; max-width: 100%"
   >
-    <LightsNewYear v-if="utilsStore.ny === true" />
-    <SnowFall v-if="utilsStore.ny === true && isSnowEnable" />
+    <LightsNewYear v-if="isNyTheme" />
+    <SnowFall v-if="isNyTheme && isSnowEnable" />
     <div>
       <MainHeader @toggle="onToggleDrawer" />
       <PrimaryLoader v-show="generalLoader === true" />
@@ -191,6 +192,8 @@ useMeta({
 
 const isSnowEnable = computed(() => localStorage.getItem('snow') === 'enable');
 const isAiDocRoute = computed(() => route.path.includes('/aidoc'));
+// Новогодняя тема; условие должно совпадать с отступом в MainHeader
+const isNyTheme = computed(() => utilsStore.ny === true);
 
 // TODO: убрать
 watch(
@@ -204,3 +207,15 @@ watch(
   { immediate: true },
 );
 </script>
+
+<style lang="scss">
+// Новогодняя тема добавляет margin-bottom 20px у q-toolbar в MainHeader,
+// из-за чего q-header становится выше и Quasar опускает дровер на эти 20px
+// (QDrawer берёт top из высоты шапки). Дровер должен начинаться под
+// тулбаром (50px), как и в обычной теме; на мобильных он полноэкранный.
+.ny-layout {
+  > div > .q-drawer-container > .q-drawer:not(.q-drawer--mobile) {
+    top: 50px !important;
+  }
+}
+</style>
