@@ -128,7 +128,6 @@ import { useProjectStore } from 'src/stores/project-store';
 import { useIssuesStore } from 'src/stores/issues-store';
 import { useRolesStore } from 'src/stores/roles-store';
 import { useNotificationStore } from 'src/stores/notification-store';
-import { useSprintStore } from 'src/modules/sprints/stores/sprint-store';
 
 import DeleteIssueDialog from 'src/components/dialogs/IssueDialogs/DeleteIssueDialog.vue';
 import TransferTaskDialog from 'src/components/dialogs/TransferTaskDialogs/TransferTaskDialog.vue';
@@ -161,8 +160,6 @@ const menuRef = ref<any>(null);
 const isControlled = computed(() => !!props.anchorEvent);
 
 const issuesStore = useIssuesStore();
-const sprintStore = useSprintStore();
-const { sprintsList } = storeToRefs(sprintStore);
 const { project } = storeToRefs(useProjectStore());
 const { pinIssue, unpinIssue } = issuesStore;
 const { refreshIssues } = storeToRefs(issuesStore);
@@ -235,19 +232,8 @@ const deleteIssue = (): void => {
   isDeletingOpen.value = true;
 };
 
-const manageIssueSprints = async (): Promise<void> => {
-  if (!sprintsList.value.length) {
-    await sprintStore.getSprintsList(workspaceSlug.value);
-    if (!sprintsList.value.length) {
-      setNotificationView({
-        open: true,
-        type: 'error',
-        customMessage:
-          'Нет активных спринтов. Чтобы добавить задачу, сначала создайте спринт.',
-      });
-      return;
-    }
-  }
+// Список спринтов загружает сама модалка и сама сообщает, если их нет.
+const manageIssueSprints = (): void => {
   isManageSprintsOpen.value = true;
 };
 

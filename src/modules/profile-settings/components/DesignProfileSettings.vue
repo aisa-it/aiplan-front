@@ -77,7 +77,7 @@
           v-model="currentSnowEnable"
           :options="TURN_ON_OFF"
           class="base-selector design-form__col"
-          style="min-width: 48%;"
+          style="min-width: 48%"
           label="Осадки"
           input-debounce="300"
           fill-input
@@ -89,7 +89,7 @@
           v-model="currentSnowDensity"
           :options="SNOW_DENSITY"
           class="base-selector design-form__col"
-          style="min-width: 48%;"
+          style="min-width: 48%"
           label="Плотность осадков"
           input-debounce="300"
           fill-input
@@ -98,6 +98,21 @@
           @update:model-value="({ value }) => setSnowDensity(value)"
         />
       </div>
+    </div>
+    <div v-if="ny" class="design-form__row">
+      <div class="theme-title-wrapper">
+        <h4 class="text-lg font-semibold text-brand-base">Гирлянда</h4>
+        <p class="text-sm text-brand-secondary">Гирлянда в новогодней теме</p>
+      </div>
+      <q-select
+        v-model="lightsSetting"
+        :options="TURN_ON_OFF"
+        class="base-selector design-form__col"
+        label="Гирлянда"
+        emit-value
+        map-options
+        dense
+      />
     </div>
   </q-form>
 </template>
@@ -121,6 +136,7 @@ const {
   SNOW_DENSITY,
   currentSnowDensity,
   setSnowDensity,
+  lightsSetting,
 } = useDesignSettings();
 </script>
 

@@ -1,218 +1,22 @@
 <template>
-  <ul class="lightrope">
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
-    <li></li>
+  <ul class="lightrope" aria-hidden="true">
+    <li v-for="n in globeCount" :key="n">
+      <span class="lightrope__glow"></span>
+    </li>
   </ul>
-  <!--  <div style="margin-bottom: 20px"></div>-->
 </template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useQuasar } from 'quasar';
+
+// Шаг лампочки: ширина 12px + поля по 20px. Лишние лампочки за краем экрана
+// не видны, но их анимация всё равно тикает — рисуем ровно по ширине окна.
+const GLOBE_STEP = 52;
+
+const $q = useQuasar();
+const globeCount = computed(() => Math.ceil($q.screen.width / GLOBE_STEP) + 1);
+</script>
 
 <style lang="scss" scoped>
 $globe-width: 12px;
@@ -221,9 +25,6 @@ $globe-spacing: 40px;
 $globe-spread: 3px;
 $light-off-opacity: 0.4;
 
-body {
-  background: #000;
-}
 .lightrope {
   text-align: center;
   white-space: nowrap;
@@ -235,54 +36,35 @@ body {
   pointer-events: none;
   height: 100px;
   width: 100%;
+
   li {
+    --bulb: 136, 255, 132;
     position: relative;
-    animation-fill-mode: both;
-    animation-iteration-count: infinite;
     list-style: none;
-    margin: 0;
     padding: 0;
-    display: block;
     width: $globe-width;
     height: $globe-height;
     border-radius: 50%;
     margin: calc($globe-spacing/2);
     display: inline-block;
-    background: rgb(136, 255, 132, 1);
-    box-shadow: 0px calc($globe-height/6) $globe-width * 2 $globe-spread
-      rgba(136, 255, 132, 0.5);
-    animation-name: flash-1;
-    animation-duration: 4s;
+    // погасшая лампочка; свечение рисует .lightrope__glow поверх
+    background: rgba(var(--bulb), $light-off-opacity);
+
     &:nth-child(2n + 1) {
-      background: rgb(84, 115, 255);
-      box-shadow: 0px calc($globe-height/6) $globe-width * 2 $globe-spread
-        rgba(84, 115, 255, 0.5);
-      animation-name: flash-2;
-      animation-duration: 2.4s;
+      --bulb: 84, 115, 255;
     }
     &:nth-child(4n + 1) {
-      background: rgb(255, 96, 96);
-      box-shadow: 0px calc($globe-height/6) $globe-width * 2 $globe-spread
-        rgba(255, 96, 96, 1);
-      animation-name: flash-3;
-      animation-duration: 3.1s;
+      --bulb: 255, 96, 96;
     }
     &:nth-child(4n + 2) {
-      background: rgb(252, 249, 102);
-      box-shadow: 0px calc($globe-height/6) $globe-width * 2 $globe-spread
-        rgba(252, 249, 102, 1);
-      animation-name: flash-4;
-      animation-duration: 3.1s;
+      --bulb: 252, 249, 102;
     }
-    &:nth-child(odd) {
-      animation-duration: 3.8s;
-    }
-    &:nth-child(3n + 1) {
-      animation-duration: 3.4s;
-    }
+
+    // цоколь
     &:before {
       content: '';
       position: absolute;
+      z-index: 1;
       background: #4e4e4e;
       width: ($globe-width - 2);
       height: calc($globe-height/3);
@@ -290,6 +72,7 @@ body {
       top: (0 - calc($globe-height/6));
       left: 1px;
     }
+    // провод до следующей лампочки
     &:after {
       content: '';
       top: (0 - calc($globe-height/2));
@@ -308,57 +91,45 @@ body {
     }
   }
 }
-@keyframes flash-1 {
-  0%,
-  100% {
-    background: rgb(136, 255, 132);
-    box-shadow: 0px calc($globe-height/6) $globe-width * 2 $globe-spread
-      rgba(136, 255, 132, 1);
+
+// Мигает только прозрачность слоя со свечением: её анимирует композитор,
+// а тень растеризуется один раз. Анимация background/box-shadow
+// перерисовывала размытые тени всех лампочек на каждом кадре.
+.lightrope__glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgb(var(--bulb));
+  box-shadow: 0px calc($globe-height/6) $globe-width * 2 $globe-spread
+    rgba(var(--bulb), 1);
+  animation: lightrope-flash 4s infinite both;
+
+  li:nth-child(2n + 1) > & {
+    animation-duration: 2.4s;
   }
-  50% {
-    background: rgba(102, 255, 97, $light-off-opacity);
-    box-shadow: 0px calc($globe-height/6) $globe-width * 2 $globe-spread
-      rgba(94, 255, 88, 0.2);
+  li:nth-child(4n + 1) > &,
+  li:nth-child(4n + 2) > & {
+    animation-duration: 3.1s;
   }
-}
-@keyframes flash-2 {
-  0%,
-  100% {
-    background: rgba(84, 115, 255, 1);
-    box-shadow: 0px calc($globe-height/6) $globe-width * 2 $globe-spread
-      rgba(84, 115, 255, 1);
+  li:nth-child(odd) > & {
+    animation-duration: 3.8s;
   }
-  50% {
-    background: rgba(84, 115, 255, $light-off-opacity);
-    box-shadow: 0px calc($globe-height/6) $globe-width * 2 $globe-spread
-      rgba(84, 115, 255, 0.2);
+  li:nth-child(3n + 1) > & {
+    animation-duration: 3.4s;
   }
-}
-@keyframes flash-3 {
-  0%,
-  100% {
-    background: rgba(255, 96, 96, 1);
-    box-shadow: 0px calc($globe-height/6) $globe-width * 2 $globe-spread
-      rgba(255, 96, 96, 1);
-  }
-  50% {
-    background: rgba(255, 96, 96, $light-off-opacity);
-    box-shadow: 0px calc($globe-height/6) $globe-width * 2 $globe-spread
-      rgba(255, 96, 96, 0.2);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 
-@keyframes flash-4 {
+@keyframes lightrope-flash {
   0%,
   100% {
-    background: rgba(252, 249, 102, 1);
-    box-shadow: 0px calc($globe-height/6) $globe-width * 2 $globe-spread
-      rgba(252, 249, 102, 1);
+    opacity: 1;
   }
   50% {
-    background: rgba(252, 249, 102, $light-off-opacity);
-    box-shadow: 0px calc($globe-height/6) $globe-width * 2 $globe-spread
-      rgba(252, 249, 102, 0.2);
+    opacity: 0;
   }
 }
 </style>
