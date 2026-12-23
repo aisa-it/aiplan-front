@@ -6,6 +6,11 @@ import { translatePrioritets, translateVerb } from 'src/utils/translator';
 import { translateAction } from './actionTranslations';
 import { useRoute } from 'vue-router';
 import dayjs from 'dayjs';
+import {
+  renderEstimateTime,
+  renderWorklog,
+  renderWorklogComment,
+} from '../entityActivity/renders/time';
 
 function setValue(activity: DtoEntityActivityFull) {
   if (activity.new_value) return activity.new_value;
@@ -101,6 +106,36 @@ export function issueActivityRender(
                     "${entityDetail.name}"<a/>`}<span/>`;
 
       break;
+
+    case 'estimate_time': {
+      const text = renderEstimateTime({
+        field: 'estimate_time',
+        verb: activity.verb ?? '',
+        old_value: activity.old_value ?? null,
+        new_value: activity.new_value ?? null,
+      });
+      if (text) return `${text} в задаче ${link} ${workspaceSource}`;
+      break;
+    }
+
+    case 'worklog':
+    case 'worklog_comment': {
+      const entry = {
+        field: activity.field,
+        verb: activity.verb ?? '',
+        old_value: activity.old_value ?? null,
+        new_value: activity.new_value ?? null,
+        old_entity_detail: activity.old_entity_detail,
+        new_entity_detail: activity.new_entity_detail,
+        actor_detail: activity.actor_detail,
+      };
+      const text =
+        activity.field === 'worklog'
+          ? renderWorklog(entry)
+          : renderWorklogComment(entry);
+      if (text) return `${text} в задаче ${link} ${workspaceSource}`;
+      break;
+    }
 
     case 'target_date':
       if (activity.verb === 'updated') {

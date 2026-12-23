@@ -13,6 +13,8 @@ export interface HistoryEntry {
   old_entity_detail?: any;
   new_entity_detail?: any;
   target_user?: any;
+  // автор события
+  actor_detail?: any;
   project_id?: string;
   workspace_detail?: { name: string, slug?: string };
   project_detail?: { name: string };

@@ -87,8 +87,13 @@ const { onRequest } = useDefaultIssues(props.contextType);
 
 const loadingTable = ref(false);
 const singleIssueStore = useSingleIssueStore();
-const { currentIssueID, isPreview, issueCommentsData, issueActivitiesData } =
-  storeToRefs(singleIssueStore);
+const {
+  currentIssueID,
+  isPreview,
+  issueCommentsData,
+  issueActivitiesData,
+  issueWorklogJournalData,
+} = storeToRefs(singleIssueStore);
 const { user } = storeToRefs(useUserStore());
 
 const isMobile = computed(() => Screen.width <= 1200);
@@ -135,6 +140,7 @@ async function openPreview(issue: DtoIssue) {
   isPreview.value = false;
   issueCommentsData.value = undefined;
   issueActivitiesData.value = undefined;
+  issueWorklogJournalData.value = undefined;
   currentIssueID.value = id;
 
   await singleIssueStore.getIssueData(

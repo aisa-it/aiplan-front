@@ -81,6 +81,8 @@ export interface IIssueData {
   assignees_list?: string[];
   watchers_list?: string[];
   issues_links?: DtoIssueLinkLight[];
+  // оценка времени в минутах, null — очистить
+  estimate_time?: number | null;
 }
 
 export interface IIssueCommentUpdate {

@@ -27,6 +27,11 @@ import {
 } from './renders/docs';
 import { renderIssueTransfer, renderProject } from './renders/projects';
 import { renderPriority, renderDefault } from './renders/priority';
+import {
+  renderEstimateTime,
+  renderWorklog,
+  renderWorklogComment,
+} from './renders/time';
 import { renderReader, renderReaderRole } from 'src/components/activity/entityActivity/renders/readers';
 import { renderEditor, renderEditorRole } from 'src/components/activity/entityActivity/renders/editors';
 
@@ -56,6 +61,9 @@ const fieldRenderers: Record<string, HistoryRenderer> = {
   issue_transfer: renderIssueTransfer,
   project: renderProject,
   priority: renderPriority,
+  estimate_time: renderEstimateTime,
+  worklog: renderWorklog,
+  worklog_comment: renderWorklogComment,
   readers: renderReader,
   editors: renderEditor,
   reader_role: renderReaderRole,

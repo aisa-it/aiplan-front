@@ -17,6 +17,7 @@
         <q-tab name="comments" label="Комментарии" />
         <q-tab name="activity" label="Активность" />
         <q-tab name="statuses" label="Статусы" />
+        <q-tab name="worklog" label="Журнал работ" />
       </q-tabs>
     </div>
 
@@ -43,6 +44,12 @@
               @updateComponent="updateHeight"
             />
           </q-tab-panel>
+          <q-tab-panel ref="tabWorklog" name="worklog">
+            <WorklogJournalTab
+              :projectid="issueData?.project"
+              @updateComponent="updateHeight"
+            />
+          </q-tab-panel>
         </q-tab-panels>
       </transition>
     </div>
@@ -60,6 +67,7 @@ import { useSingleIssueStore } from 'stores/single-issue-store';
 import SelectActivity from 'src/components/SelectActivity.vue';
 import IssueStatusHistoryTab from 'src/components/IssueStatusHistoryTab.vue';
 import SingleIssueActivityComments from 'components/issue-panels/SingleIssueActivityComments.vue';
+import WorklogJournalTab from 'src/modules/single-issue/worklog/ui/WorklogJournalTab.vue';
 import { DtoProjectMember } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
 // stores
@@ -75,6 +83,7 @@ const wrapperStyle = ref({ height: '0', transition: 'height 0.7s ease' });
 const tabComments = ref();
 const tabActivity = ref();
 const tabStatuses = ref();
+const tabWorklog = ref();
 
 const updateHeight = async () => {
   await nextTick();
@@ -86,6 +95,8 @@ const updateHeight = async () => {
     newHeight = tabActivity.value?.$el.offsetHeight;
   } else if (tab.value === 'statuses') {
     newHeight = tabStatuses.value?.$el.offsetHeight;
+  } else if (tab.value === 'worklog') {
+    newHeight = tabWorklog.value?.$el.offsetHeight;
   }
 
   wrapperStyle.value.height = `${newHeight}px`;

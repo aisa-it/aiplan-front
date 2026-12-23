@@ -24,12 +24,29 @@ export interface IWorklog {
   updated_at: string;
 }
 
+// Числа времени задачи, минуты. В типах клиента aiplan-api-ts их ещё нет.
+export interface IIssueTime {
+  // null — оценки нет, 0 — значащий ноль
+  estimate_time?: number | null;
+  // сумма записей работ
+  worklog_sum?: number;
+  // оценка минус затрачено: отрицательный при перерасходе, null без оценки
+  remaining_time?: number | null;
+}
+
 export interface IWorklogCreate {
   // за кого; не указан — за себя
   user_id?: string | null;
   work_date: string;
   spent_minutes: number;
   comment: string;
+}
+
+// Правка записи: уходят только изменённые поля. Работника сменить нельзя.
+export interface IWorklogUpdate {
+  work_date?: string;
+  spent_minutes?: number;
+  comment?: string;
 }
 
 interface IWorklogPage {
@@ -82,4 +99,35 @@ export const createIssueWorklog = async (
     format: 'json',
   });
   return data;
+};
+
+export const updateIssueWorklog = async (
+  slug: string,
+  projectId: string,
+  issueId: string,
+  worklogId: string,
+  body: IWorklogUpdate,
+): Promise<IWorklog> => {
+  const { data } = await api.request<IWorklog>({
+    path: `${path(slug, projectId, issueId)}${worklogId}/`,
+    method: 'PATCH',
+    body,
+    secure: true,
+    type: ContentType.Json,
+    format: 'json',
+  });
+  return data;
+};
+
+export const deleteIssueWorklog = async (
+  slug: string,
+  projectId: string,
+  issueId: string,
+  worklogId: string,
+): Promise<void> => {
+  await api.request<void>({
+    path: `${path(slug, projectId, issueId)}${worklogId}/`,
+    method: 'DELETE',
+    secure: true,
+  });
 };

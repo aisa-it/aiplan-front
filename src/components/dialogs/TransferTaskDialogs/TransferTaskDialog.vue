@@ -160,6 +160,16 @@
           </q-item-section>
         </q-item>
 
+        <q-banner
+          v-if="isWorklogsNotCopied"
+          rounded
+          dense
+          class="bg-orange-1 text-orange-9 q-mt-sm"
+        >
+          Записи работ в копию не попадут: затраченное время у копии начнётся с
+          нуля. Оценка копируется.
+        </q-banner>
+
         <q-btn
           :disable="isMultipleIssuesTransfer"
           flat
@@ -394,6 +404,16 @@ const isMultipleIssuesTransfer = computed<boolean>(
     actionWithLinkedIssues.value.some((el) => el === true) ||
     actionByLabel.value.some((el) => el === true),
 );
+
+// Копия записей работ не получает. Про остальные задачи дерева или тега
+// заранее неизвестно, списано ли на них время, поэтому предупреждаем всегда.
+const isWorklogsNotCopied = computed<boolean>(() => {
+  const isCopy =
+    !isDifferentProjectSelected.value || selectedAction.value === ACTIONS.COPY;
+  return (
+    isCopy && (props.issue?.worklog_sum > 0 || isMultipleIssuesTransfer.value)
+  );
+});
 
 const filterTransferErrorsByCurrentIssueIdOrType = computed(() => {
   return transferErrors.value.filter(

@@ -112,6 +112,7 @@ const {
   isPreview,
   issueCommentsData,
   issueActivitiesData,
+  issueWorklogJournalData,
   issueData,
 } = storeToRefs(singleIssueStore);
 const { user } = storeToRefs(useUserStore());
@@ -193,6 +194,7 @@ async function openPreview(
   isPreview.value = false;
   issueCommentsData.value = undefined;
   issueActivitiesData.value = undefined;
+  issueWorklogJournalData.value = undefined;
   currentIssueID.value = id;
 
   await singleIssueStore.getIssueData(

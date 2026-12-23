@@ -37,6 +37,7 @@ const {
   issueCommentsData,
   issueActivitiesData,
   issueStatusesData,
+  issueWorklogJournalData,
 } = storeToRefs(singleIssueStore);
 
 // В роуте может быть как UUID, так и sequence_id задачи.
@@ -99,6 +100,7 @@ const refreshPromise = async () => {
   issueCommentsData.value = undefined;
   issueActivitiesData.value = undefined;
   issueStatusesData.value = undefined;
+  issueWorklogJournalData.value = undefined;
 
   // Комментарии и активность грузятся параллельно и панель не задерживают:
   // она показывается, как только пришла сама задача.

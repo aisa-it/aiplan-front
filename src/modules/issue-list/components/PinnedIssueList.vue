@@ -61,8 +61,13 @@ const props = defineProps<{
 const route = useRoute();
 const { user } = storeToRefs(useUserStore());
 const singleIssueStore = useSingleIssueStore();
-const { currentIssueID, isPreview, issueCommentsData, issueActivitiesData } =
-  storeToRefs(singleIssueStore);
+const {
+  currentIssueID,
+  isPreview,
+  issueCommentsData,
+  issueActivitiesData,
+  issueWorklogJournalData,
+} = storeToRefs(singleIssueStore);
 const issuesStore = useIssuesStore();
 
 const ISSUES_LIMIT = 50;
@@ -101,6 +106,7 @@ async function openPreview(id: string): Promise<void> {
   isPreview.value = false;
   issueCommentsData.value = undefined;
   issueActivitiesData.value = undefined;
+  issueWorklogJournalData.value = undefined;
   currentIssueID.value = id;
 
   await singleIssueStore.getIssueData(

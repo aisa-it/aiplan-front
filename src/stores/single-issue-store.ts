@@ -88,6 +88,8 @@ export const useSingleIssueStore = defineStore('single-issue-store', {
       issueCommentsData: undefined as unknown as any,
       issueActivitiesData: undefined as unknown as any,
       issueStatusesData: undefined as unknown as any,
+      // события о записях работ — вкладка «Журнал работ»
+      issueWorklogJournalData: undefined as unknown as any,
       isRefreshIssue: false,
       isPreview: false,
     };
@@ -445,9 +447,10 @@ export const useSingleIssueStore = defineStore('single-issue-store', {
         !this.currentIssueID
       )
         return;
+      const issueID = this.currentIssueID;
       await api
         .get(
-          `${API_WORKSPACES_PREFIX}/${this.router.currentRoute.value.params.workspace}/projects/${projectID ?? this.router.currentRoute.value.params.project}/issues/${this.currentIssueID}/activities/`,
+          `${API_WORKSPACES_PREFIX}/${this.router.currentRoute.value.params.workspace}/projects/${projectID ?? this.router.currentRoute.value.params.project}/issues/${issueID}/activities/`,
           {
             params: {
               offset: getActivityOffset(page, pageSize),
@@ -465,6 +468,13 @@ export const useSingleIssueStore = defineStore('single-issue-store', {
             return;
           }
 
+          if (field === 'worklog') {
+            // ответ по задаче, с которой уже ушли, в журнал не кладётся
+            if (issueID === this.currentIssueID)
+              this.issueWorklogJournalData = data;
+            return;
+          }
+
           this.issueActivitiesData = data;
         })
         .catch((err) => {
@@ -472,6 +482,16 @@ export const useSingleIssueStore = defineStore('single-issue-store', {
             this.router.replace('/not-found');
           }
         });
+    },
+
+    // Перечитывает журнал работ после списания, правки и удаления записи — в том
+    // же объёме, что уже показан. Вкладку ещё не открывали — запрос не нужен:
+    // она загрузит журнал сама.
+    async reloadIssueWorklogJournal(projectID?: string) {
+      const loaded = this.issueWorklogJournalData;
+      if (!loaded) return;
+      const pageSize = loaded.limit || 25;
+      await this.getIssueActivitiesList(1, pageSize, 'worklog', projectID);
     },
 
     async getAvailableParentIssues(

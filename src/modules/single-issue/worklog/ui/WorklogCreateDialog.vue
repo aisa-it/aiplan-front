@@ -6,7 +6,9 @@
   >
     <q-card class="worklog-dialog">
       <q-card-section class="row items-center q-pb-none">
-        <div class="text-h6">Списать время</div>
+        <div class="text-h6">
+          {{ worklog ? 'Изменить запись' : 'Списать время' }}
+        </div>
         <q-space />
         <q-btn icon="close" flat round dense v-close-popup />
       </q-card-section>
@@ -14,9 +16,10 @@
       <q-card-section>
         <q-form ref="form" class="column q-gutter-y-sm" @submit="submit">
           <q-select
-            v-if="isAdmin"
+            v-if="isAdmin || worklog"
             v-model="worker"
             dense
+            :disable="!!worklog"
             use-input
             input-debounce="400"
             class="base-selector"
@@ -111,7 +114,7 @@
               class="primary-btn"
               style="width: 110px"
               type="submit"
-              label="Списать"
+              :label="worklog ? 'Сохранить' : 'Списать'"
               :loading="saving"
             />
           </div>
@@ -130,7 +133,12 @@ import { useUserStore } from 'src/stores/user-store';
 import { useProjectStore } from 'src/stores/project-store';
 import { LOCALE_DATE } from 'src/constants/locale';
 
-import { createIssueWorklog, IWorklog } from '../services/api';
+import {
+  createIssueWorklog,
+  IWorklog,
+  IWorklogUpdate,
+  updateIssueWorklog,
+} from '../services/api';
 import {
   formatMinutes,
   MAX_WORKLOG_MINUTES,
@@ -148,11 +156,14 @@ const props = defineProps<{
   issueCreatedAt?: string;
   // администратор проекта может записывать за любого участника
   isAdmin: boolean;
+  // запись, которую правят; без неё окно создаёт новую
+  worklog?: IWorklog | null;
 }>();
 
 const emits = defineEmits<{
   'update:modelValue': [value: boolean];
   created: [worklog: IWorklog];
+  updated: [worklog: IWorklog];
 }>();
 
 const userStore = useUserStore();
@@ -194,7 +205,20 @@ const durationRule = (val: string) => {
   return true;
 };
 
+// «YYYY-MM-DD» → «DD.MM.YYYY»: день работы — дата без времени и пояса
+const fromIsoDate = (day: string) =>
+  day.slice(0, 10).split('-').reverse().join('.');
+
 const onShow = () => {
+  const edited = props.worklog;
+  if (edited) {
+    // работник в записи не меняется: показан, но заблокирован
+    worker.value = edited.user_detail ?? null;
+    workDate.value = fromIsoDate(edited.work_date);
+    duration.value = formatMinutes(edited.spent_minutes);
+    comment.value = edited.comment;
+    return;
+  }
   worker.value = userStore.user ?? null;
   workDate.value = date.formatDate(Date.now(), 'DD.MM.YYYY');
   duration.value = '';
@@ -220,10 +244,47 @@ const onMembersFilter = (query: string, update: (fn: () => void) => void) => {
     .finally(() => (membersLoading.value = false));
 };
 
+// Правка: на сервер уходят только изменённые поля.
+const submitUpdate = async (
+  edited: IWorklog,
+  minutes: number,
+  workDay: string,
+) => {
+  const body: IWorklogUpdate = {};
+  if (workDay !== edited.work_date.slice(0, 10)) body.work_date = workDay;
+  if (minutes !== edited.spent_minutes) body.spent_minutes = minutes;
+  if (comment.value.trim() !== edited.comment)
+    body.comment = comment.value.trim();
+  if (!Object.keys(body).length) {
+    emits('update:modelValue', false);
+    return;
+  }
+
+  saving.value = true;
+  try {
+    // ошибки (дата раньше задачи, нет прав) показывает перехватчик axios
+    const worklog = await updateIssueWorklog(
+      props.workspaceSlug,
+      props.projectId,
+      props.issueId,
+      edited.id,
+      body,
+    );
+    emits('updated', worklog);
+    emits('update:modelValue', false);
+  } catch {
+    // уведомление уже показано
+  } finally {
+    saving.value = false;
+  }
+};
+
 const submit = async () => {
   const minutes = parseDuration(duration.value);
   const workDay = toIsoDate(workDate.value);
   if (!minutes || !workDay) return;
+
+  if (props.worklog) return submitUpdate(props.worklog, minutes, workDay);
 
   const isOther = worker.value?.id && worker.value.id !== userStore.user?.id;
   saving.value = true;
@@ -254,5 +315,11 @@ const submit = async () => {
 .worklog-dialog {
   width: min(440px, 95vw);
   border-radius: 12px;
+
+  // base-input задаёт полю фиксированную высоту, а комментарий растёт по тексту:
+  // без этого вторая строка вылезает за рамку поля
+  :deep(.q-textarea.base-input .q-field__control) {
+    height: auto;
+  }
 }
 </style>

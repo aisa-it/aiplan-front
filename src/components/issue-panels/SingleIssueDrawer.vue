@@ -368,7 +368,7 @@
 
       <q-separator class="q-mt-md issue-panel__separator" />
 
-      <WorklogPanel class="q-pt-md" />
+      <WorklogPanel class="q-pt-md" @refresh="handleRefresh" />
 
       <q-separator class="q-mt-md issue-panel__separator" />
 
@@ -579,6 +579,12 @@ const refresh = async () => {
       issueData.value.start_date = res.data.start_date;
       issueData.value.completed_at = res.data.completed_at;
       issueData.value.sprints = res.data.sprints;
+      // числа времени: в типах клиента aiplan-api-ts их ещё нет
+      Object.assign(issueData.value, {
+        estimate_time: res.data.estimate_time,
+        worklog_sum: res.data.worklog_sum,
+        remaining_time: res.data.remaining_time,
+      });
     });
 };
 
