@@ -449,6 +449,19 @@
   background-color: rgba(var(--v-theme-primary), 0.1);
 }
 
+.editor-tiptap :deep(.special-link-mention.comment-link) {
+  display: inline-block;
+  max-width: 100%;
+  margin-inline: 3px;
+  padding: 0.3rem 0.3rem 0.2rem;
+  border-radius: 0.4rem;
+  background-color: var(--editor-code-block-bg);
+  color: rgb(var(--v-theme-text));
+  font-weight: 400;
+  line-height: 1;
+  text-decoration: none;
+}
+
 .editor-tiptap :deep(blockquote) {
   margin: 1.5rem 0;
   padding-left: 1rem;

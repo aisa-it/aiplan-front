@@ -26,6 +26,10 @@ export default {
     deleted: 'Документ успешно удален',
     deleteHasChildren: 'Невозможно удалить, есть дочерние документы',
   },
+  discussion: {
+    noComments: 'Для этого документа еще нет комментариев',
+    noActivity: 'Для этого документа еще нет активности',
+  },
   version: {
     date: 'Версия: {date}',
     author: 'Автор:',

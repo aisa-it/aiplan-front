@@ -18,7 +18,9 @@
         class="inline-flex cursor-pointer"
         @click="stopActivityLinkPropagation"
       >
-        <UserAvatar :user="user" v-bind="displayUserAvatarOptions" />
+        <UserAvatar :user="user" v-bind="displayUserAvatarOptions">
+          <slot name="avatar-badge" />
+        </UserAvatar>
       </component>
     </template>
     <div
@@ -117,7 +119,7 @@ const activityLinkLabel = computed(() => {
   if (props.to || !activityLink.value) return;
   if (isCurrentUser.value) return t('common.menu.profile');
 
-  const name = getUserName(props.user, false) || props.user.username || props.user.email;
+  const name = getUserName(props.user, false, 'last-name-first') || props.user.username || props.user.email;
   return name ? t('activities.user.openFor', { name }) : t('activities.ui.title');
 });
 

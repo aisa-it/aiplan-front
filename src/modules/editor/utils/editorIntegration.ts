@@ -1,4 +1,5 @@
 import { i18n } from '@/i18n';
+import { isAidocUuid } from '@/modules/aidoc/model/aidoc-route';
 import { Docs } from '@aisa-it/aiplan-api-ts/src/Docs';
 import { Issues } from '@aisa-it/aiplan-api-ts/src/Issues';
 import { Projects } from '@aisa-it/aiplan-api-ts/src/Projects';
@@ -39,20 +40,22 @@ export const searchEditorMembers = async (
   query: string,
   projectIdentifier?: string,
 ): Promise<EditorMentionItem[]> => {
+  const displayedLimit = 4;
+  const searchLimit = 20;
   const response = projectIdentifier
     ? await projectsApi.getProjectMemberList(workspaceSlug, projectIdentifier, {
         offset: 0,
-        limit: 4,
+        limit: searchLimit,
         search_query: query,
       })
     : await workspaceApi.getWorkspaceMemberList(workspaceSlug, {
         offset: 0,
-        limit: 4,
+        limit: searchLimit,
         order_by: 'id',
         desc: false,
         search_query: query,
       });
-  return toEditorMentionItems(response.data.result ?? []);
+  return toEditorMentionItems(response.data.result ?? []).slice(0, displayedLimit);
 };
 
 const fetchEditorMentionMembers = async (
@@ -159,15 +162,21 @@ export const resolveEditorAttachmentLink = async (
 
 export const resolveEditorCommentLink = async (
   link: EditorSpecialLink,
-): Promise<DtoDocComment | DtoIssueComment | undefined> => {
+  includeDocumentTitle = true,
+): Promise<{ comment: DtoDocComment | DtoIssueComment; documentTitle?: Promise<string | undefined> } | undefined> => {
   if (!link.workspaceSlug || !link.commentId) return;
   if (link.contextType === 'aidoc' && link.documentId) {
-    const { data } = await docsApi.getDocComment(
-      link.workspaceSlug,
-      link.documentId,
-      link.commentId,
-    );
-    return data;
+    const hasDocumentId = isAidocUuid(link.documentId);
+    const doc = !hasDocumentId || includeDocumentTitle
+      ? docsApi.getDoc(link.workspaceSlug, encodeURIComponent(link.documentId))
+      : undefined;
+    const documentTitle = includeDocumentTitle
+      ? doc?.then(({ data }) => data.title).catch(() => undefined)
+      : undefined;
+    const id = hasDocumentId ? link.documentId : (await doc)?.data.id;
+    if (!id) return;
+    const { data: comment } = await docsApi.getDocComment(link.workspaceSlug, id, link.commentId);
+    return { comment, documentTitle };
   }
   if (link.contextType === 'issue' && link.projectIdentifier && link.issueId) {
     const { data } = await issuesApi.getIssueComment(
@@ -176,7 +185,7 @@ export const resolveEditorCommentLink = async (
       link.issueId,
       link.commentId,
     );
-    return data;
+    return { comment: data };
   }
 };
 

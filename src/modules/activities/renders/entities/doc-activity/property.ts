@@ -4,7 +4,7 @@ import {
   createTextPart,
 } from '../../activity-message.helpers';
 import { getRoleText } from '../../activity-value.helpers';
-import { createCurrentDocParts } from './doc-message.helpers';
+import { createCurrentDocParts, isCurrentDoc } from './doc-message.helpers';
 
 import type { ActivityRenderer } from '../../activity-renderer.types';
 import type { MessageKey } from '@/i18n';
@@ -56,6 +56,23 @@ export const renderDocEditorRole = renderDocRole(
 
 export const renderDocSort: ActivityRenderer = (activity, context) =>
   createActivityMessage(
-    createTextPart(i18n.global.t('docActivity.sortedChildDocs')),
+    createTextPart(i18n.global.t(isCurrentDoc(context) ? 'docActivity.sortedChildDocsInFeed' : 'docActivity.sortedChildDocs')),
     ...createCurrentDocParts(activity, context),
   );
+
+export const renderDocPosition: ActivityRenderer = (activity, context) => {
+  const previous = activity.old_value?.trim();
+  const next = activity.new_value?.trim();
+  if (!previous || !next || !Number.isInteger(Number(previous)) || !Number.isInteger(Number(next))) return null;
+  return createActivityMessage(
+    createTextPart(i18n.global.t('docActivity.positionChanged', { previous: Number(previous) + 1, next: Number(next) + 1 })),
+    ...createCurrentDocParts(activity, context),
+  );
+};
+
+export const renderDocDirectory: ActivityRenderer = (activity, context) => createActivityMessage(
+  createTextPart(activity.new_value === activity.workspace_detail?.name
+    ? i18n.global.t('docActivity.movedToRoot')
+    : i18n.global.t('docActivity.movedToDirectory', { name: activity.new_value ?? '' })),
+  ...createCurrentDocParts(activity, context),
+);

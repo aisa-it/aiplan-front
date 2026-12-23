@@ -50,7 +50,7 @@ const props = withDefaults(
 
 const { t } = useI18n();
 
-const fullName = computed(() => getUserName(props.user, props.hideBlockStatus));
+const fullName = computed(() => getUserName(props.user, props.hideBlockStatus, 'last-name-first'));
 
 const allRows = computed(() => [
   {

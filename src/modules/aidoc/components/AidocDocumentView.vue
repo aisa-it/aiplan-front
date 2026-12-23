@@ -20,6 +20,7 @@
         :document-slug="document.slug || document.id"
         :can-edit="canEdit"
         :navigate-to-document-anchor="navigateToDocumentAnchor"
+        :scroll-to-comments="scrollToComments"
         editor-id="aidoc-editor"
         read-only-editor
         show-headings
@@ -35,6 +36,8 @@
       class="mt-3"
     />
     <v-divider class="mt-3" />
+    <AidocDiscussion v-if="target" ref="discussion" :key="`${target.workspaceSlug}:${target.docId}`" :target="target"
+      :document-slug="document.slug" :document-title="document.title" class="mt-4" />
     <AidocVersionsDialog
       v-if="historyOpen && target"
       v-model="historyOpen"
@@ -84,6 +87,7 @@ import type { AidocDocuments } from '../composables/useAidocDocuments';
 import { canEditAidocDocument, canManageAidocAccess } from '../model/aidoc-access';
 import { aidocDocumentRoute } from '../model/aidoc-route';
 import AidocAttachments from './AidocAttachments.vue';
+import AidocDiscussion from './AidocDiscussion.vue';
 import AidocDocumentHeader from './AidocDocumentHeader.vue';
 
 const props = defineProps<{ workspace: string; document: DtoDoc & { slug?: string }; documents: AidocDocuments }>();
@@ -95,6 +99,7 @@ const router = useRouter();
 const userStore = useUserStore();
 const workspaceStore = useWorkspaceStore();
 const editorView = useTemplateRef('editorView');
+const discussion = useTemplateRef('discussion');
 const historyOpen = ref(false);
 const deleteOpen = ref(false);
 const deleting = ref(false);
@@ -160,6 +165,10 @@ function navigateToDocumentAnchor(target: EditorDocumentAnchorTarget) {
     ...aidocDocumentRoute(target.workspaceSlug, target.documentSlug),
     hash: `#${target.anchorId}`,
   });
+}
+
+function scrollToComments() {
+  discussion.value?.scrollToComments();
 }
 
 watch([() => editorView.value?.editor, () => route.hash], ([editor, hash], _, onCleanup) => {

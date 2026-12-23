@@ -20,6 +20,7 @@ export default {
   saveName: 'Save name',
   commentOnADocument: 'Comment on a document',
   commentOnATask: 'Comment on a task',
+  commentPreview: 'Comment preview',
   couldNotFindTheComment: 'Could not find the comment',
   commentNotFound: 'Comment not found',
   couldNotLoadTheComment: 'Could not load the comment',

@@ -26,6 +26,10 @@ export default {
     deleted: 'Document deleted',
     deleteHasChildren: 'Cannot delete a document with child documents',
   },
+  discussion: {
+    noComments: 'This document has no comments yet',
+    noActivity: 'This document has no activity yet',
+  },
   version: {
     date: 'Version: {date}',
     author: 'Author:',

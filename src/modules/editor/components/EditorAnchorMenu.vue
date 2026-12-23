@@ -22,37 +22,9 @@
     :offset="0"
     :close-on-content-click="false"
   >
-    <div class="editor-anchor-menu" @click.stop>
-      <form @submit.prevent="insertAnchor">
-        <div class="editor-anchor-menu__actions">
-          <v-btn
-            type="submit"
-            icon="mdi-content-save"
-            :aria-label="t('editor.saveAnchor')"
-            size="x-small"
-            color="primary"
-            class="editor-anchor-menu__action"
-          />
-          <v-btn
-            icon="mdi-close"
-            :aria-label="t('editor.cancelCreatingAnchor')"
-            size="x-small"
-            class="editor-anchor-menu__action editor-anchor-menu__cancel"
-            @click="open = false"
-          />
-        </div>
-        <div class="editor-anchor-menu__input">
-          <v-text-field
-            v-model="title"
-            :label="t('editor.anchorName')"
-            density="compact"
-            variant="underlined"
-            hide-details
-            autofocus
-          />
-        </div>
-      </form>
-    </div>
+    <EditorNameMenuForm v-model="title" :field-label="t('editor.anchorName')"
+      :save-label="t('editor.saveAnchor')" :cancel-label="t('editor.cancelCreatingAnchor')"
+      @save="insertAnchor" @cancel="open = false" />
   </v-menu>
 </template>
 
@@ -63,6 +35,7 @@ import { onBeforeUnmount, ref, watch } from 'vue';
 import type { Editor } from '@tiptap/vue-3';
 
 import { collectAnchorIds, makeUniqueSlug } from '../utils/editorAnchorSlug';
+import EditorNameMenuForm from './EditorNameMenuForm.vue';
 
 const { t } = useI18n();
 
@@ -113,30 +86,5 @@ const insertAnchor = () => {
   min-width: 24px;
   height: 24px;
   border-radius: 4px;
-}
-.editor-anchor-menu {
-  width: 300px;
-}
-.editor-anchor-menu__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 4px;
-  margin-bottom: 4px;
-}
-.editor-anchor-menu__action {
-  width: 28px;
-  min-width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  color: white;
-}
-.editor-anchor-menu__cancel {
-  background: #a34b4b;
-}
-.editor-anchor-menu__input {
-  padding: 7px 8px 28px;
-  border: 1px solid #808080;
-  border-radius: 8px;
-  background: rgb(var(--v-theme-background));
 }
 </style>

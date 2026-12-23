@@ -10,8 +10,11 @@ export function getUrlFile(id = '', url = '/api/auth/file/'): string {
 export function getUserName(
   user: DtoUser,
   isShowBlockStatus: boolean = true,
+  order: 'first-name-first' | 'last-name-first' = 'first-name-first',
 ): string {
-  let fullName = `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim();
+  const { first_name: firstName = '', last_name: lastName = '' } = user;
+  const parts = order === 'last-name-first' ? [lastName, firstName] : [firstName, lastName];
+  let fullName = parts.join(' ').trim();
 
   if (isShowBlockStatus && !user.is_active) {
     fullName += ` (${i18n.global.t('common.states.blocked')})`;

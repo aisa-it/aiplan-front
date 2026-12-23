@@ -8,6 +8,7 @@ import { createDocLink } from '../../entity-link.helpers';
 import {
   createCurrentDocParts,
   createDocLocationPart,
+  isCurrentDoc,
 } from './doc-message.helpers';
 
 import type { ActivityRenderer } from '../../activity-renderer.types';
@@ -36,13 +37,16 @@ export const renderDocMoved: ActivityRenderer = (activity, context) =>
     ),
   );
 
-export const renderChildDocDeleted: ActivityRenderer = (activity) =>
+export const renderChildDocDeleted: ActivityRenderer = (activity, context) =>
   createActivityMessage(
     createTextPart(
       `${getActivityVerbText(activity.verb)} ${i18n.global.t(
         'docActivity.childDoc',
-      )} ${activity.old_value ?? ''}`,
+      )} `,
     ),
+    isCurrentDoc(context)
+      ? createDocLink(activity, activity.old_entity_detail, activity.old_value ?? '')
+      : createTextPart(activity.old_value ?? ''),
   );
 
 export const renderChildDocRemoved: ActivityRenderer = (activity, context) =>
@@ -57,8 +61,7 @@ export const renderChildDocRemoved: ActivityRenderer = (activity, context) =>
       activity.old_entity_detail,
       activity.old_value ?? '',
     ),
-    createTextPart(i18n.global.t('docActivity.removedFromDoc')),
-    ...createCurrentDocParts(activity, context),
+    ...createCurrentDocParts(activity, context, 'docActivity.removedFromDoc'),
   );
 
 const createChildDocAddedRenderer = (
@@ -76,8 +79,7 @@ const createChildDocAddedRenderer = (
         activity.new_entity_detail,
         activity.new_value ?? '',
       ),
-      createTextPart(i18n.global.t('docActivity.addedToDoc')),
-      ...createCurrentDocParts(activity, context),
+      ...createCurrentDocParts(activity, context, 'docActivity.addedToDoc'),
     );
 
 export const renderChildDocAdded = createChildDocAddedRenderer('added');

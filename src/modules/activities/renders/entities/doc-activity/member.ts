@@ -4,7 +4,7 @@ import {
   createTextPart,
 } from '../../activity-message.helpers';
 import { getActivityUserName } from '../../activity-value.helpers';
-import { createCurrentDocParts } from './doc-message.helpers';
+import { createCurrentDocParts, isCurrentDoc } from './doc-message.helpers';
 
 import type { ActivityRenderer } from '../../activity-renderer.types';
 import type { MessageKey } from '@/i18n';
@@ -46,6 +46,11 @@ const MEMBER_RELATION_KEY: Readonly<
   },
 };
 
+const FEED_PERMISSION_KEY: Record<'reader' | 'editor', Record<DocMemberAction, MessageKey>> = {
+  reader: { added: 'docActivity.feedReadAdded', removed: 'docActivity.feedReadRemoved' },
+  editor: { added: 'docActivity.feedEditAdded', removed: 'docActivity.feedEditRemoved' },
+};
+
 const renderDocMember = (
   kind: DocMemberKind,
   action: DocMemberAction,
@@ -56,13 +61,16 @@ const renderDocMember = (
       ? activity.new_entity_detail
       : activity.old_entity_detail;
     const fallback = isAdded ? activity.new_value : activity.old_value;
+    const inFeed = isCurrentDoc(context);
+    const text = inFeed && kind !== 'watcher' ? FEED_PERMISSION_KEY[kind][action] : MEMBER_TEXT_KEY[kind][action];
+    const relation = inFeed ? '' : i18n.global.t(MEMBER_RELATION_KEY[kind][action]);
 
     return createActivityMessage(
       createTextPart(
-        `${i18n.global.t(MEMBER_TEXT_KEY[kind][action])} ${getActivityUserName(
+        `${i18n.global.t(text)} ${getActivityUserName(
           detail,
           fallback,
-        )}${i18n.global.t(MEMBER_RELATION_KEY[kind][action])}`,
+        )}${relation}`,
       ),
       ...createCurrentDocParts(activity, context),
     );

@@ -25,13 +25,17 @@ import {
 } from './member';
 import {
   renderDocDescription,
+  renderDocDirectory,
   renderDocEditorRole,
+  renderDocPosition,
   renderDocReaderRole,
   renderDocSort,
   renderDocTitle,
 } from './property';
 
-export const renderDocActivity = createActivityRenderer({
+import type { ActivityRenderer } from '../../activity-renderer.types';
+
+const renderDocEvent = createActivityRenderer({
   description: renderDocDescription,
   title: renderDocTitle,
   watchers: {
@@ -67,5 +71,11 @@ export const renderDocActivity = createActivityRenderer({
     added: renderChildDocAdded,
     created: renderChildDocCreated,
   },
+  seq_id: { updated: renderDocPosition, move: renderDocDirectory },
   doc_sort: renderDocSort,
 });
+
+export const renderDocActivity: ActivityRenderer = (activity, context) => {
+  const verb = activity.verb === 'remove' ? 'removed' : activity.verb === 'add' ? 'added' : activity.verb;
+  return renderDocEvent(verb === activity.verb ? activity : { ...activity, verb }, context);
+};

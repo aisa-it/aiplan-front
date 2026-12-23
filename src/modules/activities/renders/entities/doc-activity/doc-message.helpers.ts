@@ -7,17 +7,18 @@ import type { ActivityMessagePart } from '../../activity-renderer.types';
 import type { DtoActivityEventFull } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import type { MessageKey } from '@/i18n';
 
-const isCurrentDoc = (context: ActivityRenderContext) =>
+export const isCurrentDoc = (context: ActivityRenderContext) =>
   context.scope === 'entity' && context.entity.type === 'doc';
 
 export const createCurrentDocParts = (
   activity: DtoActivityEventFull,
   context: ActivityRenderContext,
+  relationKey?: MessageKey,
 ): ActivityMessagePart[] =>
   isCurrentDoc(context)
     ? []
     : [
-        createTextPart(' '),
+        createTextPart(relationKey ? `${i18n.global.t(relationKey)} ` : ' '),
         createDocLink(
           activity,
           activity.doc_detail,

@@ -4,7 +4,7 @@ import {
   createTextPart,
 } from '../../activity-message.helpers';
 import { getDetailString } from '../../activity-value.helpers';
-import { createCurrentDocParts } from './doc-message.helpers';
+import { createCurrentDocParts, isCurrentDoc } from './doc-message.helpers';
 
 import type { ActivityRenderer } from '../../activity-renderer.types';
 
@@ -19,7 +19,7 @@ export const renderDocAttachmentCreated: ActivityRenderer = (
 
   return createActivityMessage(
     createTextPart(
-      i18n.global.t('docActivity.attachmentAdded', { value: assetName }),
+      i18n.global.t(isCurrentDoc(context) ? 'docActivity.attachmentAddedInFeed' : 'docActivity.attachmentAdded', { value: assetName }),
     ),
     ...createCurrentDocParts(activity, context),
   );
@@ -31,8 +31,8 @@ export const renderDocAttachmentDeleted: ActivityRenderer = (
 ) =>
   createActivityMessage(
     createTextPart(
-      i18n.global.t('docActivity.attachmentDeleted', {
-        value: activity.old_value ?? '',
+      i18n.global.t(isCurrentDoc(context) ? 'docActivity.attachmentDeletedInFeed' : 'docActivity.attachmentDeleted', {
+        value: getDetailString(activity.old_entity_detail?.asset, 'name') || activity.old_value || '',
       }),
     ),
     ...createCurrentDocParts(activity, context),
