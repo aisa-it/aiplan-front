@@ -53,7 +53,9 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { storeToRefs } from 'pinia';
 
+import { useUserStore } from 'src/stores/user-store';
 import { useSingleIssueStore } from 'src/stores/single-issue-store';
 import { useNotificationStore } from 'src/stores/notification-store';
 
@@ -83,6 +85,8 @@ const emits = defineEmits<{
 
 const singleIssueStore = useSingleIssueStore();
 const { setNotificationView } = useNotificationStore();
+// сколько длятся «1д» и «1н» — из настроек пользователя
+const { workTime } = storeToRefs(useUserStore());
 
 const duration = ref('');
 const saving = ref(false);
@@ -91,13 +95,13 @@ const saving = ref(false);
 const parsed = computed<number | null | undefined>(() => {
   const text = (duration.value ?? '').trim();
   if (!text) return null;
-  return parseDuration(text) ?? undefined;
+  return parseDuration(text, workTime.value) ?? undefined;
 });
 
-// под полем — введённое в часах: иначе не видно, что день — 8 часов
+// под полем — введённое в часах: иначе не видно, сколько длится день
 const hint = computed(() =>
   typeof parsed.value === 'number'
-    ? `= ${formatMinutes(parsed.value)} (день — 8 часов)`
+    ? `= ${formatMinutes(parsed.value)} (день — ${formatMinutes(workTime.value.day)})`
     : EXAMPLE,
 );
 
@@ -110,7 +114,9 @@ const durationRule = () => {
 
 const onShow = () => {
   duration.value =
-    props.estimate === null ? '' : formatDuration(props.estimate);
+    props.estimate === null
+      ? ''
+      : formatDuration(props.estimate, workTime.value);
 };
 
 const submit = async () => {

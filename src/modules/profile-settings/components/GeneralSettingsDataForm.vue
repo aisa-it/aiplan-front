@@ -195,6 +195,52 @@
     </div>
     <div class="row mobile-block form-userdata__row">
       <div class="col">
+        <h4 class="text-lg font-semibold text-brand-base">
+          Длина рабочего дня
+        </h4>
+        <p class="text-sm text-brand-secondary">
+          Сколько длится ваш рабочий день. Так считается «1д» в оценке и
+          списании времени: при 8ч запись «1д 2ч» — это 10 часов
+        </p>
+      </div>
+      <div class="col form-userdata__col">
+        <q-input
+          v-model="workdayText"
+          :rules="[workdayRule]"
+          class="base-input"
+          data-id="workday-settings"
+          label="Часы и минуты: 8ч, 7ч 30м"
+          hide-bottom-space
+          dense
+        />
+      </div>
+    </div>
+    <div class="row mobile-block form-userdata__row">
+      <div class="col">
+        <h4 class="text-lg font-semibold text-brand-base">
+          Длина рабочей недели
+        </h4>
+        <p class="text-sm text-brand-secondary">
+          Сколько длится ваша рабочая неделя. Так считается «1н». Можно указать
+          в днях: «5д» при дне 8ч — это 40 часов
+        </p>
+      </div>
+      <div class="col form-userdata__col">
+        <q-input
+          ref="workweekInput"
+          v-model="workweekText"
+          :rules="[workweekRule]"
+          :hint="workweekHint"
+          class="base-input"
+          data-id="workweek-settings"
+          label="Дни, часы и минуты: 5д, 40ч"
+          hide-bottom-space
+          dense
+        />
+      </div>
+    </div>
+    <div class="row mobile-block form-userdata__row">
+      <div class="col">
         <h4 class="text-lg font-semibold text-brand-base">Токен</h4>
         <p class="text-sm text-brand-secondary">Токен для авторизации</p>
       </div>
@@ -258,6 +304,7 @@
 // core
 import { onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
+import { QInput } from 'quasar';
 // stores
 import { useUserStore } from 'src/stores/user-store';
 import { useUtilsStore } from 'src/stores/utils-store';
@@ -280,6 +327,7 @@ import {
 import { useFormToken } from '../composables/general-profile-settings/useFormToken';
 import { useFormAvatar } from '../composables/general-profile-settings/useFormAvatar';
 import { useFormUserdata } from '../composables/general-profile-settings/useFormUserdata';
+import { useFormWorkTime } from '../composables/general-profile-settings/useFormWorkTime';
 // utils
 import { getUrlFile } from 'src/utils/helpers';
 // types
@@ -309,6 +357,20 @@ const userInfo = ref({
 const new_email = ref('');
 
 // composables
+// Длина рабочего дня и рабочей недели
+const {
+  workdayText,
+  workweekText,
+  workdayRule,
+  workweekRule,
+  workweekHint,
+  workTimeRequest,
+  fillWorkTime,
+} = useFormWorkTime();
+const workweekInput = ref<QInput | null>(null);
+// дни недели считаются по длине дня: при её смене неделю надо проверить заново
+watch(workdayText, () => workweekInput.value?.validate());
+
 // Форма настроек пользователя
 const {
   isUploaderOpen,
@@ -319,7 +381,7 @@ const {
   validateTelegramId,
   handleUpdateUserName,
   updateCurrentUser,
-} = useFormUserdata(userInfo);
+} = useFormUserdata(userInfo, { workTimeRequest, fillWorkTime });
 // Аватар в форме пользователя
 const { loading, handleRefreshAvatar, deleteUserAvatar } =
   useFormAvatar(userInfo);

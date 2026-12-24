@@ -10,10 +10,18 @@ import {
 } from 'src/constants/notifications';
 import { getFirstSymbol } from 'src/utils/helpers';
 import { IUser } from 'src/interfaces/users';
+import { IUserWorkTime } from 'src/stores/user-store';
 import { PromiseError } from '../../types/promise-error';
+
+// Длина рабочего дня и недели: минуты для запроса и перечитывание полей после сохранения
+interface IWorkTimeFields {
+  workTimeRequest: () => IUserWorkTime;
+  fillWorkTime: () => void;
+}
 
 export const useFormUserdata = (
   userInfo: Ref<Partial<IUser>>,
+  workTime: IWorkTimeFields,
 ) => {
   // Основные данные пользователя
   const userStore = useUserStore();
@@ -65,8 +73,11 @@ export const useFormUserdata = (
           ? 0
           : +userInfo.value.telegram_id,
         user_timezone: userInfo.value.user_timezone,
+        ...workTime.workTimeRequest(),
       })
       .then(() => {
+        // «40ч» при дне 6ч после сохранения читается как «6д 4ч»
+        workTime.fillWorkTime();
         showNotification('success', SUCCESS_UPDATE_DATA);
       })
       .catch((error: PromiseError) => {

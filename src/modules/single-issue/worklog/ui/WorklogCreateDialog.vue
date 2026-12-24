@@ -197,7 +197,7 @@ const minDate = () =>
 const dateOptions = (day: string) => day >= minDate();
 
 const durationRule = (val: string) => {
-  const minutes = parseDuration(val ?? '');
+  const minutes = parseDuration(val ?? '', userStore.workTime);
   if (minutes === null) return 'Например: 1ч 30м';
   if (minutes < 1) return 'Не меньше минуты';
   if (minutes > MAX_WORKLOG_MINUTES)
@@ -280,7 +280,7 @@ const submitUpdate = async (
 };
 
 const submit = async () => {
-  const minutes = parseDuration(duration.value);
+  const minutes = parseDuration(duration.value, userStore.workTime);
   const workDay = toIsoDate(workDate.value);
   if (!minutes || !workDay) return;
 

@@ -1,15 +1,19 @@
 import { HistoryEntry } from '../types';
 import aiplan from 'src/utils/aiplan';
+import { useUserStore } from 'src/stores/user-store';
 import {
   formatDuration,
   formatMinutes,
 } from 'src/modules/single-issue/worklog/utils/duration';
 
-// значение события — минуты строкой; пустое — оценки нет
+// значение события — минуты строкой; пустое — оценки нет.
+// Дни считаются по рабочему дню того, кто смотрит ленту.
 const toDuration = (value: string | null): string => {
   if (value === null || value === '' || value === '<nil>') return '';
   const minutes = Number(value);
-  return Number.isFinite(minutes) ? formatDuration(minutes) : '';
+  return Number.isFinite(minutes)
+    ? formatDuration(minutes, useUserStore().workTime)
+    : '';
 };
 
 export function renderEstimateTime(m: HistoryEntry): string | undefined {

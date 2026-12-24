@@ -19,6 +19,17 @@ import {
   DtoWorkspaceMember,
   DtoProjectMember,
 } from '@aisa-it/aiplan-api-ts/src/data-contracts';
+import {
+  DEFAULT_WORK_TIME,
+  WorkTime,
+} from 'src/modules/single-issue/worklog/utils/duration';
+
+// Длина рабочего дня и рабочей недели пользователя, минуты.
+// В типах клиента aiplan-api-ts этих полей ещё нет.
+export interface IUserWorkTime {
+  workday_minutes?: number;
+  workweek_minutes?: number;
+}
 
 const usersApi = new (withInterceptors(Users))();
 const workspaceApi = new (withInterceptors(Workspace))();
@@ -55,6 +66,16 @@ export const useUserStore = defineStore('user-store', {
         : 'light';
       const userTheme = this.user?.theme?.dark ? 'dark' : 'light';
       return this.user?.theme?.system ? theme : userTheme;
+    },
+
+    // Сколько длятся «1д» и «1н» у текущего пользователя. Нет пользователя или
+    // полей в ответе сервера — значения по умолчанию.
+    workTime(): WorkTime {
+      const user = this.user as (DtoUser & IUserWorkTime) | undefined;
+      return {
+        day: user?.workday_minutes || DEFAULT_WORK_TIME.day,
+        week: user?.workweek_minutes || DEFAULT_WORK_TIME.week,
+      };
     },
   },
   actions: {
@@ -191,7 +212,9 @@ export const useUserStore = defineStore('user-store', {
       return usersApi.updateUserOnBoard(data);
     },
 
-    async updateCurrentUser(data: AiplanUserUpdateRequest): Promise<DtoUser> {
+    async updateCurrentUser(
+      data: AiplanUserUpdateRequest & IUserWorkTime,
+    ): Promise<DtoUser> {
       return usersApi
         .updateCurrentUser(data)
         .then((res) => (this.user = res.data));

@@ -208,7 +208,8 @@ const emits = defineEmits<{
 }>();
 
 const { getProjectRole, hasPermissionByIssue } = useRolesStore();
-const { user } = storeToRefs(useUserStore());
+// workTime — сколько длится «1д» у смотрящего
+const { user, workTime } = storeToRefs(useUserStore());
 const { currentWorkspaceSlug } = storeToRefs(useWorkspaceStore());
 const singleIssueStore = useSingleIssueStore();
 const { issueData: issue } = storeToRefs(singleIssueStore);
@@ -290,10 +291,16 @@ const isOverrun = computed(
   () => remaining.value !== null && remaining.value < 0,
 );
 
-const spentLabel = computed(() => formatDuration(spent.value));
-const estimateLabel = computed(() => formatDuration(estimate.value ?? 0));
-const remainingLabel = computed(() => formatDuration(remaining.value ?? 0));
-const overrunLabel = computed(() => formatDuration(-(remaining.value ?? 0)));
+const spentLabel = computed(() => formatDuration(spent.value, workTime.value));
+const estimateLabel = computed(() =>
+  formatDuration(estimate.value ?? 0, workTime.value),
+);
+const remainingLabel = computed(() =>
+  formatDuration(remaining.value ?? 0, workTime.value),
+);
+const overrunLabel = computed(() =>
+  formatDuration(-(remaining.value ?? 0), workTime.value),
+);
 
 // в свёрнутой панели: «затрачено / оценка», без оценки — только затрачено
 const summaryLabel = computed(() => {
