@@ -5,6 +5,19 @@
     <v-main :class="{ 'aidoc-main': onAidocPage }">
       <router-view />
     </v-main>
+    <FormEditorDialog
+      v-if="formEditor && workspaceStore.currentWorkspaceSlug"
+      :key="workspaceStore.currentWorkspaceSlug"
+      :workspace-slug="workspaceStore.currentWorkspaceSlug"
+      :form-slug="formEditor.slug"
+      @close="formEditor = null"
+    />
+    <DeleteFormDialog
+      v-if="formToDelete"
+      v-model="formToDelete"
+      :deleting="deleting"
+      @confirm="confirmDeleteForm"
+    />
     <SprintEditorDialog
       v-if="sprintTarget && workspaceId"
       :target="sprintTarget"
@@ -34,7 +47,8 @@ import { isAidocRoute } from '@/modules/aidoc/model/aidoc-route'
 import MainHeader from '@/components/headers/MainHeader.vue'
 import MainSidebar from '@/components/sidebar/MainSidebar.vue'
 import { useBreadcrumbs } from '@/composables/useBreadcrumbs'
-import { createFormHandlerKey } from '@/modules/forms/composables/form-create-handler'
+import DeleteFormDialog from '@/modules/forms/components/DeleteFormDialog.vue'
+import { provideFormManagement } from '@/modules/forms/composables/useFormManagement'
 import { useReleaseNotes } from '@/modules/release-notes/composables/useReleaseNotes'
 import { openReleaseNotesKey } from '@/modules/release-notes/model/release-notes-events'
 import { openSprintEditorKey, sprintChangedKey, type SprintEditorTarget } from '@/modules/sprints/model/sprint-editor'
@@ -42,6 +56,9 @@ import { useWorkspaceStore } from '@/stores/workspace-store'
 import { useUserStore } from '@/stores/user-store'
 import { checkPermissionByWs } from '@/utils/permissions'
 
+const FormEditorDialog = defineAsyncComponent(
+  () => import('@/modules/forms/components/FormEditorDialog.vue'),
+)
 const { setBreadcrumbs, addBreadcrumb, reset } = useBreadcrumbs()
 const mobileMenuOpen = ref(false)
 const route = useRoute()
@@ -52,7 +69,8 @@ function toggleMenu() {
   const menu = onAidocPage.value ? aidocMenuOpen : mobileMenuOpen
   menu.value = !menu.value
 }
-provide(createFormHandlerKey, shallowRef<(() => void) | null>(null))
+
+const { formEditor, formToDelete, deleting, confirmDeleteForm } = provideFormManagement()
 provide(createAidocHandlerKey, shallowRef<(() => void) | null>(null))
 
 const ReleaseNotesDialog = defineAsyncComponent(() => import('@/modules/release-notes/components/ReleaseNotesDialog.vue'))

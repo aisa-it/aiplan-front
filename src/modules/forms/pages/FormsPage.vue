@@ -66,7 +66,7 @@
           :color="actionIconColor"
           variant="text"
           density="compact"
-          @click.stop="formEditor = { slug: item.slug }"
+          @click.stop="item.slug && openFormEditor(item.slug)"
         >
           <EditIcon color="currentColor" aria-hidden="true" />
         </v-btn>
@@ -81,7 +81,7 @@
           :color="actionIconColor"
           variant="text"
           density="compact"
-          @click.stop="formToDelete = item"
+          @click.stop="requestDeleteForm(item)"
         >
           <BinIcon color="currentColor" aria-hidden="true" />
         </v-btn>
@@ -96,27 +96,13 @@
         />
       </template>
     </v-data-table>
-
-    <FormEditorDialog
-      v-if="formEditor"
-      :workspace-slug="workspaceSlug"
-      :form-slug="formEditor.slug"
-      @saved="refresh"
-      @close="formEditor = null"
-    />
-
-    <DeleteFormDialog
-      v-model="formToDelete"
-      :deleting="deleting"
-      @confirm="confirmDelete"
-    />
   </section>
 </template>
 
 <script setup lang="ts">
 import type { DtoFormLight } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import dayjs from 'dayjs';
-import { computed, inject, onScopeDispose, ref, toRef, watch } from 'vue';
+import { computed, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRouter } from 'vue-router';
 import { useTheme } from 'vuetify';
@@ -125,10 +111,7 @@ import EditIcon from '@/components/icons/EditIcon.vue';
 import LinkIcon from '@/components/icons/LinkIcon.vue';
 import PaginationDefault from '@/components/pagination/PaginationDefault.vue';
 import BinIcon from '@/components/sidebar/icons/BinIcon.vue';
-import { toast } from '@/modules/toast/toast';
-import DeleteFormDialog from '../components/DeleteFormDialog.vue';
-import FormEditorDialog from '../components/FormEditorDialog.vue';
-import { createFormHandlerKey } from '../composables/form-create-handler';
+import { useFormManagement } from '../composables/useFormManagement';
 import { useFormsList } from '../composables/useFormsList';
 
 const props = defineProps<{ workspaceSlug: string }>();
@@ -139,24 +122,12 @@ const actionIconColor = computed(() =>
   theme.current.value.dark ? '#fff' : 'icon',
 );
 
-const { searchQuery, filteredForms, loading, loadFailed, deleting, deleteForm, refresh } =
+const { searchQuery, filteredForms, loading, loadFailed } =
   useFormsList(toRef(props, 'workspaceSlug'));
+const { deleting, openFormEditor, requestDeleteForm, copyFormLink } = useFormManagement();
 
 const page = ref(1);
 const rowsPerPage = ref(10);
-const formToDelete = ref<DtoFormLight | null>(null);
-const formEditor = ref<{ slug?: string } | null>(null);
-
-const createFormHandler = inject(createFormHandlerKey, null);
-if (createFormHandler) {
-  const openCreateForm = () => {
-    formEditor.value ??= {};
-  };
-  createFormHandler.value = openCreateForm;
-  onScopeDispose(() => {
-    if (createFormHandler.value === openCreateForm) createFormHandler.value = null;
-  });
-}
 
 const headers = computed(() => [
   { key: 'title', title: t('forms.columns.title'), sortable: true },
@@ -197,8 +168,6 @@ watch(
   () => props.workspaceSlug,
   () => {
     page.value = 1;
-    formToDelete.value = null;
-    formEditor.value = null;
   },
 );
 
@@ -211,26 +180,6 @@ function formAnswersLocation(formSlug: string) {
 
 function openFormAnswers(_event: MouseEvent, { item }: { item: DtoFormLight }) {
   if (item.slug) void router.push(formAnswersLocation(item.slug));
-}
-
-async function copyFormLink(formSlug?: string) {
-  if (!formSlug) return;
-
-  const workspace = encodeURIComponent(props.workspaceSlug);
-  const slug = encodeURIComponent(formSlug);
-  try {
-    await navigator.clipboard.writeText(`${location.origin}/f/${workspace}/${slug}`);
-  } catch {
-    toast.error(t('forms.copyError'));
-  }
-}
-
-async function confirmDelete() {
-  const form = formToDelete.value;
-  if (!form?.slug || !(await deleteForm(form.slug))) return;
-
-  if (formToDelete.value === form) formToDelete.value = null;
-  toast.success(t('forms.deleteDialog.success'));
 }
 </script>
 

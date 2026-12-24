@@ -1,14 +1,15 @@
 import type { DtoFormLight } from '@aisa-it/aiplan-api-ts/src/data-contracts';
+import { useEventBus } from '@vueuse/core';
 import { computed, ref, watch, type Ref } from 'vue';
 
 import { FormService } from '../api/forms.service';
+import { formChangedEvent } from '../model/form.events';
 
 export function useFormsList(workspaceSlug: Ref<string>) {
   const forms = ref<DtoFormLight[]>([]);
   const searchQuery = ref<string | null>('');
   const loading = ref(false);
   const loadFailed = ref(false);
-  const deleting = ref(false);
   const refreshCount = ref(0);
 
   const filteredForms = computed(() => {
@@ -43,29 +44,13 @@ export function useFormsList(workspaceSlug: Ref<string>) {
     { immediate: true },
   );
 
-  async function deleteForm(formSlug: string) {
-    if (deleting.value) return false;
-
-    const slug = workspaceSlug.value;
-    deleting.value = true;
-    try {
-      await FormService.deleteForm(slug, formSlug);
-      if (slug === workspaceSlug.value) {
-        forms.value = forms.value.filter((form) => form.slug !== formSlug);
-        refresh();
-      }
-      return true;
-    } catch {
-      // Ошибку запроса показывает общий interceptor.
-      return false;
-    } finally {
-      deleting.value = false;
+  useEventBus(formChangedEvent).on((change) => {
+    if (change.workspaceSlug !== workspaceSlug.value) return;
+    if (change.type === 'deleted') {
+      forms.value = forms.value.filter((form) => form.slug !== change.formSlug);
     }
-  }
-
-  function refresh() {
     refreshCount.value++;
-  }
+  });
 
-  return { searchQuery, filteredForms, loading, loadFailed, deleting, deleteForm, refresh };
+  return { searchQuery, filteredForms, loading, loadFailed };
 }

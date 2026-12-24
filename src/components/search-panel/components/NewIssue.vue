@@ -5,7 +5,12 @@
     :ripple="false"
     class="new-issue-btn"
     data-tour="create-issue"
-    :disabled="!workspaceSlug || isWorkspaceLoading || (isFormsPage && !createFormHandler) || (isAidocPage && !createAidocHandler)"
+    :disabled="
+      !workspaceSlug ||
+      isWorkspaceLoading ||
+      (isFormsPage && !canCreateForm) ||
+      (isAidocPage && !createAidocHandler)
+    "
     @click="openDialog"
   >
     <AddIcon />
@@ -28,7 +33,7 @@ import { useRoute } from 'vue-router';
 import AddIcon from '@/components/icons/AddIcon.vue';
 import { createAidocHandlerKey } from '@/modules/aidoc/model/aidoc-create-handler';
 import { isAidocRoute } from '@/modules/aidoc/model/aidoc-route';
-import { createFormHandlerKey } from '@/modules/forms/composables/form-create-handler';
+import { useFormManagement } from '@/modules/forms/composables/useFormManagement';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import { getStringParam } from '@/utils/object';
 
@@ -39,7 +44,7 @@ const IssueCreationDialog = defineAsyncComponent(
 
 const { t } = useI18n();
 const route = useRoute();
-const createFormHandler = inject(createFormHandlerKey, null);
+const { canCreateForm, openFormEditor } = useFormManagement();
 const isFormsPage = computed(() => route.name === 'forms');
 const createAidocHandler = inject(createAidocHandlerKey, null);
 const isAidocPage = computed(() => isAidocRoute(route.name));
@@ -63,7 +68,7 @@ const openDialog = () => {
   }
 
   if (isFormsPage.value) {
-    createFormHandler?.value?.();
+    openFormEditor();
     return;
   }
 

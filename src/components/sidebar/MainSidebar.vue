@@ -170,6 +170,7 @@ import { openFeedbackDialogKey } from '@/modules/feedback/model/feedback-events'
 import { useSidebarResize } from './composables/useSidebarResize';
 import { useSidebarSections } from './composables/useSidebarSections';
 import { useSidebarSortable } from './composables/useSidebarSortable';
+import { formChangedEvent } from '@/modules/forms/model/form.events';
 
 const props = defineProps<{ mobileOpen: boolean }>();
 const emit = defineEmits<{ 'update:mobileOpen': [value: boolean] }>();
@@ -219,6 +220,7 @@ const sprintNotificationsWorkspace = ref<string | null>(null);
 const popupOpen = ref<Record<SidebarSectionId, boolean>>({
   projects: false,
   sprints: false,
+  forms: false,
 });
 const sidebarMain = ref<HTMLElement | null>(null);
 const { ignoreNextClick } = useSidebarSortable(
@@ -249,13 +251,18 @@ const {
   openSprintNotifications,
 );
 watch(() => route.fullPath, onNavigate);
+useEventBus(formChangedEvent).on(({ workspaceSlug }) => {
+  if (currentWorkspaceSlug.value === workspaceSlug) {
+    void workspaceStore.getWorkspaceSummary(workspaceSlug).catch(() => {});
+  }
+});
 watch(
   currentWorkspaceSlug,
   (slug) => {
     notificationTarget.value = null;
     sprintNotificationsWorkspace.value = null;
     isJiraImportOpen.value = false;
-    if (slug) workspaceStore.getWorkspaceSummary(slug);
+    if (slug) void workspaceStore.getWorkspaceSummary(slug).catch(() => {});
   },
   { immediate: true },
 );
@@ -298,9 +305,11 @@ function openSprintNotifications() {
 function onNavigate() {
   popupOpen.value.projects = false;
   popupOpen.value.sprints = false;
+  popupOpen.value.forms = false;
   closeMobile();
 }
 function isActive(id: SidebarSectionId) {
+  if (id === 'forms') return route.name === 'forms' || route.name === 'form-answers';
   return id === 'projects'
     ? route.name === 'workspace-projects' || route.path.includes('/projects/')
     : route.name === 'sprint' || route.name === 'sprints';
