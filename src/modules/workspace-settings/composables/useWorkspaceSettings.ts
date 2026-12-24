@@ -41,6 +41,7 @@ const normalizeDescription = (html?: string) =>
 export function useWorkspaceSettings(
   slug: string,
   workspace: () => DtoWorkspace,
+  inAdminPanel = false,
 ) {
   const { t } = useI18n();
   const userStore = useUserStore();
@@ -48,7 +49,7 @@ export function useWorkspaceSettings(
   const workspacesStore = useWorkspacesStore();
   const controller = new AbortController();
   const { signal } = controller;
-  const departWorkspace = useWorkspaceDeparture(slug, signal);
+  const departWorkspace = useWorkspaceDeparture();
   const isCurrent = () =>
     !signal.aborted && workspaceStore.currentWorkspaceSlug === slug;
   onScopeDispose(() => controller.abort());
@@ -306,7 +307,7 @@ export function useWorkspaceSettings(
     perform('delete', canDelete.value, async () => {
       await workspaceApi.deleteWorkspace(slug, { signal });
       if (isCurrent()) toast.success(t('workspaceSettings.deleted'));
-      await departWorkspace();
+      await departWorkspace(slug, signal, inAdminPanel);
     });
 
   return {

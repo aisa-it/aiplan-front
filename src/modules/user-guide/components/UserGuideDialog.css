@@ -1,0 +1,199 @@
+.user-guide-dialog :deep(.v-overlay__content) {
+  width: calc(100vw - 425px);
+  height: 90dvh;
+}
+
+.user-guide-card.v-card {
+  border: 1px solid rgb(var(--v-theme-border));
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.user-guide-toolbar {
+  display: flex;
+  flex: 0 0 50px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border-bottom: 1px solid rgb(var(--v-theme-border));
+}
+
+.user-guide-title {
+  flex: 1;
+  min-width: 0;
+  margin-inline-start: 4px;
+  font-size: 24px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.user-guide-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.user-guide-contents {
+  display: flex;
+  flex: 0 0 200px;
+  flex-direction: column;
+  width: 200px;
+  min-height: 0;
+  border-inline-end: 1px solid rgb(var(--v-theme-border));
+  background: rgb(var(--v-theme-surface));
+}
+
+.user-guide-body--narrow .user-guide-contents {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 2;
+}
+
+.user-guide-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.user-guide-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding-inline: 8px;
+  border-bottom: 1px solid rgb(var(--v-theme-border));
+}
+
+.user-guide-search:focus-within {
+  border-color: rgb(var(--v-theme-primary));
+}
+
+.user-guide-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  outline: none;
+}
+
+.user-guide-contents-scroll,
+.user-guide-reading {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.user-guide-reading:focus {
+  outline: none;
+}
+
+.user-guide-search-message {
+  padding: 8px 12px;
+}
+
+.user-guide-state {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.guide-article {
+  padding: 14px 20px 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.guide-article :deep(:is(h1, h2, h3, h4, h5, h6)) {
+  color: inherit;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.guide-article :deep(h1) { font-size: 32px; }
+.guide-article :deep(h2) { font-size: 26px; }
+.guide-article :deep(h3) { font-size: 22px; }
+.guide-article :deep(h4) { font-size: 20px; }
+.guide-article :deep(:is(h5, h6)) { font-size: 18px; }
+
+.guide-article :deep(:is(p, ul, ol, pre, blockquote, .guide-article-table)) {
+  margin-block-end: 1em;
+}
+
+.guide-article :deep(:is(ul, ol)) {
+  padding-inline-start: 40px;
+}
+
+.guide-article :deep(ul) { list-style-type: disc; }
+.guide-article :deep(ol) { list-style-type: decimal; }
+
+.guide-article :deep(a) {
+  color: rgb(var(--v-theme-primary));
+  text-decoration: underline;
+}
+
+.guide-article :deep(img) {
+  max-width: 100%;
+  height: auto;
+}
+
+.guide-article :deep(code) {
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: #ececef;
+}
+
+.v-theme--dark .guide-article :deep(code) {
+  background: #4c4b51;
+}
+
+.guide-article :deep(:is(pre, .guide-article-table)) {
+  overflow-x: auto;
+}
+
+.guide-article :deep(pre) {
+  white-space: pre-wrap;
+}
+
+.guide-article :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.guide-article :deep(:is(td, th)) {
+  min-width: 100px;
+  padding: 5px 8px;
+  border: 1px solid rgb(var(--v-theme-border));
+}
+
+.guide-article :deep(:is(td, th):first-child) {
+  min-width: 0;
+}
+
+@media (max-width: 1000px) {
+  .user-guide-dialog :deep(.v-overlay__content) { width: calc(100vw - 125px); }
+  .user-guide-title { font-size: 18px; }
+}
+
+@media (max-width: 600px) {
+  .user-guide-dialog :deep(.v-overlay__content) {
+    width: calc(100vw - 25px);
+    max-width: calc(100vw - 25px);
+    margin-inline: 0;
+  }
+
+  .user-guide-toolbar { gap: 0; }
+  .user-guide-title { font-size: 16px; }
+  .guide-article { padding-inline: 14px; }
+  .guide-article :deep(h1) { font-size: 22px; }
+  .guide-article :deep(h2) { font-size: 20px; }
+  .guide-article :deep(h3) { font-size: 18px; }
+  .guide-article :deep(:is(h4, h5, h6)) { font-size: 16px; }
+}

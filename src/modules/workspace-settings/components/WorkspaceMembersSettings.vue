@@ -6,8 +6,6 @@
       v-model:page-size="pageSize"
       :title="t('workspaceSettings.tabs.members')"
       :count-label="workspaceCount ? t('workspaceSettings.members.count', { count: workspaceCount }) : undefined"
-      :workspace-slug="slug"
-      :current-user-id="currentUser?.id"
       :rows="rows"
       :filtered-count="filteredCount"
       :sort-by="sortBy"
@@ -180,6 +178,7 @@ const props = defineProps<{
   slug: string;
   workspace: DtoWorkspace;
   active: boolean;
+  inAdminPanel?: boolean;
 }>();
 const { t } = useI18n();
 const {
@@ -212,6 +211,7 @@ const {
   props.slug,
   () => props.workspace,
   () => props.active,
+  props.inAdminPanel,
 );
 const isCurrentUser = (member: WorkspaceMember) =>
   Boolean(

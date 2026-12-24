@@ -159,6 +159,8 @@ function reloadIssues() {
   return groupBy.value ? grouped.retry() : controller.load();
 }
 
+defineExpose({ reload: reloadIssues });
+
 useEventBus(issueCreatedEvent).on(({ workspaceSlug, projectId }) => {
   if (
     workspaceSlug !== props.workspaceSlug ||

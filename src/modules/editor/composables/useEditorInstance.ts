@@ -8,6 +8,7 @@ export function useEditorInstance(options: UseEditorInstanceOptions) {
   const editor = shallowRef<Editor | null>(null);
   const normalize = options.normalizeContent ?? ((html: string) => html);
   let synchronizedContent = normalize(options.content());
+  let emittedContent: string | undefined;
 
   onMounted(() => {
     editor.value = new Editor({
@@ -21,13 +22,15 @@ export function useEditorInstance(options: UseEditorInstanceOptions) {
       },
       onUpdate: ({ editor: updatedEditor }) => {
         synchronizedContent = getEditorHtml(updatedEditor);
-        options.onUpdate(synchronizedContent);
+        emittedContent = options.serializeContent?.(synchronizedContent) ?? synchronizedContent;
+        options.onUpdate(emittedContent);
       },
     });
   });
 
   watch(options.content, (incomingContent) => {
-    if (!editor.value) return;
+    if (!editor.value || incomingContent === emittedContent) return;
+    emittedContent = undefined;
     const content = normalize(incomingContent);
 
     if (content === synchronizedContent) return;

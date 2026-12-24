@@ -1,8 +1,16 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { adminPanelRoute } from '@/modules/admin-panel/routes';
 import { getStringParam } from '@/utils/object';
+import {
+  AQL_SEARCH_ROUTE,
+  FILTER_SEARCH_ROUTE,
+} from '@/modules/search-issues/model/search-entry';
 import { applyLoadedProject } from './guards/load-project.guard';
-import { startRouteLoad } from './guards/route-load';
+import {
+  finishRouteLoad,
+  startRouteLoad,
+  trackProgrammaticNavigation,
+} from './guards/route-load';
 import { workspaceSettingsGuard } from './guards/workspace-settings.guard';
 import {
   loadUserDataGuard,
@@ -34,6 +42,18 @@ const router = createRouter({
           beforeEnter: redirectToWorkspaceGuard,
         },
         {
+          path: 's',
+          name: AQL_SEARCH_ROUTE,
+          component: () => import('@/pages/GeneralWorkspacePage.vue'),
+          beforeEnter: redirectToWorkspaceGuard,
+        },
+        {
+          path: 'filters/:filterId',
+          name: FILTER_SEARCH_ROUTE,
+          component: () => import('@/pages/GeneralWorkspacePage.vue'),
+          beforeEnter: redirectToWorkspaceGuard,
+        },
+        {
           path: ':workspace',
           name: 'general-workspace',
           component: () => import('@/pages/GeneralWorkspacePage.vue'),
@@ -50,9 +70,18 @@ const router = createRouter({
           }),
         },
         {
+          path: ':workspace/user-activities/:id',
+          name: 'user-activities',
+          component: () => import('@/modules/activities/pages/UserActivitiesPage.vue'),
+          props: (route) => ({
+            userId: getStringParam(route.params.id),
+          }),
+        },
+        {
           path: ':workspace/settings',
           name: 'workspace-settings',
-          component: () => import('@/modules/workspace-settings/pages/WorkspaceSettingsPage.vue'),
+          component: () =>
+            import('@/modules/workspace-settings/pages/WorkspaceSettingsPage.vue'),
           props: (route) => ({ slug: getStringParam(route.params.workspace) }),
         },
         {
@@ -71,6 +100,16 @@ const router = createRouter({
             workspaceSlug: getStringParam(route.params.workspace),
             formSlug: getStringParam(route.params.formSlug),
           }),
+        },
+        {
+          path: ':workspace/aidoc/:docPath+',
+          name: 'doc',
+          component: () => import('@/modules/aidoc/pages/AidocPage.vue'),
+        },
+        {
+          path: ':workspace/aidoc',
+          name: 'aidoc',
+          component: () => import('@/modules/aidoc/pages/AidocPage.vue'),
         },
         // TODO: стенд для теста редактора, убрать после переноса страницы AIDOC
         {
@@ -126,6 +165,14 @@ const router = createRouter({
     },
     adminPanelRoute,
     {
+      path: '/d/:workspaceSlug/:docId',
+      name: 'aidoc-short-link',
+      redirect: ({ params }) => ({
+        name: 'doc',
+        params: { workspace: params.workspaceSlug, docPath: params.docId },
+      }),
+    },
+    {
       path: '/f/:workspaceSlug/:slug',
       name: 'form-fill',
       component: () => import('@/modules/forms/pages/FormFillPage.vue'),
@@ -153,11 +200,17 @@ const router = createRouter({
   ],
 });
 
+trackProgrammaticNavigation(router);
 router.beforeEach(startRouteLoad);
 router.beforeEach(globalGuard);
 router.beforeResolve(loadWorkspaceGuard);
 router.beforeResolve(workspaceSettingsGuard);
 router.beforeResolve(resolveProjectGuard);
 router.afterEach(applyLoadedProject);
+router.afterEach(finishRouteLoad);
+router.onError((error, to) => {
+  finishRouteLoad(to);
+  console.error(error);
+});
 
 export default router;

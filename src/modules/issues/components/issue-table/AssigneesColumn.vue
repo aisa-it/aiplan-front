@@ -1,6 +1,5 @@
 <template>
   <div class="isolate flex items-center justify-center -space-x-2.5">
-    <!-- TODO: переходить к активностям исполнителя после переноса страницы. -->
     <span
       v-for="(user, index) in users"
       :key="user.id"
@@ -8,7 +7,7 @@
       :style="{ zIndex: (users?.length ?? 0) - index }"
       @click.stop
     >
-      <UserAvatarMenu :user="user" />
+      <UserAvatarMenu :user="user" navigate-to-activity />
     </span>
   </div>
 </template>

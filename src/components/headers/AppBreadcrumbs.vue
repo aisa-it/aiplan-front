@@ -20,6 +20,7 @@
         <span v-else-if="visibleItems[index]?.icon === 'project' && project?.emoji" aria-hidden="true" class="shrink-0">
           {{ formatProjectEmoji(project.emoji) }}
         </span>
+        <AIDocIcon v-else-if="visibleItems[index]?.icon === 'aidoc'" :width="18" :height="18" class="shrink-0" />
         <SettingsIcon v-else-if="visibleItems[index]?.icon === 'settings'" :width="18" :height="18" color="currentColor" class="shrink-0" />
         <HomeIcon
           v-else-if="visibleItems[index]?.icon === 'home'"
@@ -38,6 +39,8 @@ import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import AIDocIcon from '@/components/icons/AIDocIcon.vue'
+import { isAidocRoute } from '@/modules/aidoc/model/aidoc-route'
 import HomeIcon from '@/components/icons/HomeIcon.vue'
 import SettingsIcon from '@/components/icons/SettingsIcon.vue'
 import WorkspaceAvatar from '@/components/select-workspace/components/WorkspaceAvatar.vue'
@@ -57,7 +60,8 @@ const { t } = useI18n()
 const { workspaceInfo } = storeToRefs(useWorkspaceStore())
 const { project } = storeToRefs(useProjectStore())
 const visibleItems = computed<BreadcrumbItem[]>(() => {
-  if (route.name !== 'workspace-settings' && route.name !== 'project-settings') {
+  const aidoc = isAidocRoute(route.name)
+  if (!aidoc && route.name !== 'workspace-settings' && route.name !== 'project-settings') {
     return [...items.value]
   }
 
@@ -66,8 +70,13 @@ const visibleItems = computed<BreadcrumbItem[]>(() => {
   const trail: BreadcrumbItem[] = [{
     title: workspaceInfo.value?.name ?? workspace,
     to: router.resolve({ name: 'general-workspace', params: { workspace } }).fullPath,
-    icon: 'workspace',
+    icon: aidoc ? undefined : 'workspace',
   }]
+
+  if (aidoc) {
+    trail.push({ title: t('aidoc.title'), icon: 'aidoc' })
+    return trail
+  }
 
   if (route.name === 'project-settings' && project.value) {
     const target = getProjectRoute(workspace, project.value)

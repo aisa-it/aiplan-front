@@ -21,6 +21,7 @@ export function useWorkspaceMembers(
   slug: string,
   workspace: () => DtoWorkspace,
   active: () => boolean,
+  inAdminPanel = false,
 ) {
   const { t } = useI18n();
   const userStore = useUserStore();
@@ -28,7 +29,7 @@ export function useWorkspaceMembers(
   const actionController = new AbortController();
   const { signal } = actionController;
   onScopeDispose(() => actionController.abort());
-  const departWorkspace = useWorkspaceDeparture(slug, signal);
+  const departWorkspace = useWorkspaceDeparture();
 
   const roleOptions = useMemberRoles();
   const roleTitle = (role?: number) =>
@@ -155,7 +156,7 @@ export function useWorkspaceMembers(
     return perform('leave', async () => {
       await workspaceApi.deleteWorkspaceMember(slug, id, { signal });
       if (!signal.aborted) toast.success(t('workspaceSettings.members.left'));
-      await departWorkspace();
+      await departWorkspace(slug, signal, inAdminPanel);
     });
   };
 

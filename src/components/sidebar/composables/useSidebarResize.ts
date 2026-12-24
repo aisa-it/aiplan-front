@@ -1,10 +1,9 @@
 import { onBeforeUnmount, ref, type Ref } from 'vue';
-import type { SidebarSectionId } from './useSidebarPreferences';
 
-export function useSidebarResize(
+export function useSidebarResize<Section extends string>(
   sidebarWidth: Ref<number>,
   viewportWidth: Ref<number>,
-  weights: Ref<Record<SidebarSectionId, number>>,
+  weights: Ref<Record<Section, number>>,
 ) {
   const isWidthResizing = ref(false);
   const isHeightResizing = ref(false);
@@ -78,8 +77,8 @@ export function useSidebarResize(
 
   function startHeightResize(
     event: PointerEvent,
-    current: SidebarSectionId,
-    previous: SidebarSectionId,
+    current: Section,
+    previous: Section,
   ) {
     if (event.button !== 0) return;
     event.preventDefault();

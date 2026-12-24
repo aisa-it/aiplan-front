@@ -87,6 +87,7 @@ import type { VForm } from 'vuetify/components';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { AuthLayout } from '@/modules/auth';
+import { getPendingSearchPath } from '@/modules/search-issues/model/search-entry';
 import { useUserStore } from '@/stores/user-store';
 import { useWorkspacesStore } from '@/stores/workspaces-store';
 import { useProfileValidationRules } from '@/modules/profile/composables/useProfileValidationRules';
@@ -140,6 +141,11 @@ const syncUserData = () => {
 };
 
 const navigateToNext = async () => {
+  const pendingSearch = getPendingSearchPath(router);
+  if (pendingSearch) {
+    await router.replace(pendingSearch);
+    return;
+  }
   try {
     await workspacesStore.getUserWorkspaces();
     const slug =

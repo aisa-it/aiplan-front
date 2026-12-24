@@ -15,12 +15,18 @@
         :aria-disabled="item.disabledReason ? true : undefined"
         @click="item.disabledReason ? $event.stopPropagation() : item.onClick?.()"
       >
+        <span
+          v-if="typeof item.icon === 'string'"
+          class="material-symbols-rounded action-menu-icon"
+          aria-hidden="true"
+        >{{ item.icon }}</span>
         <component
+          v-else-if="item.icon"
           :is="item.icon"
-          v-if="item.icon"
           :width="16"
           :height="16"
           color="currentColor"
+          aria-hidden="true"
         />
         <span>{{ item.label }}</span>
         <v-tooltip
@@ -39,7 +45,7 @@
 import type { Component } from 'vue';
 
 defineProps<{
-  items: { label: string; icon?: Component; onClick?: () => void; disabledReason?: string }[];
+  items: { label: string; icon?: Component | string; onClick?: () => void; disabledReason?: string }[];
   plain?: boolean;
   location?: 'bottom start' | 'bottom end';
 }>();
@@ -71,6 +77,7 @@ defineProps<{
   text-align: left;
   white-space: nowrap;
 }
+.action-menu-icon { font-size: 16px; }
 .action-menu--plain .action-menu-item {
   font-size: 14px;
 }

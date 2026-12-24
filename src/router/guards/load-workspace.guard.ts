@@ -10,7 +10,8 @@ import { getRouteLoadSignal } from './route-load';
 let latestWorkspaceLoad = 0;
 
 export const loadWorkspaceGuard: NavigationGuard = async (to) => {
-  const workspace = getStringParam(to.params.workspace);
+  const isAdminSettings = to.name === 'admin-workspace-settings';
+  const workspace = getStringParam(isAdminSettings ? to.params.adminWorkspaceSlug : to.params.workspace);
   if (!workspace) return;
 
   const workspaceStore = useWorkspaceStore();
@@ -19,7 +20,7 @@ export const loadWorkspaceGuard: NavigationGuard = async (to) => {
     storeToRefs(workspaceStore);
   const { workspaceRoleName } = storeToRefs(useUserStore());
 
-  if (workspaceInfo.value?.slug === workspace && to.name !== 'workspace-settings') {
+  if (workspaceInfo.value?.slug === workspace && to.name !== 'workspace-settings' && !isAdminSettings) {
     return;
   }
 
@@ -42,11 +43,14 @@ export const loadWorkspaceGuard: NavigationGuard = async (to) => {
       workspaceRoleName.value = defineRole(meInWorkspace.value.role ?? 0);
     }
 
-    if (!checkPermissionByWs(workspaceRoleName.value, 'show-ws')) {
+    if (!isAdminSettings && !checkPermissionByWs(workspaceRoleName.value, 'show-ws')) {
       window.location.href = '/access-denied';
     }
   } catch (error: any) {
     if (signal?.aborted) return;
+    if (isAdminSettings && [403, 404].includes(error?.response?.status)) {
+      return { name: 'admin-workspaces', replace: true };
+    }
     if (error?.response?.status == 404) {
       return { name: 'not-found' };
     }

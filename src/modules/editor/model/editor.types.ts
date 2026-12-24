@@ -15,6 +15,7 @@ export interface EditorTipTapProps {
   loading?: boolean;
   saving?: boolean;
   showActions?: boolean;
+  forceMobileToolbar?: boolean;
   placeholder?: string;
   showHeadings?: boolean;
   enableAnchors?: boolean;
@@ -105,6 +106,7 @@ export interface EditorHeadingLink {
 export interface UseEditorInstanceOptions {
   content: () => string;
   normalizeContent?: (html: string) => string;
+  serializeContent?: (html: string) => string;
   editable: () => boolean;
   extensions: () => Extensions;
   onUpdate: (html: string) => void;

@@ -3,10 +3,10 @@
     class="sidebar-help-items"
     :class="{ 'sidebar-help-items--compact': compact }"
   >
-    <button class="sidebar-help-item">
+    <button type="button" class="sidebar-help-item" @click="emit('open-guide')">
       <BookIcon />{{ t(compact ? 'sidebar.shortGuide' : 'sidebar.userGuide') }}
     </button>
-    <button class="sidebar-help-item">
+    <button type="button" class="sidebar-help-item" @click="openFeedback">
       <EditIcon />{{ t('sidebar.leaveFeedback') }}
     </button>
     <a
@@ -19,20 +19,36 @@
       }}</a
     >
     <v-divider />
-    <button class="sidebar-help-item">
+    <button type="button" class="sidebar-help-item" aria-haspopup="dialog" @click="openReleaseNotes">
       <span>{{ t('sidebar.version') }} <AiplanVersion /></span>
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useEventBus } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import AiplanVersion from '@/components/AiplanVersion.vue';
+import { openFeedbackDialogKey } from '@/modules/feedback/model/feedback-events';
+import { openReleaseNotesKey } from '@/modules/release-notes/model/release-notes-events';
 import BookIcon from '../icons/BookIcon.vue';
 import EditIcon from '@/components/icons/EditIcon.vue';
 import ChatIcon from '../icons/ChatIcon.vue';
-defineProps<{ compact?: boolean }>();
+
+const props = defineProps<{ compact?: boolean; releaseNotesActivator?: HTMLElement }>();
+const emit = defineEmits<{ 'open-guide': [] }>();
 const { t } = useI18n();
+const feedbackDialog = useEventBus(openFeedbackDialogKey);
+const releaseNotes = useEventBus(openReleaseNotesKey);
+
+function openReleaseNotes(event: MouseEvent) {
+  const activator = props.releaseNotesActivator ?? event.currentTarget;
+  if (activator instanceof HTMLElement) releaseNotes.emit(activator);
+}
+
+function openFeedback(event: MouseEvent) {
+  if (event.currentTarget instanceof HTMLElement) feedbackDialog.emit(event.currentTarget);
+}
 </script>
 
 <style scoped>
