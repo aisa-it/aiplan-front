@@ -13,6 +13,16 @@ import {
 
 import type { ActivityRenderer } from '../../activity-renderer.types';
 
+export const renderDocParentUpdated: ActivityRenderer = (activity, context) => {
+  const { old_value: previous, new_value: next } = activity;
+  const text = !previous
+    ? i18n.global.t('docActivity.parentAdded', { next: next ?? '' })
+    : !next
+      ? i18n.global.t('docActivity.parentRemoved', { previous })
+      : i18n.global.t('docActivity.parentChanged', { previous, next });
+  return createActivityMessage(createTextPart(text), ...createCurrentDocParts(activity, context));
+};
+
 export const renderDocMoved: ActivityRenderer = (activity, context) =>
   createActivityMessage(
     createTextPart(

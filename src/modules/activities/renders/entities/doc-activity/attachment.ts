@@ -13,8 +13,8 @@ export const renderDocAttachmentCreated: ActivityRenderer = (
   context,
 ) => {
   const assetName =
-    getDetailString(activity.new_entity_detail?.asset, 'name') ??
-    activity.new_value ??
+    getDetailString(activity.new_entity_detail?.asset, 'name') ||
+    activity.new_value ||
     '';
 
   return createActivityMessage(
@@ -32,7 +32,7 @@ export const renderDocAttachmentDeleted: ActivityRenderer = (
   createActivityMessage(
     createTextPart(
       i18n.global.t(isCurrentDoc(context) ? 'docActivity.attachmentDeletedInFeed' : 'docActivity.attachmentDeleted', {
-        value: getDetailString(activity.old_entity_detail?.asset, 'name') || activity.old_value || '',
+        value: activity.old_value ?? getDetailString(activity.old_entity_detail?.asset, 'name') ?? '',
       }),
     ),
     ...createCurrentDocParts(activity, context),

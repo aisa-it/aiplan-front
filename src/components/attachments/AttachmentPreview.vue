@@ -6,9 +6,35 @@
     :alt="file.name"
   />
   <v-dialog
+    v-else-if="kind === 'pdf'"
+    v-model="open"
+    width="80vw"
+    :aria-label="file.name"
+  >
+    <iframe v-if="open" :src="file.url" :title="file.name" class="block h-[80dvh] w-full" />
+  </v-dialog>
+  <v-dialog
+    v-else-if="kind === 'audio'"
+    v-model="open"
+    width="480"
+    max-width="90vw"
+    :aria-labelledby="titleId"
+  >
+    <v-card rounded="sm" class="pa-4">
+      <h3 :id="titleId" class="truncate text-center text-sm font-semibold" :title="file.name">{{ file.name }}</h3>
+      <template v-if="open">
+        <div v-if="failed" class="mt-3 text-center" role="alert">
+          <p class="mb-2">{{ t('attachments.previewError') }}</p>
+          <v-btn variant="outlined" :href="file.url" :download="file.name">{{ t('attachments.download') }}</v-btn>
+        </div>
+        <AttachmentAudioPlayer v-else :key="file.url" :src="file.url" @error="failed = true" />
+      </template>
+    </v-card>
+  </v-dialog>
+  <v-dialog
     v-else
     v-model="open"
-    :width="kind === 'audio' ? 480 : '90vw'"
+    width="90vw"
     :aria-labelledby="titleId"
   >
     <v-card rounded="xl">
@@ -24,12 +50,6 @@
         </div>
         <video v-else-if="kind === 'video'" :src="file.url" class="mx-auto max-h-[60dvh] max-w-full"
           muted playsinline controls @error="failed = true" />
-        <audio v-else-if="kind === 'audio'" :src="file.url" class="w-full"
-          controls preload="metadata" @error="failed = true" />
-        <iframe v-else-if="objectUrl" :src="objectUrl" :title="file.name" class="h-[70dvh] w-full" />
-        <div v-else class="flex justify-center" role="status" :aria-label="t('common.states.loading')">
-          <v-progress-circular indeterminate color="primary" />
-        </div>
       </v-card-text>
     </v-card>
   </v-dialog>
@@ -39,6 +59,7 @@
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EditorImagePreview from '@/modules/editor/components/EditorImagePreview.vue';
+import AttachmentAudioPlayer from './AttachmentAudioPlayer.vue';
 import { attachmentPreviewKind, type SavedAttachment } from './entity-attachments';
 
 const props = defineProps<{ file: SavedAttachment }>();
@@ -47,28 +68,7 @@ const { t } = useI18n();
 const titleId = useId();
 const kind = computed(() => attachmentPreviewKind(props.file));
 const failed = ref(false);
-const objectUrl = ref('');
-
-watch([open, kind, () => props.file.url], async ([visible, previewKind, url], _, onCleanup) => {
+watch([open, kind, () => props.file.url], () => {
   failed.value = false;
-  objectUrl.value = '';
-  if (!visible || previewKind !== 'pdf') return;
-  const controller = new AbortController();
-  const { signal } = controller;
-  let temporaryUrl: string | undefined;
-  onCleanup(() => {
-    controller.abort();
-    if (temporaryUrl) URL.revokeObjectURL(temporaryUrl);
-  });
-  try {
-    const response = await fetch(url, { signal });
-    if (!response.ok) throw new Error('Unable to fetch the attachment preview');
-    const blob = await response.blob();
-    if (signal.aborted) return;
-    temporaryUrl = URL.createObjectURL(blob.slice(0, blob.size, 'application/pdf'));
-    objectUrl.value = temporaryUrl;
-  } catch {
-    if (!signal.aborted) failed.value = true;
-  }
-}, { immediate: true });
+});
 </script>

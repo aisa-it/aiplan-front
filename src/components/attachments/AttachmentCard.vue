@@ -1,13 +1,15 @@
 <template>
-  <div class="attachment-card" :title="name">
+  <div ref="card" class="attachment-card" :class="{ 'attachment-card--actions-open': actionsOpen }" :title="name">
     <div class="attachment-card__thumbnail">
       <div class="attachment-card__icon" aria-hidden="true">
         <slot name="icon">
-          <FilePictureIcon v-if="icon === 'mdi-file-image'" :width="42" :height="42" />
-          <v-icon v-else :icon="icon" size="38" />
+          <AttachmentTypeIcon :extension="extension" :size="42" />
         </slot>
       </div>
-      <div v-if="download || previewLabel || removeLabel || copyLabel || $slots.actions" class="attachment-card__actions">
+      <button v-if="hasActions" type="button" class="attachment-card__touch-trigger"
+        :aria-expanded="actionsOpen" :aria-label="t('attachments.rowActions', { name })"
+        @click="actionsOpen = !actionsOpen" />
+      <div v-if="hasActions" class="attachment-card__actions" @click="actionsOpen = false">
         <v-btn
           v-if="copyLabel"
           type="button"
@@ -67,7 +69,7 @@
       </div>
       <div class="attachment-card__row attachment-card__metadata">
         <slot name="metadata">
-          <time v-if="createdAt" :datetime="createdAt.toISOString()" class="truncate">
+          <time v-if="timestamp" :datetime="timestamp" class="truncate">
             {{ formattedDate }}
           </time>
         </slot>
@@ -79,16 +81,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { onClickOutside } from '@vueuse/core';
+import { computed, ref, useSlots, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import FilePictureIcon from '@/components/icons/FilePictureIcon.vue';
-import { attachmentIcon, attachmentNameParts } from './entity-attachments';
+import AttachmentTypeIcon from './AttachmentTypeIcon.vue';
+import { attachmentNameParts } from './entity-attachments';
 
 const props = defineProps<{
   name: string;
   size: number;
-  createdAt?: Date;
+  createdAt?: string | Date;
   download?: { url: string; label: string };
   previewLabel?: string;
   copyLabel?: string;
@@ -96,13 +99,19 @@ const props = defineProps<{
   disabled?: boolean;
 }>();
 const emit = defineEmits<{ preview: []; remove: []; copy: [] }>();
-const { locale } = useI18n();
+const { locale, t } = useI18n();
+const slots = useSlots();
+const card = useTemplateRef('card');
+const actionsOpen = ref(false);
+const hasActions = computed(() => !!(props.download || props.previewLabel || props.removeLabel || props.copyLabel || slots.actions));
+watch(actionsOpen, (open, _, onCleanup) => {
+  if (open) onCleanup(onClickOutside(card, () => { actionsOpen.value = false; }));
+});
 
 const fileSizeUnits = ['KB', 'MB', 'GB', 'TB'];
 const nameParts = computed(() => attachmentNameParts(props.name));
 const fileName = computed(() => nameParts.value.baseName);
 const extension = computed(() => nameParts.value.extension);
-const icon = computed(() => attachmentIcon(extension.value));
 
 const formattedSize = computed(() => {
   let size = props.size / 1024;
@@ -113,18 +122,22 @@ const formattedSize = computed(() => {
   }
   return `${Number(size.toFixed(1))} ${fileSizeUnits[unitIndex]}`;
 });
-const formattedDate = computed(() => props.createdAt && new Intl.DateTimeFormat(locale.value, {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-}).format(props.createdAt));
+const timestamp = computed(() => props.createdAt instanceof Date ? props.createdAt.toISOString() : props.createdAt);
+const formattedDate = computed(() => {
+  if (!props.createdAt) return '';
+  const options = { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' } as const;
+  if (props.createdAt instanceof Date) return new Intl.DateTimeFormat(locale.value, options).format(props.createdAt);
+  const parts = props.createdAt.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
+  if (!parts) return props.createdAt;
+  // Show the date and clock time from the API, independent of the browser's zone.
+  return new Intl.DateTimeFormat(locale.value, { ...options, timeZone: 'UTC' })
+    .format(new Date(`${parts[1]}T${parts[2]}:00Z`));
+});
 </script>
 
 <style scoped>
 .attachment-card {
-  --attachment-hover: rgb(255 255 255 / 60%);
+  --attachment-hover: rgb(var(--v-theme-primary) / 30%);
   --attachment-action: #fff;
   width: 200px;
   max-width: 100%;
@@ -136,7 +149,7 @@ const formattedDate = computed(() => props.createdAt && new Intl.DateTimeFormat(
 }
 
 .v-theme--dark .attachment-card {
-  --attachment-hover: rgb(0 0 0 / 18%);
+  --attachment-hover: rgb(var(--v-theme-primary) / 24%);
   --attachment-action: #474a52;
 }
 
@@ -162,19 +175,20 @@ const formattedDate = computed(() => props.createdAt && new Intl.DateTimeFormat(
   transition: opacity 0.2s ease;
 }
 
-.attachment-card__icon {
-  transition: opacity 0.2s ease;
+.attachment-card__touch-trigger {
+  display: none;
+  position: absolute;
+  inset: 0;
 }
 
-.attachment-card:hover .attachment-card__actions,
-.attachment-card:focus-within .attachment-card__actions {
+.attachment-card--actions-open .attachment-card__actions {
   opacity: 1;
   pointer-events: auto;
 }
 
-.attachment-card:hover .attachment-card__icon:has(+ .attachment-card__actions),
-.attachment-card:focus-within .attachment-card__icon:has(+ .attachment-card__actions) {
-  opacity: 0;
+.attachment-card__actions:focus-within {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .attachment-card__actions .v-btn {
@@ -212,14 +226,21 @@ const formattedDate = computed(() => props.createdAt && new Intl.DateTimeFormat(
   color: color-mix(in srgb, currentColor 75%, transparent);
 }
 
-@media (hover: none) {
-  .attachment-card__actions {
+@media (hover: hover) {
+  .attachment-card:hover .attachment-card__actions {
     opacity: 1;
     pointer-events: auto;
   }
+}
 
-  .attachment-card__icon:has(+ .attachment-card__actions) {
-    opacity: 0;
+@media (hover: none) {
+  .attachment-card__touch-trigger {
+    display: block;
+  }
+  .attachment-card--actions-open .attachment-card__actions {
+    inset-inline: max(0px, (100% - 150px) / 2);
+    background-color: rgb(var(--v-theme-surface));
+    background-image: linear-gradient(var(--attachment-hover), var(--attachment-hover));
   }
 }
 </style>

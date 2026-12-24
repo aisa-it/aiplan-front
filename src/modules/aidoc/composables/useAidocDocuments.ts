@@ -6,6 +6,7 @@ import { toast } from '@/modules/toast';
 import { docsApi } from '@/services/clients';
 
 type DocumentSummary = DtoDocLight & { slug?: string };
+export type AidocDocument = DtoDoc & { slug?: string };
 type LoadState = 'loading' | 'ready' | 'error';
 
 export type AidocEntry = {
@@ -48,12 +49,13 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
   const loadingChildren = reactive(new Set<string>());
   const failedChildren = reactive(new Set<string>());
   const childRequests = new Map<string, Promise<AidocEntry[] | undefined>>();
-  const activeDocument = shallowRef<DtoDoc & { slug?: string }>();
+  const activeDocument = shallowRef<AidocDocument>();
   const documentState = ref<LoadState>('loading');
   const documentRetry = ref(0);
   let workspaceSignal: AbortSignal;
   let latestRootsRequest = 0;
   let childrenRevision = 0;
+  let documentRevision = 0;
 
   const favoriteIds = computed(() => new Set(favorites.value.map((doc) => doc.id)));
   const selectedEntry = computed(() => [...roots.value, ...Array.from(children.values()).flat()].find(matchesRoute));
@@ -185,10 +187,11 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
     if (!slug || !path) return;
     const controller = new AbortController();
     const { signal } = controller;
+    const revision = documentRevision;
     onCleanup(() => controller.abort());
     try {
       const { data } = await docsApi.getDoc(slug, encodeURIComponent((sameDocument && current.id) || path), { signal });
-      if (signal.aborted) return;
+      if (signal.aborted || revision !== documentRevision) return;
       if (!data?.id) {
         if (!sameDocument) documentState.value = 'error';
         return;
@@ -196,7 +199,7 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
       activeDocument.value = data;
       documentState.value = 'ready';
     } catch {
-      if (!signal.aborted && !sameDocument) documentState.value = 'error';
+      if (!signal.aborted && revision === documentRevision && !sameDocument) documentState.value = 'error';
     }
   }, { immediate: true });
 
@@ -223,6 +226,13 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
 
   function refreshActiveDocument(target: { workspaceSlug: string; docId: string }) {
     if (target.workspaceSlug === workspace.value && target.docId === activeDocument.value?.id) retryDocument();
+  }
+
+  function applyDocumentUpdate(target: { workspaceSlug: string; docId: string }, update: AidocDocument) {
+    const current = activeDocument.value;
+    if (target.workspaceSlug !== workspace.value || !current || target.docId !== current.id) return;
+    documentRevision++;
+    activeDocument.value = { ...current, ...update };
   }
 
   async function refreshAfterCreate(parentId?: string) {
@@ -293,7 +303,7 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
   return {
     roots, rootsState, favorites, favoritesState, favoriteIds, pendingFavorites,
     children, expanded, loadingChildren, failedChildren, selectedId, selectedDocument,
-    activeDocument, documentState, retryDocument, refreshActiveDocument,
+    activeDocument, documentState, retryDocument, refreshActiveDocument, applyDocumentUpdate,
     loadRoots, loadFavorites, loadChildren, toggleChildren, toggleFavorite, copyLink,
     getAncestorIds, refreshAfterCreate, refreshAfterHierarchyChange,
   };

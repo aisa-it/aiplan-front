@@ -54,7 +54,7 @@ import { toast } from '@/modules/toast';
 import { docsApi } from '@/services/clients';
 import { useUserStore } from '@/stores/user-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
-import { canEditAidocDocument, type AidocDocumentTarget } from '../model/aidoc-access';
+import { canManageAidocAccess, type AidocDocumentTarget } from '../model/aidoc-access';
 
 const target = defineModel<AidocDocumentTarget | null>({ required: true });
 const emit = defineEmits<{ saved: [target: AidocDocumentTarget] }>();
@@ -70,10 +70,7 @@ let requestSignal: AbortSignal | undefined;
 
 const canChangeWatchers = computed(() =>
   target.value?.workspaceSlug === workspaceStore.currentWorkspaceSlug &&
-  canEditAidocDocument(
-    document.value, userStore.user?.id, workspaceStore.meInWorkspace.role,
-    workspaceStore.meInWorkspace.is_workspace_owner,
-  ),
+  canManageAidocAccess(document.value, userStore.user?.id, workspaceStore.meInWorkspace.role),
 );
 
 watch(target, async (selection, _, onCleanup) => {

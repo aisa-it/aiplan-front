@@ -3,7 +3,7 @@
     <v-card rounded="sm">
       <header class="aidoc-versions-header">
         <h2 :id="listTitleId" class="aidoc-versions-title">{{ t('aidoc.document.versions') }}</h2>
-        <v-btn icon variant="text" color="icon" :size="32" :aria-label="t('common.actions.close')" @click="open = false">
+        <v-btn icon variant="text" color="icon" :size="32" :disabled="restoring" :aria-label="t('common.actions.close')" @click="open = false">
           <CloseIcon />
         </v-btn>
       </header>
@@ -78,7 +78,9 @@
       </v-card-text>
       <v-card-actions v-if="preview && canEdit" class="justify-end">
         <v-btn variant="outlined" color="primary" :disabled="restoring" @click="closePreview">{{ t('aidoc.cancel') }}</v-btn>
-        <v-btn variant="flat" color="primary" :loading="restoring" @click="restoreVersion">{{ t('aidoc.version.restore') }}</v-btn>
+        <v-btn variant="flat" color="primary" :loading="restoring" :disabled="restoreDisabled" @click="restoreVersion">
+          {{ t('aidoc.version.restore') }}
+        </v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -97,9 +99,13 @@ import { docsApi } from '@/services/clients';
 import type { AidocDocumentTarget } from '../model/aidoc-access';
 
 type Version = DtoHistoryBodyLight & { Id: string };
-const props = defineProps<{ target: AidocDocumentTarget; canEdit: boolean }>();
+const props = defineProps<{
+  target: AidocDocumentTarget;
+  canEdit: boolean;
+  restoreDisabled: boolean;
+  restore: (versionId: string, content: string) => Promise<boolean>;
+}>();
 const open = defineModel<boolean>({ required: true });
-const emit = defineEmits<{ restored: [target: AidocDocumentTarget] }>();
 const { t } = useI18n();
 const listTitleId = useId();
 const previewTitleId = useId();
@@ -190,14 +196,12 @@ function closePreview() {
 }
 
 async function restoreVersion() {
-  if (!selected.value || !preview.value || !props.canEdit || restoring.value) return;
-  const target = props.target;
+  if (!selected.value || !preview.value || !props.canEdit || props.restoreDisabled || restoring.value) return;
   restoring.value = true;
   try {
-    await docsApi.updateDocFromHistory(target.workspaceSlug, target.docId, selected.value.Id);
+    const restored = await props.restore(selected.value.Id, preview.value.old_body ?? '');
+    if (lifetime.signal.aborted || !restored) return;
     toast.success(t('aidoc.version.restored'));
-    emit('restored', target);
-    if (lifetime.signal.aborted) return;
     selected.value = undefined;
     preview.value = undefined;
     versions.value = [];
@@ -205,7 +209,7 @@ async function restoreVersion() {
     total.value = 0;
     void loadVersions();
   } catch {
-    toast.error(t('aidoc.version.restoreError'));
+    if (!lifetime.signal.aborted) toast.error(t('aidoc.version.restoreError'));
   } finally {
     restoring.value = false;
   }

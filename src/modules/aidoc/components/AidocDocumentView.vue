@@ -14,25 +14,34 @@
     />
     <div class="aidoc-document-editor">
       <EditorTipTap
+        :key="editorRevision"
         ref="editorView"
-        :model-value="document.content ?? ''"
+        :model-value="editingContent ? contentDraft : document.content ?? ''"
         :workspace-slug="workspace"
         :document-slug="document.slug || document.id"
         :can-edit="canEdit"
         :navigate-to-document-anchor="navigateToDocumentAnchor"
         :scroll-to-comments="scrollToComments"
+        :upload-dropped-attachment="uploadDroppedAttachment"
         editor-id="aidoc-editor"
-        read-only-editor
+        :read-only-editor="!editingContent"
+        :saving="contentBusy"
         show-headings
         enable-anchors
+        @enable-editing="startContentEdit"
+        @update:model-value="updateContentDraft"
+        @cancel="cancelContentEdit"
+        @save="saveContent"
       />
     </div>
     <AidocAttachments
       v-if="target"
       :key="target.docId"
+      ref="attachments"
       :workspace="target.workspaceSlug"
       :doc-id="target.docId"
       :can-edit="canEdit"
+      :max-size-gb="attachmentMaxSizeGb"
       class="mt-3"
     />
     <v-divider class="mt-3" />
@@ -43,7 +52,8 @@
       v-model="historyOpen"
       :target="target"
       :can-edit="canEdit"
-      @restored="documents.refreshActiveDocument"
+      :restore-disabled="contentBusy"
+      :restore="restoreDocumentVersion"
     />
     <v-dialog
       v-model="deleteOpen"
@@ -74,23 +84,24 @@
 </template>
 
 <script setup lang="ts">
-import type { DtoDoc } from '@aisa-it/aiplan-api-ts/src/data-contracts';
-import { computed, defineAsyncComponent, ref, useId, useTemplateRef, watch } from 'vue';
+import { isAxiosError } from 'axios';
+import { computed, defineAsyncComponent, onScopeDispose, ref, useId, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { EditorTipTap, type EditorDocumentAnchorTarget } from '@/modules/editor';
+import { EditorTipTap, prepareEditorContentForSave, type EditorDocumentAnchorTarget } from '@/modules/editor';
 import { toast } from '@/modules/toast';
-import { docsApi } from '@/services/clients';
+import { docsApi, httpClient } from '@/services/clients';
 import { useUserStore } from '@/stores/user-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
-import type { AidocDocuments } from '../composables/useAidocDocuments';
+import { getUrlFile } from '@/utils/helpers';
+import type { AidocDocument, AidocDocuments } from '../composables/useAidocDocuments';
 import { canEditAidocDocument, canManageAidocAccess } from '../model/aidoc-access';
 import { aidocDocumentRoute } from '../model/aidoc-route';
 import AidocAttachments from './AidocAttachments.vue';
 import AidocDiscussion from './AidocDiscussion.vue';
 import AidocDocumentHeader from './AidocDocumentHeader.vue';
 
-const props = defineProps<{ workspace: string; document: DtoDoc & { slug?: string }; documents: AidocDocuments }>();
+const props = defineProps<{ workspace: string; document: AidocDocument; documents: AidocDocuments }>();
 const emit = defineEmits<{ openWatchers: [docId: string]; openAccessRights: [docId: string] }>();
 const AidocVersionsDialog = defineAsyncComponent(() => import('./AidocVersionsDialog.vue'));
 const { t } = useI18n();
@@ -100,6 +111,17 @@ const userStore = useUserStore();
 const workspaceStore = useWorkspaceStore();
 const editorView = useTemplateRef('editorView');
 const discussion = useTemplateRef('discussion');
+const attachments = useTemplateRef('attachments');
+const attachmentMaxSizeGb = 20;
+const editingContent = ref(false);
+const contentDraft = ref('');
+const editorRevision = ref(0);
+const savingDocument = ref(false);
+const uploadingAttachments = ref(0);
+const contentBusy = computed(() => savingDocument.value || uploadingAttachments.value > 0);
+const lifetime = new AbortController();
+const { signal } = lifetime;
+onScopeDispose(() => lifetime.abort());
 const historyOpen = ref(false);
 const deleteOpen = ref(false);
 const deleting = ref(false);
@@ -116,17 +138,104 @@ const canEdit = computed(() => canEditAidocDocument(
 
 async function renameDocument(title: string) {
   const selection = target.value;
-  if (!selection || !canEdit.value) return false;
+  if (!selection || !canEdit.value || savingDocument.value) return false;
+  savingDocument.value = true;
   try {
-    await docsApi.updateDoc(selection.workspaceSlug, selection.docId, { doc: JSON.stringify({ title }) });
-    if (route.params.workspace === selection.workspaceSlug) {
-      props.documents.refreshActiveDocument(selection);
-      void props.documents.refreshAfterHierarchyChange();
-    }
+    const { data } = await docsApi.updateDoc(selection.workspaceSlug, selection.docId,
+      { doc: JSON.stringify({ title }) }, undefined, { signal });
+    if (signal.aborted) return false;
+    props.documents.applyDocumentUpdate(selection, { ...data, title: data?.title ?? title });
+    void props.documents.refreshAfterHierarchyChange();
     toast.success(t('aidoc.documentAccess.saved'));
     return true;
   } catch {
     return false;
+  } finally {
+    savingDocument.value = false;
+  }
+}
+
+function startContentEdit() {
+  if (!canEdit.value || savingDocument.value) return;
+  contentDraft.value = props.document.content ?? '';
+  editingContent.value = true;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateContentDraft(html: string) {
+  if (editingContent.value) contentDraft.value = html;
+}
+
+function cancelContentEdit() {
+  if (!contentBusy.value) editingContent.value = false;
+}
+
+async function uploadDroppedAttachment(file: File) {
+  const selection = target.value;
+  if (!selection || !canEdit.value || !editingContent.value || savingDocument.value) return;
+  if (file.size > attachmentMaxSizeGb * 1024 ** 3) {
+    toast.error(t('attachments.tooLarge', { name: file.name, max: attachmentMaxSizeGb }));
+    return;
+  }
+
+  uploadingAttachments.value++;
+  try {
+    const { data } = await docsApi.createDocAttachments(selection.workspaceSlug, selection.docId, { asset: file }, { signal });
+    if (signal.aborted) return;
+    void attachments.value?.refresh();
+    const asset = data?.asset;
+    if (!asset?.id) throw new Error('The created attachment did not include an asset ID');
+    const name = asset.name || file.name;
+    toast.success(t('attachments.addedForFile', { name }));
+    return { name, url: new URL(getUrlFile(encodeURIComponent(asset.id)), window.location.origin).href };
+  } catch (error) {
+    if (!signal.aborted && !isAxiosError(error)) toast.error(t('attachments.uploadError'));
+  } finally {
+    uploadingAttachments.value--;
+  }
+}
+
+async function saveContent() {
+  const selection = target.value;
+  if (!selection || !canEdit.value || !editingContent.value || contentBusy.value) return;
+  const draft = contentDraft.value;
+  savingDocument.value = true;
+  try {
+    const { html, files } = await prepareEditorContentForSave(draft);
+    if (signal.aborted) return;
+    const form = new FormData();
+    form.append('doc', JSON.stringify({ content: html }));
+    for (const file of files) form.append('files', file);
+
+    const workspace = encodeURIComponent(selection.workspaceSlug);
+    const id = encodeURIComponent(selection.docId);
+    const { data } = await httpClient.patch<AidocDocument>(`/api/auth/workspaces/${workspace}/doc/${id}/`, form, { signal });
+    if (signal.aborted) return;
+    props.documents.applyDocumentUpdate(selection, { ...data, content: data?.content ?? html });
+    if (draft === contentDraft.value) editingContent.value = false;
+    toast.success(t('aidoc.documentAccess.saved'));
+  } catch (error) {
+    if (!signal.aborted && !isAxiosError(error)) toast.error(t('editor.couldNotSaveTheDocument'));
+  } finally {
+    savingDocument.value = false;
+  }
+}
+
+async function restoreDocumentVersion(versionId: string, content: string) {
+  const selection = target.value;
+  if (!selection || !canEdit.value || contentBusy.value) return false;
+  savingDocument.value = true;
+  try {
+    await docsApi.updateDocFromHistory(selection.workspaceSlug, selection.docId, versionId, { signal });
+    if (signal.aborted) return false;
+    props.documents.applyDocumentUpdate(selection, { content });
+    contentDraft.value = content;
+    // Drop the previous edit session's undo history along with its draft.
+    editorRevision.value++;
+    props.documents.refreshActiveDocument(selection);
+    return true;
+  } finally {
+    savingDocument.value = false;
   }
 }
 
@@ -173,15 +282,34 @@ function scrollToComments() {
 
 watch([() => editorView.value?.editor, () => route.hash], ([editor, hash], _, onCleanup) => {
   const anchorId = hash.slice(1);
-  if (!editor || !anchorId) return;
+  if (!editor || !anchorId || editingContent.value) return;
 
-  const deadline = performance.now() + 3000;
-  let frame = requestAnimationFrame(scroll);
-  onCleanup(() => cancelAnimationFrame(frame));
+  const tracking = new AbortController();
+  let deadline = performance.now() + 3000;
+  let reached = false;
+  let timer: number | undefined;
+
+  onCleanup(stop);
+  for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+    window.addEventListener(event, stop, { passive: true, capture: true, signal: tracking.signal });
+  }
+  scroll();
+
+  function stop() {
+    tracking.abort();
+    window.clearTimeout(timer);
+  }
 
   function scroll() {
-    if (editorView.value?.scrollToAnchor(anchorId, { behavior: 'instant' })) return;
-    if (performance.now() < deadline) frame = requestAnimationFrame(scroll);
+    if (editingContent.value) return stop();
+    const now = performance.now();
+    const found = editorView.value?.scrollToAnchor(anchorId, { behavior: 'instant', highlight: !reached });
+    if (found && !reached) {
+      reached = true;
+      deadline = now + 2000;
+    }
+    if (now < deadline) timer = window.setTimeout(scroll, 100);
+    else stop();
   }
 }, { flush: 'post' });
 </script>

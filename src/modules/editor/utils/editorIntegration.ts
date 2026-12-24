@@ -1,9 +1,8 @@
 import { i18n } from '@/i18n';
 import { isAidocUuid } from '@/modules/aidoc/model/aidoc-route';
+import { getMemberPage, loadMemberDirectory } from '@/services/member-directory';
 import { Docs } from '@aisa-it/aiplan-api-ts/src/Docs';
 import { Issues } from '@aisa-it/aiplan-api-ts/src/Issues';
-import { Projects } from '@aisa-it/aiplan-api-ts/src/Projects';
-import { Workspace } from '@aisa-it/aiplan-api-ts/src/Workspace';
 import type {
   DtoDocComment,
   DtoIssueComment,
@@ -19,8 +18,6 @@ import type {
 
 const docsApi = new Docs({ withCredentials: true });
 const issuesApi = new Issues({ withCredentials: true });
-const projectsApi = new Projects({ withCredentials: true });
-const workspaceApi = new Workspace({ withCredentials: true });
 
 export const toEditorMentionItem = (
   entry: EditorMember,
@@ -42,87 +39,23 @@ export const searchEditorMembers = async (
 ): Promise<EditorMentionItem[]> => {
   const displayedLimit = 4;
   const searchLimit = 20;
-  const response = projectIdentifier
-    ? await projectsApi.getProjectMemberList(workspaceSlug, projectIdentifier, {
-        offset: 0,
-        limit: searchLimit,
-        search_query: query,
-      })
-    : await workspaceApi.getWorkspaceMemberList(workspaceSlug, {
-        offset: 0,
-        limit: searchLimit,
-        order_by: 'id',
-        desc: false,
-        search_query: query,
-      });
+  const response = await getMemberPage(workspaceSlug, projectIdentifier, {
+    offset: 0,
+    limit: searchLimit,
+    search_query: query,
+    ...(!projectIdentifier ? { order_by: 'id', desc: false } : {}),
+  });
   return toEditorMentionItems(response.data.result ?? []).slice(0, displayedLimit);
 };
 
-const fetchEditorMentionMembers = async (
+export const loadEditorMentionMembers = async (
   workspaceSlug: string,
   projectIdentifier?: string,
 ): Promise<EditorMentionItem[]> => {
-  const limit = 100;
-  const members: EditorMentionItem[] = [];
-
-  for (let offset = 0; ; offset += limit) {
-    const response = projectIdentifier
-      ? await projectsApi.getProjectMemberList(
-          workspaceSlug,
-          projectIdentifier,
-          {
-            offset,
-            limit,
-          },
-        )
-      : await workspaceApi.getWorkspaceMemberList(workspaceSlug, {
-          offset,
-          limit,
-        });
-    const page = response.data.result ?? [];
-
-    for (const entry of page) {
-      const user = entry.member;
-      if (user?.id && user.username) {
-        members.push({ ...user, id: user.id, username: user.username });
-      }
-    }
-
-    if (
-      page.length < limit ||
-      (response.data.count !== undefined &&
-        offset + page.length >= response.data.count)
-    )
-      break;
-  }
-
-  return members;
-};
-
-const mentionMemberLists = new Map<
-  string,
-  {
-    until: number;
-    request: Promise<EditorMentionItem[]>;
-  }
->();
-
-export const loadEditorMentionMembers = (
-  workspaceSlug: string,
-  projectIdentifier?: string,
-): Promise<EditorMentionItem[]> => {
-  const key = `${workspaceSlug}\u0000${projectIdentifier ?? ''}`;
-  const cached = mentionMemberLists.get(key);
-  if (cached && cached.until > Date.now()) return cached.request;
-
-  const request = fetchEditorMentionMembers(workspaceSlug, projectIdentifier);
-  mentionMemberLists.set(key, { until: Date.now() + 120_000, request });
-  void request.catch(() => {
-    if (mentionMemberLists.get(key)?.request === request) {
-      mentionMemberLists.delete(key);
-    }
-  });
-  return request;
+  const members = await loadMemberDirectory(workspaceSlug, projectIdentifier);
+  return members.flatMap(({ member }) =>
+    member?.id && member.username ? [{ ...member, id: member.id, username: member.username }] : [],
+  );
 };
 
 export const resolveEditorIssueLink = async (

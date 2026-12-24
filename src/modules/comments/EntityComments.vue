@@ -41,8 +41,8 @@
       </v-btn>
     </div>
 
-    <v-dialog v-if="selected?.kind === 'edit'" :model-value="true" :persistent="busy" max-width="880"
-      :aria-labelledby="editTitleId" @update:model-value="closeDialog">
+    <v-dialog v-if="selected?.kind === 'edit'" :model-value="true" persistent max-width="880"
+      :aria-labelledby="editTitleId">
       <v-card rounded="xl">
         <v-card-title :id="editTitleId">{{ t('comments.editTitle') }}</v-card-title>
         <v-card-text>

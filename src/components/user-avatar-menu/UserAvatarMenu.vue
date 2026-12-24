@@ -15,12 +15,15 @@
         v-bind="activatorProps"
         :to="linkTo"
         :aria-label="activatorLabel || activityLinkLabel"
-        class="inline-flex cursor-pointer"
+        class="cursor-pointer"
+        :class="$slots['activator-content'] ? 'inline' : 'inline-flex'"
         @click="stopActivityLinkPropagation"
       >
-        <UserAvatar :user="user" v-bind="displayUserAvatarOptions">
-          <slot name="avatar-badge" />
-        </UserAvatar>
+        <slot name="activator-content">
+          <UserAvatar :user="user" v-bind="displayUserAvatarOptions">
+            <slot name="avatar-badge" />
+          </UserAvatar>
+        </slot>
       </component>
     </template>
     <div

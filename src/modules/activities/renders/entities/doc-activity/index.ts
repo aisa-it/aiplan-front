@@ -14,6 +14,7 @@ import {
   renderChildDocDeleted,
   renderChildDocRemoved,
   renderDocMoved,
+  renderDocParentUpdated,
 } from './doc';
 import {
   renderDocEditorAdded,
@@ -22,6 +23,7 @@ import {
   renderDocReaderRemoved,
   renderDocWatcherAdded,
   renderDocWatcherRemoved,
+  renderDocWatchersUpdated,
 } from './member';
 import {
   renderDocDescription,
@@ -41,6 +43,7 @@ const renderDocEvent = createActivityRenderer({
   watchers: {
     added: renderDocWatcherAdded,
     removed: renderDocWatcherRemoved,
+    updated: renderDocWatchersUpdated,
   },
   readers: {
     added: renderDocReaderAdded,
@@ -61,6 +64,8 @@ const renderDocEvent = createActivityRenderer({
     updated: renderDocCommentUpdated,
     deleted: renderDocCommentDeleted,
   },
+  comment_comment_html: { updated: renderDocCommentUpdated },
+  parent: { updated: renderDocParentUpdated },
   doc: {
     move_workspace_to_doc: renderDocMoved,
     move_doc_to_workspace: renderDocMoved,

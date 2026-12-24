@@ -1,5 +1,5 @@
 import { i18n } from '@/i18n';
-import { Image } from '@tiptap/extension-image';
+import { Image, type ImageOptions } from '@tiptap/extension-image';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { VueNodeViewRenderer } from '@tiptap/vue-3';
 
@@ -7,6 +7,7 @@ import { toast } from '@/modules/toast/toast';
 import EditorImageNodeView from '../components/EditorImageNodeView.vue';
 import { insertAsyncEditorContent } from '../utils/insertAsyncEditorContent';
 import type { Editor, JSONContent } from '@tiptap/core';
+import type { EditorAttachmentUploader } from '../model/editor.types';
 
 const UNSUPPORTED_IMAGE_FORMATS = new Set(['heic', 'tif', 'tiff']);
 export const getImageFormatError = () =>
@@ -66,30 +67,37 @@ export const insertImageFiles = (
   files: File[],
   position?: number,
 ) =>
-  insertAsyncEditorContent(
-    editor,
-    async () => {
-      const content: JSONContent[] = [];
-      for (const file of files) {
-        if (!isSupportedImageFile(file)) {
-          toast.error(getImageFormatError());
-          continue;
-        }
-        try {
-          content.push({
-            type: 'image',
-            attrs: await getImageAttributes(file),
-          });
-        } catch {
-          if (!editor.isDestroyed && editor.isEditable) toast.error();
-        }
-      }
-      return content;
-    },
-    position,
-  );
+  insertAsyncEditorContent(editor, () => loadFileNodes(editor, files), position);
 
-export const EditorImage = Image.extend({
+async function loadFileNodes(editor: Editor, files: File[], uploadAttachment?: EditorAttachmentUploader) {
+  const content: JSONContent[] = [];
+  for (const file of files) {
+    if (editor.isDestroyed || !editor.isEditable) break;
+    if (uploadAttachment && !file.type.startsWith('image/')) {
+      const attachment = await uploadAttachment(file);
+      if (!attachment) continue;
+      if (content.length) content.push({ type: 'text', text: ' ' });
+      content.push({
+        type: 'text',
+        text: attachment.name,
+        marks: [{ type: 'link', attrs: { href: attachment.url, target: '_blank' } }],
+      });
+      continue;
+    }
+    if (!isSupportedImageFile(file)) {
+      toast.error(getImageFormatError());
+      continue;
+    }
+    try {
+      content.push({ type: 'image', attrs: await getImageAttributes(file) });
+    } catch {
+      if (!editor.isDestroyed && editor.isEditable) toast.error();
+    }
+  }
+  return content;
+}
+
+export const EditorImage = Image.extend<ImageOptions & { uploadDroppedAttachment?: EditorAttachmentUploader }>({
   addAttributes() {
     return {
       src: { default: null },
@@ -116,8 +124,9 @@ export const EditorImage = Image.extend({
         props: {
           handleDrop: (view, event) => {
             if (!view.editable) return false;
+            const uploadAttachment = this.options.uploadDroppedAttachment;
             const files = Array.from(event.dataTransfer?.files ?? []).filter(
-              (file) => file.type.startsWith('image/'),
+              (file) => uploadAttachment || file.type.startsWith('image/'),
             );
 
             if (!files.length) return false;
@@ -131,7 +140,7 @@ export const EditorImage = Image.extend({
 
             if (position === undefined) return true;
 
-            void insertImageFiles(this.editor, files, position);
+            void insertAsyncEditorContent(this.editor, () => loadFileNodes(this.editor, files, uploadAttachment), position);
 
             return true;
           },

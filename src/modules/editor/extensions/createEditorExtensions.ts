@@ -8,6 +8,7 @@ import Superscript from '@tiptap/extension-superscript';
 import TextAlign from '@tiptap/extension-text-align';
 import { FontFamily, FontSize, TextStyle } from '@tiptap/extension-text-style';
 import StarterKit from '@tiptap/starter-kit';
+import type { EditorAttachmentUploader } from '../model/editor.types';
 
 import { EditorDate } from './EditorDate';
 import { EditorHeading } from './EditorHeading';
@@ -36,6 +37,7 @@ import {
 
 interface CreateEditorExtensionsOptions {
   allowImages: boolean;
+  uploadDroppedAttachment?: EditorAttachmentUploader;
   enableAnchors?: boolean;
   mention?: AnyExtension;
   placeholder: string | (() => string);
@@ -43,6 +45,7 @@ interface CreateEditorExtensionsOptions {
 
 export const createEditorExtensions = ({
   allowImages,
+  uploadDroppedAttachment,
   enableAnchors,
   mention,
   placeholder,
@@ -100,7 +103,7 @@ export const createEditorExtensions = ({
 
   extensions.push(
     allowImages
-      ? EditorImage
+      ? EditorImage.configure({ uploadDroppedAttachment })
       : EditorImage.extend({
           addProseMirrorPlugins: () => [],
           addCommands: () => ({ setImage: () => () => false }),

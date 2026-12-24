@@ -64,9 +64,10 @@
     <div v-if="document.author || document.created_at || document.update_by" class="aidoc-document-byline">
       <i18n-t v-if="document.author || document.created_at" keypath="aidoc.document.createdBy" scope="global" tag="span">
         <template #user>
-          <RouterLink v-if="document.author?.id" :to="userRoute(document.author.id)">
-            {{ userName(document.author) }}
-          </RouterLink>
+          <UserAvatarMenu v-if="document.author?.id" :user="document.author" :to="userRoute(document.author.id)"
+            :activator-label="userName(document.author)">
+            <template #activator-content>{{ userName(document.author) }}</template>
+          </UserAvatarMenu>
           <template v-else>{{ userName(document.author) }}</template>
         </template>
         <template #date>{{ formatDocumentDate(document.created_at) }}</template>
@@ -77,9 +78,10 @@
         tag="span"
       >
         <template #user>
-          <RouterLink v-if="document.update_by.id" :to="userRoute(document.update_by.id)">
-            {{ userName(document.update_by) }}
-          </RouterLink>
+          <UserAvatarMenu v-if="document.update_by.id" :user="document.update_by" :to="userRoute(document.update_by.id)"
+            :activator-label="userName(document.update_by)">
+            <template #activator-content>{{ userName(document.update_by) }}</template>
+          </UserAvatarMenu>
           <template v-else>{{ userName(document.update_by) }}</template>
         </template>
         <template #date>{{ formatDocumentDate(document.update_at) }}</template>
@@ -92,13 +94,13 @@
 import type { DtoDoc, DtoUserLight } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import { useWindowSize } from '@vueuse/core';
 import { computed, ref, type Component } from 'vue';
-import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import EditIcon from '@/components/icons/EditIcon.vue';
 import CloseIcon from '@/components/icons/CloseIcon.vue';
 import LinkIcon from '@/components/icons/LinkIcon.vue';
 import ActionMenu from '@/components/menus/ActionMenu.vue';
 import BinIcon from '@/components/sidebar/icons/BinIcon.vue';
+import UserAvatarMenu from '@/components/user-avatar-menu/UserAvatarMenu.vue';
 import { useUserStore } from '@/stores/user-store';
 
 const props = defineProps<{
@@ -256,5 +258,5 @@ function userRoute(id: string) {
   line-height: 18px;
 }
 
-.aidoc-document-byline a:hover { text-decoration: underline; }
+.aidoc-document-byline :deep(a:hover) { text-decoration: underline; }
 </style>

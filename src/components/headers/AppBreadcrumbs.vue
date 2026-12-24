@@ -53,7 +53,7 @@ import { getStringParam } from '@/utils/object'
 import { useBreadcrumbs } from '@/composables/useBreadcrumbs'
 import type { BreadcrumbItem } from '@/composables/useBreadcrumbs'
 
-const { items } = useBreadcrumbs()
+const { items, aidocDocumentTitle } = useBreadcrumbs()
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
@@ -74,7 +74,13 @@ const visibleItems = computed<BreadcrumbItem[]>(() => {
   }]
 
   if (aidoc) {
-    trail.push({ title: t('aidoc.title'), icon: 'aidoc' })
+    const isDocument = route.name === 'doc'
+    trail.push({
+      title: t('aidoc.title'),
+      icon: 'aidoc',
+      to: isDocument ? router.resolve({ name: 'aidoc', params: { workspace } }).fullPath : undefined,
+    })
+    if (isDocument) trail.push({ title: aidocDocumentTitle.value || t('aidoc.loading') })
     return trail
   }
 

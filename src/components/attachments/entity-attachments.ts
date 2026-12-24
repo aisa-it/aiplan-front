@@ -14,7 +14,7 @@ export type SavedAttachment = {
   name: string;
   size: number;
   contentType?: string;
-  createdAt?: Date;
+  createdAt?: string;
   url: string;
 };
 
@@ -63,7 +63,7 @@ export function toSavedAttachments(rows: DtoAttachment[], unnamed: string): Save
       name,
       size: asset.size ?? 0,
       contentType: asset.content_type || attachmentNameParts(name).extension,
-      createdAt: date && !Number.isNaN(date.getTime()) ? date : undefined,
+      createdAt: date && !Number.isNaN(date.getTime()) ? created_at : undefined,
       url: getUrlFile(encodeURIComponent(asset.id)),
     }];
   });

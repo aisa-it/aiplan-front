@@ -1,5 +1,5 @@
 <template>
-  <section class="entity-attachments space-y-3">
+  <section class="entity-attachments">
     <div class="flex flex-wrap items-center gap-2">
       <h2 class="flex items-center gap-3 text-lg leading-6 font-semibold">
         {{ t('attachments.title') }}
@@ -27,6 +27,7 @@
 
     <AttachmentFilePicker
       v-if="canUpload"
+      class="entity-attachment-picker"
       :label="t('attachments.add')"
       :max-file-size="maxSizeGb * 1024 ** 3"
       @select="selectFiles"
@@ -44,7 +45,7 @@
       <v-btn color="primary" variant="text" size="small" @click="refresh()">{{ t('attachments.retry') }}</v-btn>
     </div>
 
-    <div v-if="attachments.length || uploads.length" class="relative">
+    <div v-if="attachments.length || uploads.length" class="entity-attachment-carousel">
       <div ref="scroller" class="entity-attachment-scroller" @scroll.passive="updateScroll">
         <ul ref="cards" class="entity-attachment-cards">
           <li v-for="file in attachments" :key="file.key">
@@ -93,11 +94,11 @@
         </ul>
       </div>
       <v-btn v-if="canScrollBack" class="entity-attachment-arrow entity-attachment-arrow--back" type="button"
-        icon="mdi-chevron-left" size="small" :aria-label="t('attachments.scrollBack')" @click="scroll(-300)" />
+        icon="mdi-chevron-left" size="small" variant="flat" :aria-label="t('attachments.scrollBack')" @click="scroll(-300)" />
       <v-btn v-if="canScrollForward" class="entity-attachment-arrow entity-attachment-arrow--forward" type="button"
-        icon="mdi-chevron-right" size="small" :aria-label="t('attachments.scrollForward')" @click="scroll(300)" />
+        icon="mdi-chevron-right" size="small" variant="flat" :aria-label="t('attachments.scrollForward')" @click="scroll(300)" />
     </div>
-    <p class="text-xs text-medium-emphasis">{{ t('attachments.sizeLimit', { max: maxSizeGb }) }}</p>
+    <p class="entity-attachment-limit text-xs">{{ t('attachments.sizeLimit', { max: maxSizeGb }) }}</p>
 
     <AttachmentListDialog
       v-if="listOpen"
@@ -112,22 +113,24 @@
       @update:model-value="(visible) => { if (!visible) preview = undefined; }" />
     <v-dialog
       :model-value="!!deleteTarget"
-      max-width="560"
+      max-width="484"
       :persistent="deleting"
       :aria-labelledby="deleteTitleId"
       @update:model-value="(visible) => { if (!visible && !deleting) deleteTarget = undefined; }"
     >
       <v-card rounded="xl">
-        <v-card-title :id="deleteTitleId">{{ t('attachments.deleteTitle') }}</v-card-title>
-        <v-card-text class="wrap-anywhere">
-          <p>{{ t('attachments.deleteConfirm', { name: deleteTarget?.name }) }}</p>
+        <v-card-title :id="deleteTitleId" class="entity-attachment-delete-title">{{ t('attachments.deleteTitle') }}</v-card-title>
+        <v-card-text class="entity-attachment-delete-text wrap-anywhere">
+          <i18n-t keypath="attachments.deleteConfirm" scope="global" tag="p">
+            <template #name><strong>"{{ deleteTarget?.name }}"</strong></template>
+          </i18n-t>
           <p>{{ t('attachments.deleteWarning') }}</p>
         </v-card-text>
         <v-card-actions class="justify-end">
-          <v-btn variant="outlined" color="primary" :disabled="deleting" @click="deleteTarget = undefined">
-            {{ t('common.actions.cancel') }}
+          <v-btn variant="outlined" color="primary" :height="40" :disabled="deleting" @click="deleteTarget = undefined">
+            {{ t('attachments.cancelDelete') }}
           </v-btn>
-          <v-btn variant="flat" color="error" :loading="deleting" :disabled="!canRemove" @click="deleteAttachment">
+          <v-btn variant="flat" color="error" :height="40" :loading="deleting" :disabled="!canRemove" @click="deleteAttachment">
             {{ t('common.actions.delete') }}
           </v-btn>
         </v-card-actions>
@@ -162,6 +165,7 @@ const {
   attachments, uploads, loading, loadFailed, uploadingCount, hasPendingUploads,
   enqueue, cancel, cancelAll, retry, dismiss, remove, refresh,
 } = useEntityAttachments(props.target, props.source, toRef(props, 'canUpload'));
+defineExpose({ refresh });
 const listOpen = ref(false);
 const preview = shallowRef<SavedAttachment>();
 const deleteTarget = shallowRef<SavedAttachment>();
@@ -230,7 +234,15 @@ async function deleteAttachment() {
 </script>
 
 <style scoped>
-.entity-attachments { min-width: 0; }
+.entity-attachments {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.entity-attachment-picker :deep(.attachment-dropzone) { min-height: 90px; }
+.entity-attachment-limit { margin-top: -8px; }
 
 .entity-attachment-count {
   display: inline-flex;
@@ -240,15 +252,38 @@ async function deleteAttachment() {
   justify-content: center;
   padding-inline: 8px;
   border-radius: 12px;
-  color: rgb(var(--v-theme-surface));
-  background-color: rgb(var(--v-theme-text));
+  color: #474a52;
+  background-color: #bac4d5;
   font-size: 12px;
   font-weight: 400;
 }
 
-.entity-attachment-scroller { overflow-x: auto; }
-.entity-attachment-cards { display: flex; width: max-content; gap: 8px; padding-block: 4px; }
-.entity-attachment-arrow { position: absolute; top: 50%; transform: translateY(-50%); }
+.entity-attachment-delete-title { font-size: 18px; font-weight: 600; }
+.entity-attachment-delete-text { letter-spacing: normal; }
+.entity-attachment-carousel { position: relative; }
+.entity-attachment-scroller { overflow-x: auto; scrollbar-width: none; }
+.entity-attachment-cards { display: flex; width: max-content; gap: 16px; padding-inline: 8px; }
+.entity-attachment-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  background: rgb(var(--v-theme-border));
+  color: rgb(var(--v-theme-icon));
+}
 .entity-attachment-arrow--back { inset-inline-start: 4px; }
 .entity-attachment-arrow--forward { inset-inline-end: 4px; }
+
+@media (hover: hover) {
+  .entity-attachment-carousel:hover .entity-attachment-arrow,
+  .entity-attachment-arrow:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (hover: none) {
+  .entity-attachment-arrow { display: none; }
+}
 </style>

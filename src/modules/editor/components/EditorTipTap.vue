@@ -463,6 +463,7 @@ const { editor } = useEditorInstance({
   extensions: () =>
     createEditorExtensions({
       allowImages: !props.disableImages,
+      uploadDroppedAttachment: props.uploadDroppedAttachment,
       enableAnchors: props.enableAnchors,
       mention,
       placeholder: () => props.placeholder ?? t('editor.description'),

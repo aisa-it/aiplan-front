@@ -67,6 +67,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import AIDocIcon from '@/components/icons/AIDocIcon.vue';
 import DefaultLoader from '@/components/loaders/DefaultLoader.vue';
+import { useBreadcrumbs } from '@/composables/useBreadcrumbs';
 import { useUserStore } from '@/stores/user-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import { getStringParam } from '@/utils/object';
@@ -101,6 +102,9 @@ const accessRightsTarget = shallowRef<AidocDocumentTarget | null>(null);
 const createTarget = shallowRef<{ workspaceSlug: string; parent?: AidocEntry } | null>(null);
 const documents = useAidocDocuments(workspace, docRef);
 const { roots, rootsState, activeDocument, documentState, retryDocument } = documents;
+const { setAidocDocumentTitle } = useBreadcrumbs();
+watch(() => activeDocument.value?.title, setAidocDocumentTitle, { immediate: true });
+onScopeDispose(() => setAidocDocumentTitle());
 const canEditDocuments = computed(() => checkPermissionByWs(userStore.workspaceRoleName, 'edit-document'));
 const canCreate = computed(() => workspace.value === workspaceStore.currentWorkspaceSlug &&
   canEditDocuments.value && (!docRef.value || !!documents.selectedDocument.value),
