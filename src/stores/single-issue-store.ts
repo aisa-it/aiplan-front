@@ -96,6 +96,16 @@ export const useSingleIssueStore = defineStore('single-issue-store', {
   },
 
   getters: {
+    // Загруженная задача — та, что выбрана. Пока новая грузится, issueData ещё
+    // прежняя: её проект с номером новой задачи дал бы чужой адрес.
+    isIssueDataCurrent(): boolean {
+      const issue = this.issueData;
+      if (!issue || !this.currentIssueID) return false;
+      return (
+        issue.id === this.currentIssueID ||
+        String(issue.sequence_id) === this.currentIssueID
+      );
+    },
     issueLink(): string {
       return `${location.protocol}//${location.host}/${this.router.currentRoute.value.params.workspace}/projects/${this.issueData.project ?? this.router.currentRoute.value.params.project}/issues/${this.currentIssueID ?? this.router.currentRoute.value.params.issue}`;
     },

@@ -40,14 +40,19 @@ const {
   issueWorklogJournalData,
 } = storeToRefs(singleIssueStore);
 
-// В роуте может быть как UUID, так и sequence_id задачи.
+// В роуте может быть как UUID, так и sequence_id задачи, а проект — UUID или
+// идентификатор. Номер задачи уникален только в проекте: без сверки проекта
+// переход TTRK-1 → NTRK-1 показал бы прежнюю задачу.
 const isCurrentIssueLoaded = () => {
   const issue = issueData.value;
   if (!issue) return false;
-  return (
-    issue.id === currentIssueID.value ||
-    String(issue.sequence_id) === currentIssueID.value
-  );
+  if (issue.id === currentIssueID.value) return true;
+  const routeProject = String(route.params.project ?? '');
+  const sameProject =
+    issue.project === routeProject ||
+    issue.project_detail?.identifier?.toLowerCase() ===
+      routeProject.toLowerCase();
+  return sameProject && String(issue.sequence_id) === currentIssueID.value;
 };
 
 // metadata

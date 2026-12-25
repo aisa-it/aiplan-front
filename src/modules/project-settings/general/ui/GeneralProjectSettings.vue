@@ -166,6 +166,18 @@
     </div>
   </div>
 
+  <div class="row mobile-block q-mt-md">
+    <div class="col">
+      <h4 class="text-lg font-semibold text-brand-base">Учёт времени</h4>
+      <p class="text-sm text-brand-secondary">
+        В задачах проекта появятся панель учёта времени и вкладка «Журнал работ»
+      </p>
+    </div>
+    <div class="col q-mt-xs flex items-center">
+      <q-toggle v-model="projectForm.time_tracking_enabled" />
+    </div>
+  </div>
+
   <q-card-actions style="background-color: transparent" align="right">
     <q-btn
       :flat="!hasChanges"
@@ -304,6 +316,7 @@ const { hasChanges, init } = useFormChanges(projectForm, {
       member_attachments_allowed: val.member_attachments_allowed,
       member_properties_allowed: val.member_properties_allowed,
       admin_rules_enforced: val.admin_rules_enforced,
+      time_tracking_enabled: val.time_tracking_enabled,
     };
   },
 });
@@ -353,6 +366,7 @@ async function onSubmit() {
     member_attachments_allowed: projectForm.value.member_attachments_allowed,
     member_properties_allowed: projectForm.value.member_properties_allowed,
     admin_rules_enforced: projectForm.value.admin_rules_enforced,
+    time_tracking_enabled: projectForm.value.time_tracking_enabled,
   };
 
   await updateThisProject(payload);

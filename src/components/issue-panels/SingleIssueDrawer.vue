@@ -366,9 +366,11 @@
         </div>
       </div>
 
-      <q-separator class="q-mt-md issue-panel__separator" />
+      <template v-if="isTimeTrackingEnabled">
+        <q-separator class="q-mt-md issue-panel__separator" />
 
-      <WorklogPanel class="q-pt-md" @refresh="handleRefresh" />
+        <WorklogPanel class="q-pt-md" @refresh="handleRefresh" />
+      </template>
 
       <q-separator class="q-mt-md issue-panel__separator" />
 
@@ -507,6 +509,13 @@ const { user } = storeToRefs(userStore);
 const { currentProjectID, project } = storeToRefs(projectStore);
 const { currentIssueID, issueData } = storeToRefs(singleIssueStore);
 const { currentWorkspaceSlug, workspaceInfo } = storeToRefs(workspaceStore);
+
+// Учёт времени — настройка проекта самой задачи, а не открытого в интерфейсе
+const isTimeTrackingEnabled = computed(
+  () =>
+    (issueData.value?.project_detail ?? project.value)
+      ?.time_tracking_enabled === true,
+);
 
 // Дополнительные параметры: админ, автор, исполнитель, либо участник (не гость) при
 // включённой настройке проекта member_properties_allowed — зеркало бэка (hasIssuePermissions)

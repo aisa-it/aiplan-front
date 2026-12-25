@@ -89,6 +89,7 @@ export interface IProject {
   member_attachments_allowed?: boolean;
   member_properties_allowed?: boolean;
   admin_rules_enforced?: boolean;
+  time_tracking_enabled?: boolean;
 }
 
 export interface IProjectLeader {

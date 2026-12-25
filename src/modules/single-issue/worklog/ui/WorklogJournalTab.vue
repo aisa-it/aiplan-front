@@ -141,7 +141,7 @@ const emits = defineEmits<{
 const singleIssueStore = useSingleIssueStore();
 
 // store to refs
-const { issueWorklogJournalData, currentIssueID } =
+const { issueData, issueWorklogJournalData, currentIssueID } =
   storeToRefs(singleIssueStore);
 
 const { navigateToActivityPage } = useUserActivityNavigation();
@@ -206,6 +206,7 @@ const commentParts = (m: JournalEvent): CommentPart[] => {
 };
 
 const refresh = async () => {
+  if (!singleIssueStore.isIssueDataCurrent) return;
   await singleIssueStore.getIssueActivitiesList(
     1,
     pageSize.value,
@@ -236,12 +237,19 @@ onMounted(async () => {
   setIntervalRefresh();
 });
 
-// другая задача в той же карточке: журнал — с начала
+// Другая задача в той же карточке: журнал — с начала. Перечитывается по
+// приходу задачи, а не по смене выбранной: до загрузки проект ещё прежний.
 watch(currentIssueID, () => {
   pageSize.value = defaultPageSize;
   expanded.value = new Set();
-  resetAndRefresh();
 });
+
+watch(
+  () => issueData.value?.id,
+  (id) => {
+    if (id) resetAndRefresh();
+  },
+);
 
 watch(
   () => q.appVisible,

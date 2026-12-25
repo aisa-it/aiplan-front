@@ -93,6 +93,7 @@ const {
   issueCommentsData,
   issueActivitiesData,
   issueWorklogJournalData,
+  issueData,
 } = storeToRefs(singleIssueStore);
 const { user } = storeToRefs(useUserStore());
 
@@ -135,7 +136,10 @@ async function openPreview(issue: DtoIssue) {
       issue.project_detail?.identifier ?? (route.params.project as string),
     );
     return;
-  } else if (currentIssueID.value === id && isPreview.value) return;
+  }
+  // Та же задача уже в превью. Сверка по UUID: номер совпадает у задач
+  // разных проектов, в поиске по нескольким проектам они рядом.
+  if (isPreview.value && issueData.value?.id === issue.id) return;
 
   isPreview.value = false;
   issueCommentsData.value = undefined;

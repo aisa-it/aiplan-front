@@ -17,7 +17,11 @@
         <q-tab name="comments" label="Комментарии" />
         <q-tab name="activity" label="Активность" />
         <q-tab name="statuses" label="Статусы" />
-        <q-tab name="worklog" label="Журнал работ" />
+        <q-tab
+          v-if="isTimeTrackingEnabled"
+          name="worklog"
+          label="Журнал работ"
+        />
       </q-tabs>
     </div>
 
@@ -44,7 +48,11 @@
               @updateComponent="updateHeight"
             />
           </q-tab-panel>
-          <q-tab-panel ref="tabWorklog" name="worklog">
+          <q-tab-panel
+            v-if="isTimeTrackingEnabled"
+            ref="tabWorklog"
+            name="worklog"
+          >
             <WorklogJournalTab
               :projectid="issueData?.project"
               @updateComponent="updateHeight"
@@ -57,11 +65,12 @@
 </template>
 <script setup lang="ts">
 // core
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 
 // store
 import { useSingleIssueStore } from 'stores/single-issue-store';
+import { useProjectStore } from 'src/stores/project-store';
 
 // components
 import SelectActivity from 'src/components/SelectActivity.vue';
@@ -72,8 +81,10 @@ import { DtoProjectMember } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
 // stores
 const singleIssueStore = useSingleIssueStore();
+const projectStore = useProjectStore();
 // store to refs
 const { issueActivitiesData, issueData } = storeToRefs(singleIssueStore);
+const { project } = storeToRefs(projectStore);
 
 const props = defineProps<{ members?: DtoProjectMember[] }>();
 
@@ -84,6 +95,13 @@ const tabComments = ref();
 const tabActivity = ref();
 const tabStatuses = ref();
 const tabWorklog = ref();
+
+// Журнал работ — только при учёте времени в проекте самой задачи
+const isTimeTrackingEnabled = computed(
+  () =>
+    (issueData.value?.project_detail ?? project.value)
+      ?.time_tracking_enabled === true,
+);
 
 const updateHeight = async () => {
   await nextTick();
@@ -110,6 +128,11 @@ const getActivityData = async (page: number, pageSize: number) => {
     issueData.value?.project,
   );
 };
+
+// Вкладка журнала исчезла (задача проекта без учёта) — возвращаемся к комментариям
+watch(isTimeTrackingEnabled, (enabled) => {
+  if (!enabled && tab.value === 'worklog') tab.value = 'comments';
+});
 
 watch(
   tab,

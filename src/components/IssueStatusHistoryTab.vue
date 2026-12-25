@@ -142,6 +142,7 @@ const statusCycle = ref();
 
 // functions
 const refresh = async () => {
+  if (!singleIssueStore.isIssueDataCurrent) return;
   await singleIssueStore.getIssueActivitiesList(
     page.value,
     pageSize.value,
