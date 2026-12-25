@@ -20,6 +20,8 @@ export type BreadcrumbItem = {
   emoji?: string
 }
 
+const useAidocDocumentTitle = createSharedComposable(() => shallowRef<string>())
+
 const useSprintBreadcrumbState = createSharedComposable(() =>
   shallowRef<{ workspace: string; sprint: string; getTitle: () => string | undefined }>(),
 )
@@ -40,6 +42,7 @@ export function useBreadcrumbs() {
   const projectStore = useProjectStore()
   const userStore = useUserStore()
   const activeSprint = useSprintBreadcrumbState()
+  const aidocDocumentTitle = useAidocDocumentTitle()
 
   const items = computed<BreadcrumbItem[]>(() => {
     const workspace = getStringParam(route.params.workspace)
@@ -61,6 +64,9 @@ export function useBreadcrumbs() {
 
     if (isAidocRoute(route.name)) {
       trail.push({ title: t('aidoc.title'), to: { name: 'aidoc', params }, icon: 'aidoc' })
+      if (route.name === 'doc') {
+        trail.push({ title: aidocDocumentTitle.value || t('aidoc.loading') })
+      }
     } else if (route.name === 'workspace-settings') {
       trail.push({ title: t('selectWorkspace.settings'), to: { name: 'workspace-settings', params }, icon: 'settings' })
     } else if (route.name === 'project' || route.name === 'project-settings') {
@@ -98,5 +104,9 @@ export function useBreadcrumbs() {
     return trail
   })
 
-  return { items }
+  function setAidocDocumentTitle(title?: string) {
+    aidocDocumentTitle.value = title
+  }
+
+  return { items, setAidocDocumentTitle }
 }

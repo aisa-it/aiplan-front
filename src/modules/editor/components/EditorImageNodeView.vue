@@ -260,6 +260,7 @@ onBeforeUnmount(stopResize);
 
 .editor-image img {
   display: block;
+  line-height: normal;
   cursor: pointer;
 }
 

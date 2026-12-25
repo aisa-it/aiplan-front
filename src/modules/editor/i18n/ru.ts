@@ -18,6 +18,7 @@ export default {
   saveName: 'Сохранить название',
   commentOnADocument: 'Комментарий к документу',
   commentOnATask: 'Комментарий к задаче',
+  commentPreview: 'Предпросмотр комментария',
   couldNotFindTheComment: 'Не удалось найти комментарий',
   commentNotFound: 'Комментарий не найден',
   couldNotLoadTheComment: 'Не удалось загрузить комментарий',

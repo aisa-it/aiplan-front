@@ -31,6 +31,9 @@ export default {
   },
   ui: {
     title: 'Активность',
+    comments: 'Комментарии',
+    loadMore: 'Загрузить ещё',
+    feedLoadFailed: 'Не удалось загрузить активность',
     titleWithDate: 'Активность {date} г.',
     closeDay: 'Закрыть активности за выбранный день',
     noData: 'Нет данных',

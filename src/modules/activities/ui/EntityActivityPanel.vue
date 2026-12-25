@@ -1,0 +1,22 @@
+<template>
+  <section :aria-labelledby="titleId">
+    <h2 :id="titleId" class="px-2 text-lg font-semibold">{{ t('activities.ui.title') }}</h2>
+    <v-tabs v-model="tab" density="compact" color="primary" :aria-labelledby="titleId">
+      <v-tab value="comments" class="text-uppercase">{{ t('activities.ui.comments') }}</v-tab>
+      <v-tab value="activity" class="text-uppercase">{{ t('activities.ui.title') }}</v-tab>
+    </v-tabs>
+    <v-tabs-window v-model="tab">
+      <v-tabs-window-item value="comments"><slot name="comments" /></v-tabs-window-item>
+      <v-tabs-window-item value="activity"><slot name="activity" :active="tab === 'activity'" /></v-tabs-window-item>
+    </v-tabs-window>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { useId } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+const tab = defineModel<'comments' | 'activity'>({ default: 'comments' });
+const titleId = useId();
+const { t } = useI18n();
+</script>

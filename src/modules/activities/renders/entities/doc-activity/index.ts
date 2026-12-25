@@ -14,6 +14,7 @@ import {
   renderChildDocDeleted,
   renderChildDocRemoved,
   renderDocMoved,
+  renderDocParentUpdated,
 } from './doc';
 import {
   renderDocEditorAdded,
@@ -22,21 +23,27 @@ import {
   renderDocReaderRemoved,
   renderDocWatcherAdded,
   renderDocWatcherRemoved,
+  renderDocWatchersUpdated,
 } from './member';
 import {
   renderDocDescription,
+  renderDocDirectory,
   renderDocEditorRole,
+  renderDocPosition,
   renderDocReaderRole,
   renderDocSort,
   renderDocTitle,
 } from './property';
 
-export const renderDocActivity = createActivityRenderer({
+import type { ActivityRenderer } from '../../activity-renderer.types';
+
+const renderDocEvent = createActivityRenderer({
   description: renderDocDescription,
   title: renderDocTitle,
   watchers: {
     added: renderDocWatcherAdded,
     removed: renderDocWatcherRemoved,
+    updated: renderDocWatchersUpdated,
   },
   readers: {
     added: renderDocReaderAdded,
@@ -57,6 +64,8 @@ export const renderDocActivity = createActivityRenderer({
     updated: renderDocCommentUpdated,
     deleted: renderDocCommentDeleted,
   },
+  comment_comment_html: { updated: renderDocCommentUpdated },
+  parent: { updated: renderDocParentUpdated },
   doc: {
     move_workspace_to_doc: renderDocMoved,
     move_doc_to_workspace: renderDocMoved,
@@ -67,5 +76,11 @@ export const renderDocActivity = createActivityRenderer({
     added: renderChildDocAdded,
     created: renderChildDocCreated,
   },
+  seq_id: { updated: renderDocPosition, move: renderDocDirectory },
   doc_sort: renderDocSort,
 });
+
+export const renderDocActivity: ActivityRenderer = (activity, context) => {
+  const verb = activity.verb === 'remove' ? 'removed' : activity.verb === 'add' ? 'added' : activity.verb;
+  return renderDocEvent(verb === activity.verb ? activity : { ...activity, verb }, context);
+};

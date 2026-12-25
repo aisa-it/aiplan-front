@@ -2,7 +2,7 @@ import type { DtoActivityEventFull } from '@aisa-it/aiplan-api-ts/src/data-contr
 import { onScopeDispose, ref } from 'vue';
 import type { ActivitiesListRequest } from '../model/activity.types';
 
-type LoadActivityPage = (
+export type LoadActivityPage = (
   query: { offset: number; limit: number },
   signal: AbortSignal,
 ) => Promise<{ result?: DtoActivityEventFull[]; count?: number }>;
@@ -16,13 +16,16 @@ export function useActivityPage(load: LoadActivityPage) {
 
   onScopeDispose(() => pendingRequest?.abort());
 
-  async function loadActivities({ page, rowsPerPage }: ActivitiesListRequest) {
+  async function loadActivities({ page, rowsPerPage }: ActivitiesListRequest, background = false) {
+    if (background && (pendingRequest || loadFailed.value)) return;
     pendingRequest?.abort();
     const controller = new AbortController();
     const { signal } = controller;
     pendingRequest = controller;
-    loading.value = true;
-    loadFailed.value = false;
+    if (!background) {
+      loading.value = true;
+      loadFailed.value = false;
+    }
 
     try {
       const { result, count } = await load({ offset: (page - 1) * rowsPerPage, limit: rowsPerPage }, signal);
@@ -30,7 +33,7 @@ export function useActivityPage(load: LoadActivityPage) {
       activities.value = result ?? [];
       activitiesCount.value = count ?? 0;
     } catch {
-      if (!signal.aborted) loadFailed.value = true;
+      if (!signal.aborted && !background) loadFailed.value = true;
     } finally {
       if (!signal.aborted) {
         pendingRequest = undefined;

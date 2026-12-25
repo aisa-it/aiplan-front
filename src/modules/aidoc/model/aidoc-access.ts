@@ -14,8 +14,19 @@ type AccessUpdate = Partial<Record<AccessThreshold, number>> & {
   editor_list?: string[];
 };
 
-export function canManageAidocAccess(doc: DtoDoc | undefined, userId: string | undefined, workspaceRole?: number) {
-  return !!doc && !!userId && (doc.author?.id === userId || defineRole(workspaceRole ?? 0) === 'admin');
+export function canManageAidocAccess(
+  doc: DtoDoc | undefined, userId: string | undefined, workspaceRole = 0, isWorkspaceOwner = false,
+) {
+  return !!doc && !!userId && (isWorkspaceOwner || doc.author?.id === userId || defineRole(workspaceRole) === 'admin');
+}
+
+export function canEditAidocDocument(
+  doc: DtoDoc | undefined, userId: string | undefined, workspaceRole = 0, isWorkspaceOwner = false,
+) {
+  if (!doc || !userId) return false;
+  return canManageAidocAccess(doc, userId, workspaceRole, isWorkspaceOwner) ||
+    (doc.editor_role != null && workspaceRole >= doc.editor_role) ||
+    getIds(doc.editor_ids, doc.editors).has(userId);
 }
 
 function getIds(ids?: string[], users?: DtoUserLight[]) {

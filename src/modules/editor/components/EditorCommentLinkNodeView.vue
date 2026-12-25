@@ -1,21 +1,15 @@
 <template>
   <NodeViewWrapper as="span" class="special-link-mention comment-link"
     v-bind="dataAttributes" contenteditable="false">
-    <v-menu v-model="open" :disabled="readonly" :close-on-content-click="false">
+    <v-menu v-model="open" :disabled="readonly" location="bottom start" :offset="[8, -32]"
+      :close-on-content-click="false">
       <template #activator="{ props: menuProps }">
-        <span v-bind="readonly ? {} : menuProps" :role="readonly ? undefined : 'button'"
-          :tabindex="readonly ? undefined : 0">#{{ node.attrs.title || node.attrs.commentId || 'comment' }}</span>
+        <span v-if="readonly">{{ label }}</span>
+        <button v-else v-bind="menuProps" type="button" class="text-start">{{ label }}</button>
       </template>
-      <v-card class="pa-2" width="300">
-        <form @submit.prevent="save">
-          <v-text-field v-model="title" :label="t('editor.enterAName')" autofocus
-            density="compact" hide-details variant="outlined" />
-          <div class="d-flex justify-end mt-2">
-            <v-btn variant="text" @click="open = false">{{ t('editor.cancel') }}</v-btn>
-            <v-btn type="submit" color="primary" :disabled="!title.trim()">{{ t('editor.saveName') }}</v-btn>
-          </div>
-        </form>
-      </v-card>
+      <EditorNameMenuForm v-model="title" :field-label="t('editor.enterAName')"
+        :save-label="t('editor.saveName')" :cancel-label="t('editor.cancel')" compact
+        @save="save" @cancel="open = false" />
     </v-menu>
   </NodeViewWrapper>
 </template>
@@ -26,12 +20,14 @@ import { useI18n } from 'vue-i18n';
 import { computed, inject, ref, watch } from 'vue';
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3';
 import { EDITOR_READONLY_KEY } from '../model/editor.injection';
+import EditorNameMenuForm from './EditorNameMenuForm.vue';
 
 const { t } = useI18n();
 
 const props = defineProps(nodeViewProps);
 const injectedReadonly = inject(EDITOR_READONLY_KEY);
 const readonly = computed(() => injectedReadonly?.value ?? !props.editor.isEditable);
+const label = computed(() => `#${props.node.attrs.title || props.node.attrs.commentId || 'comment'}`);
 const open = ref(false);
 const title = ref('');
 const dataAttributes = computed(() => Object.fromEntries(Object.entries({

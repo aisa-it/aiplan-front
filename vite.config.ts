@@ -38,15 +38,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     optimizeDeps: {
-      // Vuetify auto-imports these after scanning, on the first visit to the list pages.
-      include: [
-        'vuetify/components/VDataTable',
-        'vuetify/components/VForm',
-        'vuetify/components/VPagination',
-        'vuetify/components/VProgressLinear',
-        'vuetify/components/VSwitch',
-        'vuetify/components/transitions',
-      ],
+      // Vuetify adds template imports after Vite's initial scan. Pre-bundle them before lazy route navigation.
+      include: ['vuetify/components/*', 'vuetify/directives'],
     },
     server: {
       host: true,
