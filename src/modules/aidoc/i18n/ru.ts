@@ -13,6 +13,7 @@ export default {
   accessRights: 'Права доступа',
   cancel: 'Отмена',
   document: {
+    label: 'Документ',
     tabTitle: 'Документ {title}',
     loadError: 'Не удалось загрузить документ',
     aiGenerated: 'Создано с помощью ИИ',

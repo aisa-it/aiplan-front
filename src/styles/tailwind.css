@@ -49,20 +49,29 @@
 }
 
 @utility app-breadcrumbs {
-  @apply ml-1 flex min-h-0 items-center overflow-x-auto py-0 text-[14px] leading-none font-extrabold text-icon;
+  @apply ml-4 flex min-w-0 flex-nowrap items-center overflow-x-auto px-0 py-0 text-[14px] leading-none font-extrabold text-icon;
 
   .v-breadcrumbs-item,
   .v-breadcrumbs-item--disabled,
   .v-breadcrumbs-item--link {
-    @apply flex items-center p-0 text-icon opacity-100;
+    @apply flex shrink-0 items-center p-0 text-icon opacity-100;
   }
 
   .v-breadcrumbs-divider {
-    @apply flex items-center px-2 py-0 text-icon opacity-100;
+    @apply flex shrink-0 items-center px-2 py-0 text-icon opacity-100;
   }
 
   .breadcrumbs-title {
-    @apply inline-flex max-w-60 min-w-0 items-center gap-1 leading-none;
+    @apply inline-flex min-w-0 items-center gap-1 leading-none;
+    max-width: 35vw;
+
+    @media (width > 600px) {
+      max-width: calc((100vw - 400px) / var(--breadcrumb-count));
+    }
+
+    @media (width >= 1024px) {
+      max-width: calc((100vw - 670px) / var(--breadcrumb-count));
+    }
   }
 }
 

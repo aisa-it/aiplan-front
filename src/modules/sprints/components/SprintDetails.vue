@@ -58,6 +58,7 @@ import { computed, useTemplateRef } from 'vue';
 import { useEventBus } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import type { TypesViewProps } from '@aisa-it/aiplan-api-ts/src/data-contracts';
+import { useSprintBreadcrumb } from '@/composables/useBreadcrumbs';
 import { EditorTipTap } from '@/modules/editor';
 import IssueList from '@/modules/issues/components/IssueList.vue';
 import IssueListFilters from '@/modules/issues/components/IssueListFilters.vue';
@@ -78,6 +79,7 @@ const scope: SprintIssueListScope = {
 };
 const { sprint, viewSettings, loadFailed, statusOptions, stateById, load, refreshProgress, saveView, actions } =
   useSprintDetails(scope);
+useSprintBreadcrumb(scope.workspaceSlug, scope.sprintId, () => sprint.value?.name);
 const source = createSprintIssueListSource(scope, () => stateById.value);
 const issues = useTemplateRef('issues');
 

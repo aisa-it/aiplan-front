@@ -13,6 +13,7 @@ export default {
   accessRights: 'Access rights',
   cancel: 'Cancel',
   document: {
+    label: 'Document',
     tabTitle: 'Document {title}',
     loadError: 'Could not load the document',
     aiGenerated: 'Created with AI',
