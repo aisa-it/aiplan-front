@@ -1,7 +1,7 @@
 <template>
   <q-header style="z-index: 1000">
     <q-toolbar
-      :style="utilsStore.ny === true ? 'margin-bottom: 20px' : ''"
+      :style="isNyLightsVisible ? 'margin-bottom: 20px' : ''"
       class="header"
     >
       <q-btn
@@ -111,6 +111,7 @@ import { useAiDocStore } from 'src/stores/aidoc-store';
 import { useSprintStore } from 'src/modules/sprints/stores/sprint-store';
 
 import { getUrlFile } from 'src/utils/helpers';
+import { useNyLightsVisible } from 'src/composables/useNyLights';
 
 // components
 import UserIcon from 'src/components/icons/UserIcon.vue';
@@ -131,6 +132,8 @@ const isAiDocRoute = computed(() => route.path.includes('/aidoc'));
 // stores
 const userStore = useUserStore();
 const utilsStore = useUtilsStore();
+// место под гирлянду; дровер компенсирует его в MainLayout (.ny-layout)
+const isNyLightsVisible = useNyLightsVisible();
 const projectStore = useProjectStore();
 const workspaceStore = useWorkspaceStore();
 const singleIssueStore = useSingleIssueStore();

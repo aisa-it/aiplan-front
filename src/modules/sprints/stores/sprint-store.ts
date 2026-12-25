@@ -32,6 +32,9 @@ export const useSprintStore = defineStore('sprint-store', {
       refreshSprintData: false,
       notUpdated: [] as NotUpdated[],
       sprintsList: [] as DtoSprintFolder[],
+      // Пространство, которому принадлежит sprintsList: стор общий на всё
+      // приложение, без привязки список одного пространства всплывает в другом.
+      sprintsListWorkspace: '',
     };
   },
 
@@ -98,6 +101,7 @@ export const useSprintStore = defineStore('sprint-store', {
   actions: {
     clearSprintsList() {
       this.sprintsList = [];
+      this.sprintsListWorkspace = '';
     },
 
     openSprint(sprintId: string, target?: string) {
@@ -193,9 +197,26 @@ export const useSprintStore = defineStore('sprint-store', {
     },
 
     async getSprintsList(wsSlug: string) {
-      return await sprintApi
-        .getSprintList(wsSlug)
-        .then((res) => (this.sprintsList = res.data));
+      if (this.sprintsListWorkspace !== wsSlug) {
+        this.sprintsList = [];
+        this.sprintsListWorkspace = wsSlug;
+      }
+      const res = await sprintApi.getSprintList(wsSlug);
+      // Пока шёл запрос, могли перейти в другое пространство.
+      if (this.sprintsListWorkspace === wsSlug) {
+        this.sprintsList = res.data;
+      }
+      return this.sprintsList;
+    },
+
+    // Загружает список, только если в сторе список другого пространства или
+    // он пуст. Где важна свежесть (спринт могли создать в соседней вкладке),
+    // звать getSprintsList.
+    async ensureSprintsList(wsSlug: string) {
+      if (this.sprintsListWorkspace === wsSlug && this.sprintsList.length) {
+        return this.sprintsList;
+      }
+      return this.getSprintsList(wsSlug);
     },
   },
 });

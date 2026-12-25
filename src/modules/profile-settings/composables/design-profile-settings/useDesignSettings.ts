@@ -5,6 +5,8 @@ import { onMounted, ref, watch } from 'vue';
 import { useUserStore } from 'src/stores/user-store';
 import { useUtilsStore } from 'src/stores/utils-store';
 import { useNotificationStore } from 'stores/notification-store';
+// composables
+import { useNyLights } from 'src/composables/useNyLights';
 // constants
 import { NEW_THEMES_OBJ, ISSUE_OPEN } from 'src/constants/themes';
 import { ISSUE_AUTO_SAVE, TURN_ON_OFF } from 'src/constants/constants';
@@ -59,6 +61,7 @@ export const useDesignSettings = () => {
     ) ?? SNOW_DENSITY[1],
   );
   const currentSnowEnable = ref<string | null>(localStorage.getItem('snow'));
+  const lightsSetting = useNyLights();
 
   // functions
   const handleThemeSelect = async (): Promise<void> => {
@@ -140,5 +143,6 @@ export const useDesignSettings = () => {
     SNOW_DENSITY,
     currentSnowDensity,
     setSnowDensity,
+    lightsSetting,
   };
 };

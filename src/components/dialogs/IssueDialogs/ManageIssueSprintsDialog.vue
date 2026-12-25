@@ -7,7 +7,8 @@
           >Отметьте спринты, в которых должна участвовать {{ title }}</span
         >
         <span v-else>
-          Нет активных спринтов. Чтобы добавить задачу, сначала создайте спринт.
+          В пространстве нет спринтов. Чтобы добавить задачу, сначала создайте
+          спринт.
         </span>
       </q-card-section>
       <q-card-section
@@ -168,9 +169,12 @@ const removeFrom = computed(() =>
 const isChanged = computed(() => isArraysEqual(addTo.value, removeFrom.value));
 
 const getIssueSprints = async () => {
-  if (!sprintsList.value.length) {
-    await sprintStore.getSprintsList(currentWorkspaceSlug.value as string);
-  }
+  loading.value = true;
+  // Список перечитывается при каждом открытии: спринт могли создать
+  // в другой вкладке. Ошибку запроса показывает перехватчик axios.
+  await sprintStore
+    .getSprintsList(currentWorkspaceSlug.value as string)
+    .catch(() => undefined);
 
   if (!props.issue) {
     loading.value = false;

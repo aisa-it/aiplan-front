@@ -2,10 +2,11 @@
   <q-layout
     v-show="$q.loading.isActive === false"
     view="hHh Lpr lff"
+    :class="{ 'ny-layout': isNyLightsVisible }"
     style="max-height: 100%; max-width: 100%"
   >
-    <LightsNewYear v-if="utilsStore.ny === true" />
-    <SnowFall v-if="utilsStore.ny === true && isSnowEnable" />
+    <LightsNewYear v-if="isNyLightsVisible" />
+    <SnowFall v-if="isNyTheme && isSnowEnable" />
     <div>
       <MainHeader @toggle="onToggleDrawer" />
       <PrimaryLoader v-show="generalLoader === true" />
@@ -57,6 +58,7 @@ import { useSingleIssueStore } from 'src/stores/single-issue-store';
 
 // helpers
 import { appVisibleTimeout } from 'src/utils/visibilityApp';
+import { useNyLightsVisible } from 'src/composables/useNyLights';
 
 // components
 import PrimaryLoader from 'src/components/loaders/PrimaryLoader.vue';
@@ -191,6 +193,9 @@ useMeta({
 
 const isSnowEnable = computed(() => localStorage.getItem('snow') === 'enable');
 const isAiDocRoute = computed(() => route.path.includes('/aidoc'));
+const isNyTheme = computed(() => utilsStore.ny === true);
+// Гирлянда видна; по этому же условию MainHeader держит под ней отступ
+const isNyLightsVisible = useNyLightsVisible();
 
 // TODO: убрать
 watch(
@@ -204,3 +209,15 @@ watch(
   { immediate: true },
 );
 </script>
+
+<style lang="scss">
+// Гирлянда добавляет margin-bottom 20px у q-toolbar в MainHeader,
+// из-за чего q-header становится выше и Quasar опускает дровер на эти 20px
+// (QDrawer берёт top из высоты шапки). Дровер должен начинаться под
+// тулбаром (50px), как и в обычной теме; на мобильных он полноэкранный.
+.ny-layout {
+  > div > .q-drawer-container > .q-drawer:not(.q-drawer--mobile) {
+    top: 50px !important;
+  }
+}
+</style>

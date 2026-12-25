@@ -180,7 +180,6 @@ const userStore = useUserStore();
 const sprintStore = useSprintStore();
 const workspaceStore = useWorkspaceStore();
 
-const { sprintsList } = storeToRefs(sprintStore);
 const { user } = storeToRefs(userStore);
 
 const nameRef = ref();
@@ -351,9 +350,9 @@ const pushData = () => {
 };
 
 onMounted(async () => {
-  if (!sprintsList.value || sprintsList.value.length === 0) {
-    await refreshSprints();
-  }
+  await sprintStore.ensureSprintsList(
+    workspaceStore.currentWorkspaceSlug as string,
+  );
 });
 
 watch(
