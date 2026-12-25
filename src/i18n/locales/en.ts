@@ -43,6 +43,9 @@ export default {
       date: 'Date',
       time: 'Time',
     },
+    navigation: {
+      breadcrumbs: 'Breadcrumbs',
+    },
     menu: {
       moreActions: 'More actions',
       conference: 'Conference',

@@ -38,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, provide, ref, shallowRef, watch } from 'vue'
 import { useEventBus } from '@vueuse/core'
 import { useRoute } from 'vue-router'
 import { useAidocDrawer } from '@/modules/aidoc/composables/useAidocDrawer'
@@ -46,7 +46,6 @@ import { createAidocHandlerKey } from '@/modules/aidoc/model/aidoc-create-handle
 import { isAidocRoute } from '@/modules/aidoc/model/aidoc-route'
 import MainHeader from '@/components/headers/MainHeader.vue'
 import MainSidebar from '@/components/sidebar/MainSidebar.vue'
-import { useBreadcrumbs } from '@/composables/useBreadcrumbs'
 import DeleteFormDialog from '@/modules/forms/components/DeleteFormDialog.vue'
 import { provideFormManagement } from '@/modules/forms/composables/useFormManagement'
 import { useReleaseNotes } from '@/modules/release-notes/composables/useReleaseNotes'
@@ -59,7 +58,6 @@ import { checkPermissionByWs } from '@/utils/permissions'
 const FormEditorDialog = defineAsyncComponent(
   () => import('@/modules/forms/components/FormEditorDialog.vue'),
 )
-const { setBreadcrumbs, addBreadcrumb, reset } = useBreadcrumbs()
 const mobileMenuOpen = ref(false)
 const route = useRoute()
 const onAidocPage = computed(() => isAidocRoute(route.name))
@@ -113,17 +111,6 @@ function onSprintChanged(target: SprintEditorTarget) {
     void workspaceStore.getWorkspaceSummary(target.workspaceSlug).catch(() => {})
   }
 }
-
-// Временный пример заполенения крошек, не факт что будем наполнять крошки в компонентах
-onMounted(() => {
-  setBreadcrumbs([{ title: 'Моё пространство', to: '/', icon: 'home' }])
-  addBreadcrumb({ title: 'Проект', to: '/' })
-  addBreadcrumb({ title: 'Задача-123' })
-})
-
-onBeforeUnmount(() => {
-  reset()
-})
 </script>
 
 <style scoped>

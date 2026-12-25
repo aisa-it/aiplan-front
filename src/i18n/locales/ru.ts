@@ -43,6 +43,9 @@ export default {
       date: 'Дата',
       time: 'Время',
     },
+    navigation: {
+      breadcrumbs: 'Хлебные крошки',
+    },
     menu: {
       moreActions: 'Другие действия',
       conference: 'Конференция',
