@@ -65,7 +65,7 @@ export function useBreadcrumbs() {
     if (isAidocRoute(route.name)) {
       trail.push({ title: t('aidoc.title'), to: { name: 'aidoc', params }, icon: 'aidoc' })
       if (route.name === 'doc') {
-        trail.push({ title: aidocDocumentTitle.value || t('aidoc.loading') })
+        trail.push({ title: aidocDocumentTitle.value || t('aidoc.document.label') })
       }
     } else if (route.name === 'workspace-settings') {
       trail.push({ title: t('selectWorkspace.settings'), to: { name: 'workspace-settings', params }, icon: 'settings' })
