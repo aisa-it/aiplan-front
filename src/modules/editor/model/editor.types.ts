@@ -36,6 +36,7 @@ export interface EditorTipTapProps {
   getMentionItems?: EditorMentionItemsProvider;
   resolveIssueLink?: EditorIssueLinkResolver;
   resolveAttachmentLink?: EditorAttachmentLinkResolver;
+  uploadDroppedAttachment?: EditorAttachmentUploader;
   navigateToDocumentAnchor?: (target: EditorDocumentAnchorTarget) => void;
   scrollToComments?: () => void;
 }
@@ -93,6 +94,8 @@ export type EditorIssueLinkResolver = (
 export type EditorAttachmentLinkResolver = (
   link: EditorSpecialLink,
 ) => Promise<EditorAttachmentLinkPreview | undefined>;
+
+export type EditorAttachmentUploader = (file: File) => Promise<{ name: string; url: string } | undefined>;
 
 export interface EditorHeadingLink {
   id: string;

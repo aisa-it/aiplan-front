@@ -4,7 +4,7 @@ import {
   createTextPart,
 } from '../../activity-message.helpers';
 import { getDetailString } from '../../activity-value.helpers';
-import { createCurrentDocParts } from './doc-message.helpers';
+import { createCurrentDocParts, isCurrentDoc } from './doc-message.helpers';
 
 import type { ActivityRenderer } from '../../activity-renderer.types';
 
@@ -13,13 +13,13 @@ export const renderDocAttachmentCreated: ActivityRenderer = (
   context,
 ) => {
   const assetName =
-    getDetailString(activity.new_entity_detail?.asset, 'name') ??
-    activity.new_value ??
+    getDetailString(activity.new_entity_detail?.asset, 'name') ||
+    activity.new_value ||
     '';
 
   return createActivityMessage(
     createTextPart(
-      i18n.global.t('docActivity.attachmentAdded', { value: assetName }),
+      i18n.global.t(isCurrentDoc(context) ? 'docActivity.attachmentAddedInFeed' : 'docActivity.attachmentAdded', { value: assetName }),
     ),
     ...createCurrentDocParts(activity, context),
   );
@@ -31,8 +31,8 @@ export const renderDocAttachmentDeleted: ActivityRenderer = (
 ) =>
   createActivityMessage(
     createTextPart(
-      i18n.global.t('docActivity.attachmentDeleted', {
-        value: activity.old_value ?? '',
+      i18n.global.t(isCurrentDoc(context) ? 'docActivity.attachmentDeletedInFeed' : 'docActivity.attachmentDeleted', {
+        value: activity.old_value ?? getDetailString(activity.old_entity_detail?.asset, 'name') ?? '',
       }),
     ),
     ...createCurrentDocParts(activity, context),

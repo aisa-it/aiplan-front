@@ -1,11 +1,12 @@
 import type { DtoDoc, DtoDocFavorites, DtoDocLight } from '@aisa-it/aiplan-api-ts/src/data-contracts';
-import { computed, reactive, ref, watch, type Ref } from 'vue';
+import { computed, reactive, ref, shallowRef, watch, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { toast } from '@/modules/toast';
 import { docsApi } from '@/services/clients';
 
 type DocumentSummary = DtoDocLight & { slug?: string };
+export type AidocDocument = DtoDoc & { slug?: string };
 type LoadState = 'loading' | 'ready' | 'error';
 
 export type AidocEntry = {
@@ -48,17 +49,19 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
   const loadingChildren = reactive(new Set<string>());
   const failedChildren = reactive(new Set<string>());
   const childRequests = new Map<string, Promise<AidocEntry[] | undefined>>();
-  const resolvedDocument = ref<DtoDoc>();
+  const activeDocument = shallowRef<AidocDocument>();
+  const documentState = ref<LoadState>('loading');
+  const documentRetry = ref(0);
   let workspaceSignal: AbortSignal;
   let latestRootsRequest = 0;
   let childrenRevision = 0;
+  let documentRevision = 0;
 
   const favoriteIds = computed(() => new Set(favorites.value.map((doc) => doc.id)));
   const selectedEntry = computed(() => [...roots.value, ...Array.from(children.values()).flat()].find(matchesRoute));
-  const selectedDocument = computed(() => selectedEntry.value ?? toEntry(resolvedDocument.value) ??
+  const selectedDocument = computed(() => selectedEntry.value ?? toEntry(activeDocument.value) ??
     favorites.value.find(matchesRoute));
   const selectedId = computed(() => selectedDocument.value?.id ?? selectedRef.value);
-  const selectedTitle = computed(() => selectedDocument.value?.title);
 
   function matchesRoute(doc: AidocEntry) {
     return doc.id === selectedRef.value || doc.path === selectedRef.value;
@@ -173,35 +176,64 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
     return ancestors.reverse();
   }
 
-  watch([workspace, selectedRef, rootsState], async ([slug, path, state], _, onCleanup) => {
-    resolvedDocument.value = undefined;
-    if (!path || state !== 'ready') return;
-    if (selectedEntry.value) {
-      for (const parent of getAncestorIds(selectedEntry.value.id)) expanded.add(parent);
-      return;
+  watch([workspace, selectedRef, documentRetry], async ([slug, path, retry], [previousWorkspace, , previousRetry], onCleanup) => {
+    const current = activeDocument.value;
+    const sameDocument = current && slug === previousWorkspace && (path === current.id || path === current.slug);
+    if (sameDocument && retry === previousRetry) return;
+    if (!sameDocument) {
+      activeDocument.value = undefined;
+      documentState.value = 'loading';
     }
-
+    if (!slug || !path) return;
     const controller = new AbortController();
     const { signal } = controller;
+    const revision = documentRevision;
     onCleanup(() => controller.abort());
     try {
-      const { data } = await docsApi.getDoc(slug, encodeURIComponent(path), { signal });
-      if (signal.aborted) return;
-      resolvedDocument.value = data;
-
-      let level = roots.value;
-      // API breadcrumbs start with the document, but children are loaded from the root down.
-      for (const id of data.breadcrumbs?.slice().reverse() ?? []) {
-        if (id === data.id || !level.some((doc) => doc.id === id)) continue;
-        expanded.add(id);
-        const entries = await loadChildren(id);
-        if (signal.aborted || !entries) return;
-        level = entries;
+      const { data } = await docsApi.getDoc(slug, encodeURIComponent((sameDocument && current.id) || path), { signal });
+      if (signal.aborted || revision !== documentRevision) return;
+      if (!data?.id) {
+        if (!sameDocument) documentState.value = 'error';
+        return;
       }
+      activeDocument.value = data;
+      documentState.value = 'ready';
     } catch {
-      // Ошибку запроса показывает общий интерцептор.
+      if (!signal.aborted && revision === documentRevision && !sameDocument) documentState.value = 'error';
     }
   }, { immediate: true });
+
+  watch([activeDocument, rootsState], async ([doc, state], _, onCleanup) => {
+    if (!doc?.id || state !== 'ready') return;
+    let active = true;
+    onCleanup(() => { active = false; });
+
+    let level = roots.value;
+    // API breadcrumbs start with the document, but children are loaded from the root down.
+    const ancestors = doc.breadcrumbs?.length ? doc.breadcrumbs.slice().reverse() : getAncestorIds(doc.id);
+    for (const id of ancestors) {
+      if (id === doc.id || !level.some((entry) => entry.id === id)) continue;
+      expanded.add(id);
+      const entries = await loadChildren(id);
+      if (!active || !entries) return;
+      level = entries;
+    }
+  });
+
+  function retryDocument() {
+    documentRetry.value++;
+  }
+
+  function refreshActiveDocument(target: { workspaceSlug: string; docId: string }) {
+    if (target.workspaceSlug === workspace.value && target.docId === activeDocument.value?.id) retryDocument();
+  }
+
+  function applyDocumentUpdate(target: { workspaceSlug: string; docId: string }, update: AidocDocument) {
+    const current = activeDocument.value;
+    if (target.workspaceSlug !== workspace.value || !current || target.docId !== current.id) return;
+    documentRevision++;
+    activeDocument.value = { ...current, ...update };
+  }
 
   async function refreshAfterCreate(parentId?: string) {
     if (!parentId) {
@@ -228,7 +260,7 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
     await loadRoots();
   }
 
-  async function copyLink(doc: AidocEntry) {
+  async function copyLink(doc: Pick<AidocEntry, 'id' | 'shortUrl'>) {
     try {
       const href = doc.shortUrl || router.resolve({
         name: 'aidoc-short-link',
@@ -270,7 +302,8 @@ export function useAidocDocuments(workspace: Ref<string>, selectedRef: Ref<strin
 
   return {
     roots, rootsState, favorites, favoritesState, favoriteIds, pendingFavorites,
-    children, expanded, loadingChildren, failedChildren, selectedId, selectedTitle, selectedDocument,
+    children, expanded, loadingChildren, failedChildren, selectedId, selectedDocument,
+    activeDocument, documentState, retryDocument, refreshActiveDocument, applyDocumentUpdate,
     loadRoots, loadFavorites, loadChildren, toggleChildren, toggleFavorite, copyLink,
     getAncestorIds, refreshAfterCreate, refreshAfterHierarchyChange,
   };

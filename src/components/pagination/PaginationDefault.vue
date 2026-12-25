@@ -2,12 +2,15 @@
   <div>
     <hr />
     <div
-      class="pt-2 flex justify-end items-center gap-2 max-md:flex-col max-md:content-center"
+      class="flex items-center justify-end gap-2"
+      :class="compact ? 'pagination-row--compact flex-wrap px-4 py-1 text-xs' : 'pt-2 max-md:flex-col max-md:content-center'"
     >
       <v-pagination
+        v-if="!compact || pagesCount > 1"
         :model-value="selectedPage"
         :length="pagesCount"
-        :total-visible="maxPages"
+        :total-visible="compact ? 0 : maxPages"
+        :size="compact ? 24 : undefined"
         density="compact"
         rounded="sm"
         @update:model-value="updateSelectedPage"
@@ -16,14 +19,15 @@
 
       <div
         v-if="showRowsPerPage"
-        class="flex items-center gap-4 whitespace-nowrap"
+        class="flex items-center whitespace-nowrap"
+        :class="compact ? 'gap-2' : 'gap-4'"
       >
         <span>{{ labelRowsPerPageDisplay }}</span>
 
         <v-select
-          class="mb-2"
+          :class="compact ? 'pagination-size-select' : 'mb-2'"
           :model-value="rowsPerPage"
-          :items="rowsPerPageOptions"
+          :items="pageSizeItems"
           :aria-label="labelRowsPerPageDisplay"
           density="compact"
           hide-details
@@ -55,6 +59,7 @@ const props = withDefaults(
     showRowsPerPage?: boolean;
     showRowRange?: boolean;
     labelRowsPerPage?: string;
+    compact?: boolean;
   }>(),
   {
     selectedPage: 1,
@@ -75,6 +80,10 @@ const emit = defineEmits<{
 const labelRowsPerPageDisplay = computed(
   () => props.labelRowsPerPage ?? t('pagination.rowsPerPage'),
 );
+const pageSizeItems = computed(() => props.rowsPerPageOptions.map((value) => ({
+  value,
+  title: value === 0 ? t('$vuetify.dataFooter.itemsPerPageAll') : String(value),
+})));
 
 const pagesCount = computed(() =>
   props.rowsPerPage > 0
@@ -103,3 +112,25 @@ const updateRowsPerPage = (value: number) => {
   emit('request', { page: 1, rowsPerPage: value });
 };
 </script>
+
+<style scoped>
+.pagination-size-select,
+.pagination-size-select :deep(.v-field) {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.pagination-size-select :deep(.v-field) {
+  --v-input-control-height: 24px;
+  --v-input-padding-top: 0px;
+}
+
+.pagination-size-select :deep(.v-field__append-inner) {
+  align-items: center;
+}
+
+.pagination-size-select :deep(.v-select__menu-icon) {
+  margin-inline-start: 2px;
+  font-size: 16px;
+}
+</style>

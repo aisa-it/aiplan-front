@@ -17,6 +17,7 @@ export type {
 export type { ScrollEditorToAnchorOptions } from './utils/editorAnchorNavigation';
 export {
   downloadEditorAttachment,
+  loadEditorMentionMembers,
   resolveEditorAttachmentLink,
   resolveEditorIssueLink,
   searchEditorMembers,

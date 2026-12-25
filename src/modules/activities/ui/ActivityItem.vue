@@ -3,12 +3,18 @@
     <UserAvatarMenu
       v-if="activity.actor_detail"
       :user="activity.actor_detail"
-      :navigate-to-activity="activity.actor_detail.id !== userStore.user?.id"
-      hide-full-name
+      :navigate-to-activity="card || activity.actor_detail.id !== userStore.user?.id"
+      :hide-full-name="!card"
       no-hat
-    />
+    >
+      <template v-if="card" #avatar-badge>
+        <v-avatar class="activity-item-badge" size="18" color="teal" aria-hidden="true">
+          <v-icon :icon="activityIcon" size="14" color="white" />
+        </v-avatar>
+      </template>
+    </UserAvatarMenu>
 
-    <div class="min-w-0 flex-1 wrap-break-word">
+    <div class="min-w-0 wrap-break-word" :class="card ? 'activity-item-card' : 'flex-1'">
       <span class="font-semibold">{{ actorName }}{{ ' ' }}</span>
       <ActivityMessage :message="message" />
 
@@ -25,8 +31,10 @@ import { useI18n } from 'vue-i18n';
 
 import UserAvatarMenu from '@/components/user-avatar-menu/UserAvatarMenu.vue';
 import { useUserStore } from '@/stores/user-store';
+import { formatDateTime } from '@/utils/time';
 
 import ActivityMessage from './ActivityMessage.vue';
+import { getActivityUserName } from '../renders/activity-value.helpers';
 import { formatActivityDate } from '../utils/formatActivityDate';
 
 import type { ActivityMessage as ActivityMessageModel } from '../renders/activity-renderer.types';
@@ -35,6 +43,7 @@ import type { DtoActivityEventFull } from '@aisa-it/aiplan-api-ts/src/data-contr
 const props = defineProps<{
   activity: DtoActivityEventFull;
   message: ActivityMessageModel;
+  card?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -42,6 +51,7 @@ const userStore = useUserStore();
 
 const actorName = computed(() => {
   const actor = props.activity.actor_detail;
+  if (props.card) return getActivityUserName(actor, actor?.username ?? '');
 
   return actor?.is_bot
     ? [actor.last_name, t('activities.ui.bot')].filter(Boolean).join(' ')
@@ -50,7 +60,29 @@ const actorName = computed(() => {
 
 const activityDate = computed(() =>
   props.activity.created_at
-    ? formatActivityDate(props.activity.created_at)
+    ? (props.card ? formatDateTime : formatActivityDate)(props.activity.created_at)
     : '',
 );
+
+const verbIcons: Record<string, string> = {
+  deleted: 'mdi-delete-outline',
+  created: 'mdi-plus-circle-outline',
+  updated: 'mdi-pencil-outline',
+};
+const activityIcon = computed(() => verbIcons[props.activity.verb ?? ''] ?? 'mdi-eye-outline');
 </script>
+
+<style scoped>
+.activity-item-badge {
+  position: absolute;
+  inset-block-start: -3px;
+  inset-inline-end: -4px;
+}
+
+.activity-item-card {
+  padding: 8px;
+  border: 1px solid rgb(var(--v-theme-border));
+  border-radius: 8px;
+  background-color: rgb(var(--v-theme-surface));
+}
+</style>

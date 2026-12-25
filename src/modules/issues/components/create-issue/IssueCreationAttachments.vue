@@ -7,37 +7,12 @@
       <span class="issue-attachment-count">{{ files.length }}</span>
     </h3>
 
-    <div
+    <AttachmentFilePicker
       class="pt-3"
-      @dragenter.prevent="onDragOver"
-      @dragover.prevent="onDragOver"
-      @dragleave="onDragLeave"
-      @drop.stop.prevent="onDrop"
-    >
-      <v-btn
-        type="button"
-        block
-        color="primary"
-        :variant="isDragging ? 'tonal' : 'outlined'"
-        :disabled="disabled"
-        class="issue-attachment-dropzone"
-        @click="fileInput?.click()"
-      >
-        <template #prepend>
-          <LinkIcon aria-hidden="true" />
-        </template>
-        <span class="whitespace-normal text-center">
-          {{ t('issues.create.attachments.add') }}
-        </span>
-      </v-btn>
-    </div>
-    <input
-      ref="fileInput"
-      type="file"
-      class="hidden"
-      multiple
+      :label="t('issues.create.attachments.add')"
       :disabled="disabled"
-      @change="onFileChange"
+      :max-file-size="MAX_FILE_SIZE"
+      @select="appendFiles"
     />
 
     <ul v-if="files.length" class="space-y-1">
@@ -50,7 +25,7 @@
           {{ file.name }}
         </span>
         <span class="shrink-0 text-xs opacity-70">
-          {{ formatFileSize(file.size) }}
+          {{ formatAttachmentSize(file.size, locale) }}
         </span>
         <v-btn
           type="button"
@@ -123,14 +98,10 @@
 import { ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import LinkIcon from '@/components/icons/LinkIcon.vue';
+import AttachmentFilePicker from '@/components/attachments/AttachmentFilePicker.vue';
+import { formatAttachmentSize } from '@/components/attachments/entity-attachments';
 
 const MAX_FILE_SIZE = 4 * 1024 ** 3;
-const FILE_SIZE_UNITS = [
-  [1024 ** 3, 'gigabyte'],
-  [1024 ** 2, 'megabyte'],
-  [1024, 'kilobyte'],
-] as const;
 const FORMAT_GROUPS = {
   documents:
     '.doc, .docx, .xls, .xlsx, .ppt, .pptx, .pdf, .txt, .rtf, .odt, .ods, .odp',
@@ -141,65 +112,17 @@ const FORMAT_GROUPS = {
   other: '.csv, .html, .htm, .json, .xml',
 };
 
-const props = defineProps<{ disabled?: boolean }>();
+defineProps<{ disabled?: boolean }>();
 const files = defineModel<File[]>({ required: true });
 const { t, locale } = useI18n();
 
-const fileInput = ref<HTMLInputElement>();
-const isDragging = ref(false);
 const oversizedFiles = ref<string[]>([]);
 const isFormatsDialogOpen = ref(false);
 const formatsDialogTitleId = useId();
 
-function formatFileSize(size: number) {
-  const [divisor, unit] = FILE_SIZE_UNITS.find(
-    ([divisor]) => size >= divisor,
-  ) ?? [1, 'byte'];
-  return new Intl.NumberFormat(locale.value, {
-    style: 'unit',
-    unit,
-    maximumFractionDigits: 1,
-  }).format(size / divisor);
-}
-
-function appendFiles(selection: FileList | null | undefined) {
-  if (props.disabled || !selection?.length) return;
-
-  const selected = Array.from(selection);
-  const valid = selected.filter((file) => file.size <= MAX_FILE_SIZE);
-  oversizedFiles.value = selected
-    .filter((file) => file.size > MAX_FILE_SIZE)
-    .map((file) => file.name);
+function appendFiles(valid: File[], oversized: string[]) {
+  oversizedFiles.value = oversized;
   if (valid.length) files.value = [...files.value, ...valid];
-}
-
-function onFileChange(event: Event) {
-  const input = event.target as HTMLInputElement;
-  appendFiles(input.files);
-  input.value = '';
-}
-
-function onDragOver(event: DragEvent) {
-  if (props.disabled || !event.dataTransfer?.types.includes('Files')) return;
-
-  event.dataTransfer.dropEffect = 'copy';
-  isDragging.value = true;
-}
-
-function onDragLeave(event: DragEvent) {
-  const target = event.currentTarget as HTMLElement;
-  if (
-    event.relatedTarget instanceof Node &&
-    target.contains(event.relatedTarget)
-  )
-    return;
-
-  isDragging.value = false;
-}
-
-function onDrop(event: DragEvent) {
-  isDragging.value = false;
-  appendFiles(event.dataTransfer?.files);
 }
 
 function removeFile(index: number) {
@@ -222,10 +145,5 @@ function removeFile(index: number) {
   font-weight: 400;
   line-height: 1;
   letter-spacing: normal;
-}
-
-.issue-attachment-dropzone {
-  min-height: 88px;
-  border-style: dashed;
 }
 </style>

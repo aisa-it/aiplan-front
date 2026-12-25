@@ -1,8 +1,8 @@
 import { i18n } from '@/i18n';
+import { isAidocUuid } from '@/modules/aidoc/model/aidoc-route';
+import { getMemberPage, loadMemberDirectory } from '@/services/member-directory';
 import { Docs } from '@aisa-it/aiplan-api-ts/src/Docs';
 import { Issues } from '@aisa-it/aiplan-api-ts/src/Issues';
-import { Projects } from '@aisa-it/aiplan-api-ts/src/Projects';
-import { Workspace } from '@aisa-it/aiplan-api-ts/src/Workspace';
 import type {
   DtoDocComment,
   DtoIssueComment,
@@ -18,8 +18,6 @@ import type {
 
 const docsApi = new Docs({ withCredentials: true });
 const issuesApi = new Issues({ withCredentials: true });
-const projectsApi = new Projects({ withCredentials: true });
-const workspaceApi = new Workspace({ withCredentials: true });
 
 export const toEditorMentionItem = (
   entry: EditorMember,
@@ -39,87 +37,25 @@ export const searchEditorMembers = async (
   query: string,
   projectIdentifier?: string,
 ): Promise<EditorMentionItem[]> => {
-  const response = projectIdentifier
-    ? await projectsApi.getProjectMemberList(workspaceSlug, projectIdentifier, {
-        offset: 0,
-        limit: 4,
-        search_query: query,
-      })
-    : await workspaceApi.getWorkspaceMemberList(workspaceSlug, {
-        offset: 0,
-        limit: 4,
-        order_by: 'id',
-        desc: false,
-        search_query: query,
-      });
-  return toEditorMentionItems(response.data.result ?? []);
-};
-
-const fetchEditorMentionMembers = async (
-  workspaceSlug: string,
-  projectIdentifier?: string,
-): Promise<EditorMentionItem[]> => {
-  const limit = 100;
-  const members: EditorMentionItem[] = [];
-
-  for (let offset = 0; ; offset += limit) {
-    const response = projectIdentifier
-      ? await projectsApi.getProjectMemberList(
-          workspaceSlug,
-          projectIdentifier,
-          {
-            offset,
-            limit,
-          },
-        )
-      : await workspaceApi.getWorkspaceMemberList(workspaceSlug, {
-          offset,
-          limit,
-        });
-    const page = response.data.result ?? [];
-
-    for (const entry of page) {
-      const user = entry.member;
-      if (user?.id && user.username) {
-        members.push({ ...user, id: user.id, username: user.username });
-      }
-    }
-
-    if (
-      page.length < limit ||
-      (response.data.count !== undefined &&
-        offset + page.length >= response.data.count)
-    )
-      break;
-  }
-
-  return members;
-};
-
-const mentionMemberLists = new Map<
-  string,
-  {
-    until: number;
-    request: Promise<EditorMentionItem[]>;
-  }
->();
-
-export const loadEditorMentionMembers = (
-  workspaceSlug: string,
-  projectIdentifier?: string,
-): Promise<EditorMentionItem[]> => {
-  const key = `${workspaceSlug}\u0000${projectIdentifier ?? ''}`;
-  const cached = mentionMemberLists.get(key);
-  if (cached && cached.until > Date.now()) return cached.request;
-
-  const request = fetchEditorMentionMembers(workspaceSlug, projectIdentifier);
-  mentionMemberLists.set(key, { until: Date.now() + 120_000, request });
-  void request.catch(() => {
-    if (mentionMemberLists.get(key)?.request === request) {
-      mentionMemberLists.delete(key);
-    }
+  const displayedLimit = 4;
+  const searchLimit = 20;
+  const response = await getMemberPage(workspaceSlug, projectIdentifier, {
+    offset: 0,
+    limit: searchLimit,
+    search_query: query,
+    ...(!projectIdentifier ? { order_by: 'id', desc: false } : {}),
   });
-  return request;
+  return toEditorMentionItems(response.data.result ?? []).slice(0, displayedLimit);
+};
+
+export const loadEditorMentionMembers = async (
+  workspaceSlug: string,
+  projectIdentifier?: string,
+): Promise<EditorMentionItem[]> => {
+  const members = await loadMemberDirectory(workspaceSlug, projectIdentifier);
+  return members.flatMap(({ member }) =>
+    member?.id && member.username ? [{ ...member, id: member.id, username: member.username }] : [],
+  );
 };
 
 export const resolveEditorIssueLink = async (
@@ -159,15 +95,21 @@ export const resolveEditorAttachmentLink = async (
 
 export const resolveEditorCommentLink = async (
   link: EditorSpecialLink,
-): Promise<DtoDocComment | DtoIssueComment | undefined> => {
+  includeDocumentTitle = true,
+): Promise<{ comment: DtoDocComment | DtoIssueComment; documentTitle?: Promise<string | undefined> } | undefined> => {
   if (!link.workspaceSlug || !link.commentId) return;
   if (link.contextType === 'aidoc' && link.documentId) {
-    const { data } = await docsApi.getDocComment(
-      link.workspaceSlug,
-      link.documentId,
-      link.commentId,
-    );
-    return data;
+    const hasDocumentId = isAidocUuid(link.documentId);
+    const doc = !hasDocumentId || includeDocumentTitle
+      ? docsApi.getDoc(link.workspaceSlug, encodeURIComponent(link.documentId))
+      : undefined;
+    const documentTitle = includeDocumentTitle
+      ? doc?.then(({ data }) => data.title).catch(() => undefined)
+      : undefined;
+    const id = hasDocumentId ? link.documentId : (await doc)?.data.id;
+    if (!id) return;
+    const { data: comment } = await docsApi.getDocComment(link.workspaceSlug, id, link.commentId);
+    return { comment, documentTitle };
   }
   if (link.contextType === 'issue' && link.projectIdentifier && link.issueId) {
     const { data } = await issuesApi.getIssueComment(
@@ -176,7 +118,7 @@ export const resolveEditorCommentLink = async (
       link.issueId,
       link.commentId,
     );
-    return data;
+    return { comment: data };
   }
 };
 

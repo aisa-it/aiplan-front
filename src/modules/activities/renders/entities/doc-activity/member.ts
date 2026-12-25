@@ -3,8 +3,8 @@ import {
   createActivityMessage,
   createTextPart,
 } from '../../activity-message.helpers';
-import { getActivityUserName } from '../../activity-value.helpers';
-import { createCurrentDocParts } from './doc-message.helpers';
+import { getActivityUserName, getDetailString } from '../../activity-value.helpers';
+import { createCurrentDocParts, isCurrentDoc } from './doc-message.helpers';
 
 import type { ActivityRenderer } from '../../activity-renderer.types';
 import type { MessageKey } from '@/i18n';
@@ -46,6 +46,17 @@ const MEMBER_RELATION_KEY: Readonly<
   },
 };
 
+const FEED_PERMISSION_KEY: Record<'reader' | 'editor', Record<DocMemberAction, MessageKey>> = {
+  reader: { added: 'docActivity.feedReadAdded', removed: 'docActivity.feedReadRemoved' },
+  editor: { added: 'docActivity.feedEditAdded', removed: 'docActivity.feedEditRemoved' },
+};
+
+function getPermissionUserName(detail: unknown, fallback?: string) {
+  const name = [getDetailString(detail, 'last_name'), getDetailString(detail, 'first_name')].filter(Boolean).join(' ').trim();
+  return name || getDetailString(detail, 'email') || getDetailString(detail, 'username') || fallback ||
+    i18n.global.t('docActivity.permissionUserFallback');
+}
+
 const renderDocMember = (
   kind: DocMemberKind,
   action: DocMemberAction,
@@ -56,14 +67,13 @@ const renderDocMember = (
       ? activity.new_entity_detail
       : activity.old_entity_detail;
     const fallback = isAdded ? activity.new_value : activity.old_value;
+    const inFeed = isCurrentDoc(context);
+    const text = inFeed && kind !== 'watcher' ? FEED_PERMISSION_KEY[kind][action] : MEMBER_TEXT_KEY[kind][action];
+    const relation = inFeed ? '' : i18n.global.t(MEMBER_RELATION_KEY[kind][action]);
+    const user = kind === 'watcher' ? getActivityUserName(detail, fallback) : getPermissionUserName(detail, fallback);
 
     return createActivityMessage(
-      createTextPart(
-        `${i18n.global.t(MEMBER_TEXT_KEY[kind][action])} ${getActivityUserName(
-          detail,
-          fallback,
-        )}${i18n.global.t(MEMBER_RELATION_KEY[kind][action])}`,
-      ),
+      createTextPart(`${i18n.global.t(text, { user }).trimEnd()}${relation}`),
       ...createCurrentDocParts(activity, context),
     );
   };
@@ -74,3 +84,13 @@ export const renderDocReaderAdded = renderDocMember('reader', 'added');
 export const renderDocReaderRemoved = renderDocMember('reader', 'removed');
 export const renderDocEditorAdded = renderDocMember('editor', 'added');
 export const renderDocEditorRemoved = renderDocMember('editor', 'removed');
+
+export const renderDocWatchersUpdated: ActivityRenderer = (activity, context) => {
+  const { old_value: previous, new_value: next } = activity;
+  if (!previous) return renderDocWatcherAdded(activity, context);
+  if (!next) return renderDocWatcherRemoved(activity, context);
+  return createActivityMessage(
+    createTextPart(i18n.global.t('docActivity.watcherChanged', { previous, next })),
+    ...createCurrentDocParts(activity, context),
+  );
+};

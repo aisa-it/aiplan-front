@@ -120,6 +120,7 @@ import {
 } from '../model/aidoc-access';
 
 const target = defineModel<AidocDocumentTarget | null>({ required: true });
+const emit = defineEmits<{ saved: [target: AidocDocumentTarget] }>();
 const { t } = useI18n();
 const titleId = useId();
 const accessMenuProps = { location: 'bottom end' } as const;
@@ -187,7 +188,9 @@ function closeIfDismissed(open: boolean) {
 
 function canEditDocument(doc: DtoDoc | undefined) {
   return target.value?.workspaceSlug === workspaceStore.currentWorkspaceSlug &&
-    canManageAidocAccess(doc, userStore.user?.id, workspaceStore.meInWorkspace.role);
+    canManageAidocAccess(
+      doc, userStore.user?.id, workspaceStore.meInWorkspace.role, workspaceStore.meInWorkspace.is_workspace_owner,
+    );
 }
 
 function getName(user: DtoUserLight) {
@@ -280,6 +283,7 @@ async function save() {
     if (Object.keys(update).length) {
       await docsApi.updateDoc(selection.workspaceSlug, selection.docId, { doc: JSON.stringify(update) });
       if (!isCurrent(selection, signal)) return;
+      emit('saved', selection);
       toast.success(t('aidoc.documentAccess.saved'));
     }
     target.value = null;

@@ -31,6 +31,9 @@ export default {
   },
   ui: {
     title: 'Activity',
+    comments: 'Comments',
+    loadMore: 'Load more',
+    feedLoadFailed: 'Could not load activity',
     titleWithDate: 'Activity for {date}',
     closeDay: 'Close activities for the selected day',
     noData: 'No data',

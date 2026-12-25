@@ -9,6 +9,11 @@ export type BreadcrumbItem = {
 
 const useBreadcrumbsInternal = () => {
   const items = ref<BreadcrumbItem[]>([])
+  const aidocDocumentTitle = ref<string>()
+
+  const setAidocDocumentTitle = (title?: string) => {
+    aidocDocumentTitle.value = title
+  }
 
   const setBreadcrumbs = (next: BreadcrumbItem[]) => {
     items.value = next
@@ -29,6 +34,8 @@ const useBreadcrumbsInternal = () => {
 
   return {
     items: readonly(items),
+    aidocDocumentTitle: readonly(aidocDocumentTitle),
+    setAidocDocumentTitle,
     setBreadcrumbs,
     addBreadcrumb,
     removeBreadcrumb,

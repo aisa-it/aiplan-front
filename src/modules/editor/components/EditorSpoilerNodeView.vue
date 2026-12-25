@@ -21,6 +21,7 @@
       <input
         v-else
         v-model="title"
+        autocomplete="off"
         :readonly="readonly"
         :placeholder="t('editor.spoiler')"
         :aria-label="t('editor.spoilerTitle')"

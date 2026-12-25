@@ -1,4 +1,5 @@
 import { i18n } from '@/i18n';
+import { isAidocUuid, parseAidocDocumentPath } from '@/modules/aidoc/model/aidoc-route';
 import type { EditorSpecialLink } from '../model/editor.types';
 
 export const ISSUE_LINK_NODE = 'issueLinkMention';
@@ -32,7 +33,7 @@ export const getEditorCommentContextHref = (link?: EditorSpecialLink) => {
   if (!link?.workspaceSlug) return undefined;
   const workspace = encodeURIComponent(link.workspaceSlug);
   if (link.contextType === 'aidoc' && link.documentId) {
-    return `/${workspace}/aidoc/${encodeURIComponent(link.documentId)}`;
+    return `/${workspace}/aidoc/${link.documentId.split('/').map(encodeURIComponent).join('/')}`;
   }
   if (link.contextType === 'issue' && link.projectIdentifier && link.issueId) {
     return `/${workspace}/projects/${encodeURIComponent(link.projectIdentifier)}/issues/${encodeURIComponent(link.issueId)}`;
@@ -72,13 +73,18 @@ const parseCommentLink = (
   }
 
   if (parts.length >= 4 && parts[1] === 'aidoc') {
+    let path: string[];
+    try { path = parts.map(decodeURIComponent); }
+    catch { return undefined; }
+    const { ref, commentId } = parseAidocDocumentPath(path.slice(2));
+    if (!commentId) return;
     return {
       nodeName: COMMENT_LINK_NODE,
       attributes: {
         type: 'aidoc',
-        slug: parts[0],
-        docId: parts[2],
-        commentId: parts[3],
+        slug: path[0],
+        docId: ref,
+        commentId,
         originalUrl,
       },
     };
@@ -184,6 +190,13 @@ export const getEditorSpecialLinkFromElement = (
   }
 
   if (classList.contains('comment-link')) {
+    if (contextType === 'aidoc' && !isAidocUuid(common.commentId ?? '') && common.originalUrl) {
+      const url = getUrl(common.originalUrl);
+      const parsed = url && parseCommentLink(url, common.originalUrl);
+      if (parsed?.attributes.type === 'aidoc') {
+        return { kind: 'comment', ...common, workspaceSlug: parsed.attributes.slug, documentId: parsed.attributes.docId, commentId: parsed.attributes.commentId };
+      }
+    }
     return { kind: 'comment', ...common };
   }
 

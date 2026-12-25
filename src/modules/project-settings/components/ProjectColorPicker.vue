@@ -30,6 +30,7 @@
           </div>
           <input
             class="picker-value"
+            autocomplete="off"
             :value="input"
             :aria-label="format === 'hex' ? 'HEX' : 'RGB'"
             :aria-invalid="!validInput"
@@ -77,6 +78,7 @@
           />
           <input
             type="number" min="0" max="255"
+            autocomplete="off"
             :value="color[channel]"
             :aria-label="channel.toUpperCase()"
             @input="setChannel(channel, ($event.target as HTMLInputElement).valueAsNumber)"
@@ -92,6 +94,7 @@
           />
           <input
             type="number" min="0" max="100"
+            autocomplete="off"
             :value="Math.round((color.alpha ?? 1) * 100)"
             aria-label="A"
             @input="setAlpha(($event.target as HTMLInputElement).valueAsNumber)"
