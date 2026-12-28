@@ -39,6 +39,9 @@
 //   rules_script: string | null;
 // }
 
+// Списание времени при закрытии задачи; действует при включённом учёте времени
+export type WorklogOnStateChange = 'off' | 'suggest' | 'required';
+
 export interface IProject {
   cover_image: string;
 
@@ -90,6 +93,7 @@ export interface IProject {
   member_properties_allowed?: boolean;
   admin_rules_enforced?: boolean;
   time_tracking_enabled?: boolean;
+  worklog_on_state_change?: WorklogOnStateChange;
 }
 
 export interface IProjectLeader {

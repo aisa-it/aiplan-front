@@ -1,4 +1,7 @@
-import { DtoStateLight } from '@aisa-it/aiplan-api-ts/src/data-contracts';
+import {
+  DtoIssue,
+  DtoStateLight,
+} from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
 export interface MiniCalendarDay {
   date: Date;
@@ -31,6 +34,10 @@ export interface CalendarEvent {
     title: string;
     identifier: string;
     sequence_id: number;
+    project: string;
+    project_detail?: DtoIssue['project_detail'];
+    author_detail?: DtoIssue['author_detail'];
+    assignee_details?: DtoIssue['assignee_details'];
     issueUrl?: string;
     state_detail: DtoStateLight;
     completed_at: string | null;

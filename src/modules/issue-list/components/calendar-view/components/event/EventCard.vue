@@ -181,13 +181,18 @@ const { currentWorkspaceSlug } = storeToRefs(workspaceStore);
 const { project } = storeToRefs(useProjectStore());
 const { hasPermissionByIssue } = useRolesStore();
 
-const { items, isLoading, error: statesError, loadItems, updateStatus } =
-  useStatusSelect();
+const {
+  items,
+  isLoading,
+  error: statesError,
+  loadItems,
+  updateStatus,
+} = useStatusSelect();
 
 const onUpdateStatus = async (state: DtoStateLight) => {
   if (state.id === props.event.issueData.state_detail?.id) return;
 
-  await updateStatus(project.value.id, props.event.issueData.id, state);
+  if (!(await updateStatus(props.event.issueData, state))) return;
   props.event.issueData.state_detail = state;
   handleRefresh();
 };

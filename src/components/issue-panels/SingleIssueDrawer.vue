@@ -555,9 +555,12 @@ const refreshCycle = ref();
 const onUpdateStatus = async (state: DtoStateLight) => {
   if (state.id === issueData.value.state_detail?.id) return;
 
-  await updateStatus(issueData.value.project, issueData.value.id, state);
+  if (!(await updateStatus(issueData.value, state))) return;
   issueData.value.state_detail = state;
   handleRefresh();
+  // при закрытии задачи вместе со статусом могли списать время
+  if (isTimeTrackingEnabled.value)
+    singleIssueStore.reloadIssueWorklogJournal(issueData.value.project);
 };
 
 const handleRefresh = async () => {

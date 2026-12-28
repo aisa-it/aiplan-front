@@ -1,3 +1,4 @@
+import { IWorklogCreate } from 'src/modules/single-issue/worklog/services/api';
 import { IPagination } from 'src/stores/issues-store';
 import { IProject } from './projects';
 import { DtoIssueLinkLight } from '@aisa-it/aiplan-api-ts/src/data-contracts';
@@ -83,6 +84,8 @@ export interface IIssueData {
   issues_links?: DtoIssueLinkLight[];
   // оценка времени в минутах, null — очистить
   estimate_time?: number | null;
+  // запись работ: принимается только вместе со статусом, закрывающим задачу
+  worklog?: IWorklogCreate;
 }
 
 export interface IIssueCommentUpdate {

@@ -264,7 +264,7 @@ const onUpdatePriority = async (priority: string) => {
 const onUpdateStatus = async (state: DtoStateLight) => {
   if (state.id === props.card?.state_detail?.id) return;
 
-  await updateStatus(props.card.project, props.card.id, state);
+  if (!(await updateStatus(props.card, state))) return;
   emits(
     'updateTable',
     'state',

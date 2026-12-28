@@ -36,7 +36,7 @@
 import { useMeta } from 'quasar';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 
 // stores
 import { useRolesStore } from 'stores/roles-store';
@@ -59,6 +59,16 @@ const { project } = storeToRefs(projectStore);
 
 // tabs
 const projectSettingsTab = ref(0);
+
+const TIME_TRACKING_TAB = 11;
+const isTimeTrackingEnabled = computed(
+  () => project.value?.time_tracking_enabled === true,
+);
+// вкладка исчезла вместе с учётом времени — возвращаемся к «Основным»
+watch(isTimeTrackingEnabled, (enabled) => {
+  if (!enabled && projectSettingsTab.value === TIME_TRACKING_TAB)
+    projectSettingsTab.value = 0;
+});
 
 const route = useRoute();
 
@@ -150,6 +160,13 @@ const activeTab = computed(() => {
             'src/modules/project-settings/dictionaries/ui/DictionariesSettings.vue'
           ),
       );
+    case TIME_TRACKING_TAB:
+      return asyncImport(
+        () =>
+          import(
+            'src/modules/project-settings/time-tracking/ui/TimeTrackingProjectSettings.vue'
+          ),
+      );
     default:
       return asyncImport(
         () =>
@@ -208,9 +225,15 @@ const listTabs = computed(() => {
       label: 'Справочники',
       allowedRoles: ['owner', 'admin'],
     },
+    {
+      name: TIME_TRACKING_TAB,
+      label: 'Учёт времени',
+      hidden: !isTimeTrackingEnabled.value,
+    },
   ];
 
   return tabs.filter((tab) => {
+    if (tab.hidden) return false;
     if (tab.allowedRoles) {
       return tab.allowedRoles.includes(roles.value.project);
     }

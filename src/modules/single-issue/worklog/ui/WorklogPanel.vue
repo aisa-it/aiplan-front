@@ -201,6 +201,7 @@ import {
   IWorklog,
 } from '../services/api';
 import { formatDuration, formatMinutes } from '../utils/duration';
+import { canLogWork, isWorklogAdmin } from '../utils/permissions';
 
 // задачу перечитывает карточка: числа времени приходят вместе с ней
 const emits = defineEmits<{
@@ -239,18 +240,10 @@ const shownWorklogs = computed(() =>
 const workspaceSlug = computed(() => currentWorkspaceSlug.value ?? '');
 const projectId = computed(() => issue.value?.project ?? '');
 
-// Как на сервере: администратор проекта пишет за любого, исполнитель
-// (участник проекта, не гость) — только за себя.
-const isAdmin = computed(() => getProjectRole(projectId.value) === 15);
-const canCreate = computed(() => {
-  if (isAdmin.value) return true;
-  const me = user.value?.id;
-  const isAssignee =
-    !!me &&
-    (issue.value?.assignee_details?.some((a) => a.id === me) ||
-      issue.value?.assignees?.includes(me));
-  return getProjectRole(projectId.value) >= 10 && !!isAssignee;
-});
+const isAdmin = computed(() => isWorklogAdmin(getProjectRole(projectId.value)));
+const canCreate = computed(() =>
+  canLogWork(issue.value, user.value?.id, getProjectRole(projectId.value)),
+);
 
 // Как на сервере: запись правит и удаляет тот, за кого она записана (участник
 // проекта, не гость; исполнителем быть не нужно), и администратор проекта.

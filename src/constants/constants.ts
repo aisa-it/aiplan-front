@@ -78,6 +78,12 @@ export const NETWORK_CHOICES = [
   { value: true, label: 'Публичный' },
 ];
 
+export const WORKLOG_ON_STATE_CHANGE_CHOICES = [
+  { value: 'off', label: 'Не спрашивать' },
+  { value: 'suggest', label: 'Предлагать заполнить' },
+  { value: 'required', label: 'Обязательное заполнение' },
+];
+
 export const PROJECT_VIEWS = [
   { value: 'list', label: 'Список' },
   { value: 'kanban', label: 'Доска' },
