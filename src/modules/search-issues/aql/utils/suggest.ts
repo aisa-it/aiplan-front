@@ -191,6 +191,12 @@ const ORDER_OPERATORS = [
   keyword('>', 'позже'),
   keyword('>=', 'не раньше'),
 ];
+const DURATION_OPERATORS = [
+  keyword('<', 'меньше'),
+  keyword('<=', 'не больше'),
+  keyword('>', 'больше'),
+  keyword('>=', 'не меньше'),
+];
 const TEXT_OPERATORS = [
   keyword('~', 'содержит слова'),
   keyword('!~', 'не содержит'),
@@ -216,6 +222,8 @@ function operatorItems(field: AqlField | null): AqlSuggestItem[] {
     if (field.kind === 'user') items.push(...USER_LIST_OPERATORS);
   } else if (field.kind === 'date') {
     items.push(...EQUAL_OPERATORS, ...ORDER_OPERATORS);
+  } else if (field.kind === 'duration') {
+    items.push(...EQUAL_OPERATORS, ...DURATION_OPERATORS);
   } else if (field.kind === 'text') {
     items.push(...TEXT_OPERATORS);
   }

@@ -4,8 +4,16 @@
 // Откуда брать значения поля: списки приходят с бэка готовыми ручками
 export type AqlValueSource = 'project' | 'workspace' | 'status' | 'labels';
 
-// ref — ссылка или значение из списка, issue — задача, empty — только IS EMPTY
-export type AqlFieldKind = 'ref' | 'user' | 'issue' | 'date' | 'text' | 'empty';
+// ref — ссылка или значение из списка, issue — задача, duration — списанное время,
+// empty — только IS EMPTY
+export type AqlFieldKind =
+  | 'ref'
+  | 'user'
+  | 'issue'
+  | 'date'
+  | 'text'
+  | 'duration'
+  | 'empty';
 
 export interface AqlField {
   name: string;
@@ -108,6 +116,31 @@ export const AQL_FIELDS: AqlField[] = [
   { name: 'description', text: 'описание', kind: 'text', empty: true },
   { name: 'comment', text: 'комментарии', kind: 'text' },
   { name: 'text', text: 'название, описание, комментарии', kind: 'text' },
+  {
+    name: 'worklogAuthor',
+    text: 'кто списал время',
+    kind: 'user',
+    empty: true,
+  },
+  {
+    name: 'worklogDate',
+    text: 'день, за который списано время',
+    kind: 'date',
+    empty: true,
+  },
+  {
+    name: 'worklogComment',
+    text: 'комментарий к списанию',
+    kind: 'text',
+    empty: true,
+  },
+  {
+    name: 'timeSpent',
+    text: 'всего списано: 2h, 1d',
+    kind: 'duration',
+    empty: true,
+    sort: true,
+  },
   { name: 'attachments', text: 'вложения', kind: 'empty', empty: true },
   {
     name: 'sub_issues_count',

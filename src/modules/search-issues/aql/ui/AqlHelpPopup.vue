@@ -115,6 +115,22 @@
               <code>-30m</code> (<code>M</code> — месяцы, <code>m</code> —
               минуты).
             </li>
+            <li>
+              Условия <code>worklog…</code> через <code>AND</code> относятся к
+              одному списанию: автор, день и комментарий должны совпасть в нём
+              сразу. Для нескольких авторов нужен <code>OR</code> или
+              <code>IN</code>.
+            </li>
+            <li>
+              <code>worklogAuthor != anna</code> — время списывал кто-то ещё,
+              <code>NOT worklogAuthor = anna</code> — anna не списывала вообще.
+            </li>
+            <li>
+              <code>worklogComment IS EMPTY</code> — есть списание без
+              комментария; у <code>worklogAuthor</code>,
+              <code>worklogDate</code> и <code>timeSpent</code> — на задачу
+              время не списывали.
+            </li>
             <li v-for="list in nameLists" :key="list.title">
               {{ list.title }}
               <div class="aql-help__names">
@@ -238,6 +254,28 @@ const fieldGroups: FieldGroup[] = [
     ],
   },
   {
+    title: 'Списанное время, в проектах с учётом времени',
+    operators: '=  !=  IN  NOT IN  IS EMPTY',
+    rows: [
+      {
+        code: 'worklogAuthor',
+        text: 'кто работал: логин, почта или имя; после IN — ещё и membersOf(...)',
+      },
+      {
+        code: 'worklogDate',
+        text: 'день, за который списано время; ещё и <  <=  >  >=',
+      },
+      {
+        code: 'worklogComment',
+        text: 'подстрока в комментарии к списанию; только ~  !~ и IS EMPTY',
+      },
+      {
+        code: 'timeSpent',
+        text: 'всего списано на задачу: 2h, 1d, 1w 2d; ещё и <  <=  >  >=. День и неделя — рабочие, из ваших настроек, поэтому один фильтр у разных людей может найти разное',
+      },
+    ],
+  },
+  {
     title: 'Только проверка на пустоту',
     operators: 'IS EMPTY  IS NOT EMPTY',
     rows: [{ code: 'attachments', text: 'вложения' }],
@@ -262,6 +300,10 @@ const nameLists: NameList[] = [
       'blocks',
       'blockedBy',
       'attachments',
+      'worklogAuthor',
+      'worklogDate',
+      'worklogComment',
+      'timeSpent',
     ],
   },
   {
@@ -280,6 +322,7 @@ const nameLists: NameList[] = [
       'completed',
       'startDate',
       'dueDate',
+      'timeSpent',
       'sub_issues_count',
       'link_count',
       'linked_issues_count',
@@ -322,7 +365,7 @@ const functions: HelpRow[] = [
   },
   {
     code: 'membersOf("Команда")',
-    text: 'участники команды — для author, assignee, watcher; только после IN, в список (...) не ставится',
+    text: 'участники команды — для author, assignee, watcher, worklogAuthor; только после IN, в список (...) не ставится',
   },
   {
     code: 'membersOf("Команда", "Роль")',
@@ -358,6 +401,14 @@ const examples: HelpRow[] = [
   {
     text: 'Задачи, созданные Android-разработчиками любой команды',
     code: 'author IN membersOf("*", "Android")',
+  },
+  {
+    text: 'Где я списывал время с начала месяца, сначала самые затратные',
+    code: 'worklogAuthor = currentUser() AND worklogDate >= startOfMonth() ORDER BY timeSpent DESC',
+  },
+  {
+    text: 'Завершённые задачи, на которые я не списывал время',
+    code: 'statusGroup = completed AND NOT worklogAuthor = currentUser()',
   },
   {
     text: 'Задачи с параметром и вложениями',
