@@ -7,7 +7,7 @@ import type {
 } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
 import {
-  loadCreateIssueMembers,
+  loadIssueProjectMembers,
   loadCreateIssueSprints,
   loadCreateIssueStatuses,
   loadCreateIssueTemplates,
@@ -44,7 +44,7 @@ export const useCreateIssueOptions = (
       const [states, people, projectTemplates, workspaceSprints] =
         await Promise.allSettled([
           loadCreateIssueStatuses(project, signal),
-          loadCreateIssueMembers(project, signal),
+          loadIssueProjectMembers(project, signal),
           loadCreateIssueTemplates(project, signal),
           canChangeSprint
             ? loadCreateIssueSprints(project.workspaceSlug, signal)

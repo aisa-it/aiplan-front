@@ -31,6 +31,7 @@
         hide-default-footer
         class="issue-table"
         @update:sort-by="handleSort"
+        @dblclick:row="openIssue"
       >
         <template #no-data>
           <div
@@ -155,6 +156,7 @@
 import { computed, inject, ref } from 'vue';
 import { ganttLayoutKey } from './gantt/model/gantt-rows';
 import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
 import type { DtoIssueWithCount, DtoProjectPropertyTemplate } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
 import PaginationDefault from '@/components/pagination/PaginationDefault.vue';
@@ -168,6 +170,9 @@ import {
 import { isResizableIssueColumn, type useIssueColumnResize } from '../composables/useIssueColumnResize';
 import { useSyncedHorizontalScroll } from '../composables/useSyncedHorizontalScroll';
 import { useIssueListControllerContext } from '../model/issue-list.context';
+import { issueRoute } from '../model/issue-route';
+import { useUserStore } from '@/stores/user-store';
+import { getStringParam } from '@/utils/object';
 import type { IssueColumnKey } from '../model/issue-list.types';
 import type { IssueGroup } from '../model/issue-groups';
 import '../styles/issue-table-columns.css';
@@ -201,6 +206,25 @@ const emit = defineEmits<{
 
 const countColumns = ISSUE_COUNT_COLUMN_KEYS;
 const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
+const userStore = useUserStore();
+
+function openIssue(event: MouseEvent, { item }: { item: DtoIssueWithCount }) {
+  if (event.defaultPrevented || (event.target instanceof Element &&
+    event.target.closest('button, a, input, select, textarea, [role="button"], [contenteditable="true"]'))) return;
+  const workspace = item.workspace_detail?.slug || getStringParam(route.params.workspace);
+  const project = item.project_detail?.identifier || item.project || getStringParam(route.params.project);
+  const issue = item.sequence_id ?? item.id;
+  if (!workspace || !project || issue == null) return;
+
+  const target = issueRoute(workspace, project, issue);
+  if (userStore.user?.theme?.open_in_new) {
+    window.open(router.resolve(target).href, '_blank', 'noopener');
+  } else {
+    void router.push(target);
+  }
+}
 
 const {
   items: listItems,

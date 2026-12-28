@@ -282,7 +282,7 @@
             </div>
 
             <div class="mt-6">
-              <IssueCreationLinks v-model="form.links" :disabled="formLocked" />
+              <IssueLinks v-model="form.links" :disabled="formLocked" />
             </div>
             <IssueCreationAttachments
               v-model="form.attachments"
@@ -410,7 +410,7 @@ import CreateIssueParentSelect from './CreateIssueParentSelect.vue';
 import CreateIssueTagSelect from './CreateIssueTagSelect.vue';
 import IssueCreationAttachments from './IssueCreationAttachments.vue';
 import IssueCreationField from './IssueCreationField.vue';
-import IssueCreationLinks from './IssueCreationLinks.vue';
+import IssueLinks from '../IssueLinks.vue';
 
 const props = defineProps<{ workspaceSlug: string; initialProject?: string }>();
 const emit = defineEmits<{ close: [] }>();

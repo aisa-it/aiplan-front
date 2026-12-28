@@ -15,6 +15,7 @@ import type { ProjectIssueListScope } from '../model/issue-list.types';
 const statesFlowApi = new (withInterceptors(ProjectsStatesFlow))();
 const sprintApi = new (withInterceptors(Sprint))();
 const PAGE_SIZE = 100;
+type ProjectScope = Pick<ProjectIssueListScope, 'workspaceSlug' | 'projectId'>;
 
 const loadAllOptions = async <T>(
   loadPage: (offset: number) => Promise<DaoPaginationResponse>,
@@ -33,13 +34,22 @@ const loadAllOptions = async <T>(
   }
 };
 
-export const loadCreateIssueStatuses = async (
-  { workspaceSlug, projectId }: ProjectIssueListScope,
+export const loadIssueStartStates = async (
+  { workspaceSlug, projectId }: ProjectScope,
   signal: AbortSignal,
 ) => {
+  const { data } = await statesFlowApi.getStartStates(workspaceSlug, projectId, { signal });
+  return Array.isArray(data) ? data.filter((state) => state.id) : [];
+};
+
+export const loadCreateIssueStatuses = async (
+  scope: ProjectIssueListScope,
+  signal: AbortSignal,
+) => {
+  const { workspaceSlug, projectId } = scope;
   const [states, startStates] = await Promise.allSettled([
     projectsApi.getStateList(workspaceSlug, projectId, undefined, { signal }),
-    statesFlowApi.getStartStates(workspaceSlug, projectId, { signal }),
+    loadIssueStartStates(scope, signal),
   ]);
   const all: DtoStateLight[] =
     states.status === 'fulfilled'
@@ -47,10 +57,7 @@ export const loadCreateIssueStatuses = async (
           .flat()
           .filter((state) => state.id)
       : [];
-  const available =
-    startStates.status === 'fulfilled' && Array.isArray(startStates.value.data)
-      ? startStates.value.data.filter((state) => state.id)
-      : [];
+  const available = startStates.status === 'fulfilled' ? startStates.value : [];
 
   if (!available.length) return all;
   if (states.status === 'rejected') return available;
@@ -59,8 +66,8 @@ export const loadCreateIssueStatuses = async (
   return all.filter((state) => availableIds.has(state.id));
 };
 
-export const loadCreateIssueMembers = (
-  { workspaceSlug, projectId }: ProjectIssueListScope,
+export const loadIssueProjectMembers = (
+  { workspaceSlug, projectId }: ProjectScope,
   signal: AbortSignal,
 ) =>
   loadAllOptions<DtoProjectMemberLight>(async (offset) => {

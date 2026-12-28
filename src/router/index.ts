@@ -145,6 +145,16 @@ const router = createRouter({
           }),
         },
         {
+          path: ':workspace/projects/:project/issues/:issue/:commentId?',
+          name: 'issue',
+          component: () => import('@/pages/IssuePage.vue'),
+          props: (route) => ({
+            workspaceSlug: getStringParam(route.params.workspace),
+            projectKey: getStringParam(route.params.project),
+            issueKey: getStringParam(route.params.issue),
+          }),
+        },
+        {
           path: ':workspace/sprints',
           name: 'sprints',
           component: () => import('@/pages/SprintsPage.vue'),

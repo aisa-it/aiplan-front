@@ -2,6 +2,7 @@ import { createSharedComposable } from '@vueuse/core'
 import { computed, onScopeDispose, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, type RouteLocationRaw } from 'vue-router'
+import type { DtoIssue } from '@aisa-it/aiplan-api-ts/src/data-contracts'
 import { isAidocRoute } from '@/modules/aidoc/model/aidoc-route'
 import { formatProjectEmoji } from '@/modules/projects/model/project-emoji'
 import { getProjectRoute } from '@/modules/projects/model/project-routes'
@@ -10,6 +11,7 @@ import { useUserStore } from '@/stores/user-store'
 import { useWorkspaceStore } from '@/stores/workspace-store'
 import { getUrlFile } from '@/utils/helpers'
 import { getStringParam } from '@/utils/object'
+import { issueRoute } from '@/modules/issues/model/issue-route'
 
 export type BreadcrumbItem = {
   title: string
@@ -21,6 +23,23 @@ export type BreadcrumbItem = {
 }
 
 const useAidocDocumentTitle = createSharedComposable(() => shallowRef<string>())
+
+type IssueBreadcrumbSource = () => {
+  workspace: string
+  project: string
+  issueKey: string
+  issue?: DtoIssue
+}
+
+const useIssueBreadcrumbState = createSharedComposable(() => shallowRef<IssueBreadcrumbSource>())
+
+export function useIssueBreadcrumb(source: IssueBreadcrumbSource) {
+  const active = useIssueBreadcrumbState()
+  active.value = source
+  onScopeDispose(() => {
+    if (active.value === source) active.value = undefined
+  })
+}
 
 const useSprintBreadcrumbState = createSharedComposable(() =>
   shallowRef<{ workspace: string; sprint: string; getTitle: () => string | undefined }>(),
@@ -43,6 +62,7 @@ export function useBreadcrumbs() {
   const userStore = useUserStore()
   const activeSprint = useSprintBreadcrumbState()
   const aidocDocumentTitle = useAidocDocumentTitle()
+  const activeIssue = useIssueBreadcrumbState()
 
   const items = computed<BreadcrumbItem[]>(() => {
     const workspace = getStringParam(route.params.workspace)
@@ -69,10 +89,11 @@ export function useBreadcrumbs() {
       }
     } else if (route.name === 'workspace-settings') {
       trail.push({ title: t('selectWorkspace.settings'), to: { name: 'workspace-settings', params }, icon: 'settings' })
-    } else if (route.name === 'project' || route.name === 'project-settings') {
+    } else if (route.name === 'project' || route.name === 'project-settings' || route.name === 'issue') {
       const { project, loadedProjectRoute } = projectStore
+      const projectKey = getStringParam(route.params.project)
       if (project?.name && loadedProjectRoute?.workspaceSlug === workspace &&
-          loadedProjectRoute.projectKey === getStringParam(route.params.project)) {
+          loadedProjectRoute.projectKey === projectKey) {
         const emoji = formatProjectEmoji(project.emoji)
         trail.push({
           title: project.name,
@@ -84,6 +105,19 @@ export function useBreadcrumbs() {
       }
       if (route.name === 'project-settings') {
         trail.push({ title: t('selectWorkspace.settings'), to: { name: 'project-settings', params: route.params }, icon: 'settings' })
+      }
+      if (route.name === 'issue') {
+        const source = activeIssue.value?.()
+        const issue = source?.workspace === workspace && source.project === projectKey &&
+          source.issueKey === getStringParam(route.params.issue) ? source.issue : undefined
+        const identifier = issue?.project_detail?.identifier || project?.identifier
+        const parent = issue?.parent_detail
+        if (identifier && parent?.sequence_id != null) {
+          trail.push({ title: `${identifier}-${parent.sequence_id}`, to: issueRoute(workspace, identifier, parent.sequence_id) })
+        }
+        if (identifier && issue?.sequence_id != null) {
+          trail.push({ title: `${identifier}-${issue.sequence_id}` })
+        }
       }
     } else if (route.name === 'sprint') {
       const sprint = getStringParam(route.params.sprint)

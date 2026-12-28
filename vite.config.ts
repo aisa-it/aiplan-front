@@ -43,6 +43,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: true,
+      port: env.DEV_SERVER_PORT ? Number(env.DEV_SERVER_PORT) : undefined,
       proxy: {
         '/api': {
           target: env.VITE_API_URL,

@@ -34,11 +34,11 @@
           :class="{ 'aidoc-favorite--selected': favoriteIds.has(doc.id) }"
           :aria-pressed="favoriteIds.has(doc.id)"
           :aria-label="favoriteLabel(doc.id)"
-          :title="favoriteLabel(doc.id)"
           :disabled="favoritesState !== 'ready' || pendingFavorites.has(doc.id)"
           @click="documents.toggleFavorite(doc)"
         >
           <StarIcon :width="16" :height="16" :filled="favoriteIds.has(doc.id)" color="currentColor" aria-hidden="true" />
+          <v-tooltip activator="parent" location="bottom" :open-delay="0" :text="favoriteLabel(doc.id)" />
         </button>
         <AidocActionsMenu
           kind="document"
