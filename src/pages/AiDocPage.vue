@@ -1,5 +1,8 @@
 <template>
-  <q-page class="flex justify-center flex-grow">
+  <q-page
+    class="flex justify-center flex-grow"
+    :class="{ 'aidoc-page--ny-lights': isNyLightsVisible }"
+  >
     <div class="issue-panel__layout q-pt-sm flex flex-col no-wrap flex-grow">
       <q-drawer
         :model-value="aidocStore.isMenuOpen"
@@ -88,7 +91,7 @@
               :read-only-editor="isReadOnlyEditor"
               :canEdit="canEdit"
               class="issue-panel__editor"
-              :class="{ 'ny-theme': ny }"
+              :class="{ 'ny-theme': isNyLightsVisible }"
               :class-prevent="isAutoSave ? preventClickClass : ''"
               can-resize
               is-mention
@@ -184,7 +187,6 @@ import { useUserStore } from 'src/stores/user-store';
 import { useRolesStore } from 'src/stores/roles-store';
 import { useAiDocStore } from 'src/stores/aidoc-store';
 import { parseDocRoute, docRoutePath } from 'src/utils/docRoute';
-import { useUtilsStore } from 'src/stores/utils-store';
 import { useWorkspaceStore } from 'src/stores/workspace-store';
 import { useNotificationStore } from 'stores/notification-store';
 
@@ -218,6 +220,7 @@ import { useAttachmentsWithEditor } from 'src/composables/useAttachmentsWithEdit
 import { useExpansionGroupResize } from 'src/composables/useExpansionGroupResize';
 import { useSortable } from 'src/composables/useSortable';
 import { useDrawerResize } from 'src/composables/useDrawerResize';
+import { useNyLightsVisible } from 'src/composables/useNyLights';
 //composables
 const route = useRoute();
 const router = useRouter();
@@ -227,14 +230,14 @@ const $q = useQuasar();
 const userStore = useUserStore();
 const workspaceStore = useWorkspaceStore();
 const aidocStore = useAiDocStore();
-const utilsStore = useUtilsStore();
 const { hasPermission, getWsRole } = useRolesStore();
 const { setNotificationView } = useNotificationStore();
 
 //storesToRefs
 const { workspaceInfo, workspaceUsers } = storeToRefs(workspaceStore);
 const { user } = storeToRefs(userStore);
-const { ny } = storeToRefs(utilsStore);
+// гирлянда видна; по этому же условию MainHeader держит под ней отступ
+const isNyLightsVisible = useNyLightsVisible();
 
 //states
 const aidocEditor = ref();
@@ -704,6 +707,12 @@ onMounted(async () => {
   @media screen and (max-width: 1319px) {
     top: 0;
   }
+}
+
+// Шапка с гирляндой выше на 20px, и Quasar опускает дровер inline-стилем top.
+// Меню документов должно начинаться под тулбаром, как .ny-layout в MainLayout.
+.aidoc-page--ny-lights :deep(.q-drawer:not(.q-drawer--mobile)) {
+  top: 50px !important;
 }
 
 :deep(.q-page-container) {
