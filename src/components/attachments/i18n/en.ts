@@ -17,6 +17,7 @@ export default {
   retry: 'Retry',
   openList: 'Open as a list',
   download: 'Download',
+  downloadAll: 'Download all',
   preview: 'Preview',
   previewError: 'Could not preview the attachment',
   audio: {

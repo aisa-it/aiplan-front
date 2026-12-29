@@ -1,4 +1,5 @@
 export { default as ActivityMessage } from './ui/ActivityMessage.vue';
+export { default as ActivityItem } from './ui/ActivityItem.vue';
 export { default as ActivitiesList } from './ui/ActivitiesList.vue';
 export { default as EntityActivitiesList } from './ui/EntityActivitiesList.vue';
 export { default as EntityActivityFeed } from './ui/EntityActivityFeed.vue';

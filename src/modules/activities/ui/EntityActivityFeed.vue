@@ -7,8 +7,12 @@
       </div>
     </div>
     <ul v-if="items.length">
-      <ActivityItem v-for="{ activity, message, index } in items" :key="activity.id ?? index"
-        :activity="activity" :message="message" card />
+      <template v-for="(activity, index) in items" :key="activity.id ?? index">
+        <slot name="item" :activity="activity">
+          <ActivityItem :activity="activity" :message="renderActivity(activity, context)"
+            :show-avatar-hat="isIssueFeed" card />
+        </slot>
+      </template>
     </ul>
     <div v-if="loadFailed" class="flex flex-wrap items-center gap-2" role="status">
       <p>{{ t('activities.ui.feedLoadFailed') }}</p>
@@ -16,7 +20,7 @@
     </div>
     <p v-else-if="!loading && !items.length" class="mt-3 mb-4 text-medium-emphasis">{{ emptyText }}</p>
     <div v-if="activitiesCount > activities.length && !loadFailed" class="flex justify-center py-2">
-      <v-btn variant="outlined" color="primary" :loading="loading" @click="loadMore">
+      <v-btn variant="outlined" color="primary" class="activity-feed__load-more" :loading="loading" @click="loadMore">
         {{ t('activities.ui.loadMore') }}
       </v-btn>
     </div>
@@ -25,7 +29,7 @@
 
 <script setup lang="ts">
 import { useDocumentVisibility, useIntervalFn } from '@vueuse/core';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useSlots, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useActivityPage, type LoadActivityPage } from '../composables/useActivityPage';
 import type { ActivityRenderContext } from '../model/activity.types';
@@ -39,12 +43,14 @@ const props = defineProps<{
   active: boolean;
 }>();
 const { t } = useI18n();
+const slots = useSlots();
 const limit = ref(25);
 const visibility = useDocumentVisibility();
-const { activities, activitiesCount, loading, loadFailed, loadActivities } = useActivityPage(props.load);
-const items = computed(() => activities.value.flatMap((activity, index) => activity.field === 'state' ? [] : [{
-  activity, index, message: renderActivity(activity, props.context),
-}]));
+const { activities, activitiesCount, loading, loadFailed, loadActivities, cancelLoad } = useActivityPage(props.load);
+const isIssueFeed = computed(() => props.context.scope === 'entity' && props.context.entity.type === 'issue');
+const items = computed(() => slots.item ? activities.value : activities.value.filter(
+  (activity) => activity.field !== 'state' && (!isIssueFeed.value || activity.field !== 'status'),
+));
 
 const { pause, resume } = useIntervalFn(() => { void refresh(true); }, 5000, { immediate: false });
 watch(() => props.active && visibility.value === 'visible', (active) => {
@@ -53,6 +59,7 @@ watch(() => props.active && visibility.value === 'visible', (active) => {
     resume();
   } else {
     pause();
+    cancelLoad();
   }
 }, { immediate: true });
 
@@ -66,3 +73,9 @@ function loadMore() {
   void refresh();
 }
 </script>
+
+<style scoped>
+.activity-feed__load-more {
+  background-color: rgb(var(--v-theme-surface));
+}
+</style>

@@ -38,6 +38,7 @@ import {
 interface CreateEditorExtensionsOptions {
   allowImages: boolean;
   uploadDroppedAttachment?: EditorAttachmentUploader;
+  attachDroppedImages?: boolean;
   enableAnchors?: boolean;
   mention?: AnyExtension;
   placeholder: string | (() => string);
@@ -46,6 +47,7 @@ interface CreateEditorExtensionsOptions {
 export const createEditorExtensions = ({
   allowImages,
   uploadDroppedAttachment,
+  attachDroppedImages,
   enableAnchors,
   mention,
   placeholder,
@@ -103,7 +105,7 @@ export const createEditorExtensions = ({
 
   extensions.push(
     allowImages
-      ? EditorImage.configure({ uploadDroppedAttachment })
+      ? EditorImage.configure({ uploadDroppedAttachment, attachDroppedImages })
       : EditorImage.extend({
           addProseMirrorPlugins: () => [],
           addCommands: () => ({ setImage: () => () => false }),

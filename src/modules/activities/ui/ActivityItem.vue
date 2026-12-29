@@ -5,9 +5,9 @@
       :user="activity.actor_detail"
       :navigate-to-activity="card || activity.actor_detail.id !== userStore.user?.id"
       :hide-full-name="!card"
-      no-hat
+      :no-hat="!showAvatarHat"
     >
-      <template v-if="card" #avatar-badge>
+      <template v-if="card && !hideVerbBadge" #avatar-badge>
         <v-avatar class="activity-item-badge" size="18" color="teal" aria-hidden="true">
           <v-icon :icon="activityIcon" size="14" color="white" />
         </v-avatar>
@@ -16,10 +16,14 @@
 
     <div class="min-w-0 wrap-break-word" :class="card ? 'activity-item-card' : 'flex-1'">
       <span class="font-semibold">{{ actorName }}{{ ' ' }}</span>
-      <ActivityMessage :message="message" />
+      <slot name="message">
+        <ActivityMessage v-if="message" :message="message" />
+      </slot>
+      <slot name="details" />
 
-      <div v-if="activityDate" class="mt-0.5 text-xs whitespace-nowrap">
-        {{ activityDate }}
+      <div v-if="activityDate || $slots['date-details']" class="mt-0.5 flex flex-wrap justify-between gap-x-3 text-xs">
+        <span v-if="activityDate" class="whitespace-nowrap">{{ activityDate }}</span>
+        <slot name="date-details" />
       </div>
     </div>
   </li>
@@ -42,8 +46,10 @@ import type { DtoActivityEventFull } from '@aisa-it/aiplan-api-ts/src/data-contr
 
 const props = defineProps<{
   activity: DtoActivityEventFull;
-  message: ActivityMessageModel;
+  message?: ActivityMessageModel;
   card?: boolean;
+  showAvatarHat?: boolean;
+  hideVerbBadge?: boolean;
 }>();
 
 const { t } = useI18n();

@@ -3,15 +3,29 @@ import {
   createActivityMessage,
   createTextPart,
 } from '../../activity-message.helpers';
-import { getActivityVerbText } from '../../activity-value.helpers';
+import { getActivityVerbText, getDetailString } from '../../activity-value.helpers';
 import {
   createIssueLink,
   createIssueSubjectContextParts,
   createIssueWorkspaceContextParts,
   getIssueFieldActionText,
+  isCurrentIssue,
 } from './issue-message.helpers';
 
 import type { ActivityRenderer } from '../../activity-renderer.types';
+import type { ActivityRenderContext } from '../../../model/activity.types';
+import type { DtoActivityEventFull } from '@aisa-it/aiplan-api-ts/src/data-contracts';
+
+const resolveProjectName = (
+  detail: unknown,
+  identifier: DtoActivityEventFull['old_identifier'] | string,
+  context: ActivityRenderContext,
+) => {
+  const name = getDetailString(detail, 'name');
+  if (name || context.scope !== 'entity' || context.entity.type !== 'issue') return name;
+  const id = typeof identifier === 'string' ? identifier : identifier?.uuid;
+  return id ? context.entity.getProjectName?.(id) : undefined;
+};
 
 export const renderIssueField: ActivityRenderer = (activity, context) =>
   createActivityMessage(
@@ -39,15 +53,21 @@ export const renderIssueCreated: ActivityRenderer = (activity, context) =>
 
 export const renderIssueMoved: ActivityRenderer = (activity, context) => {
   const project = activity.project_detail;
+  const oldProjectName =
+    resolveProjectName(activity.old_entity_detail, activity.old_identifier, context) ||
+    i18n.global.t('issueActivity.hiddenProjectFrom');
+  const newProjectName =
+    project?.name || i18n.global.t('issueActivity.hiddenProjectTo');
+  if (isCurrentIssue(context)) {
+    return createActivityMessage(createTextPart(i18n.global.t('issueActivity.feed.projectMoved', {
+      previous: oldProjectName,
+      next: newProjectName,
+    })));
+  }
   const isCurrentTargetProject =
     context.scope === 'entity' &&
     context.entity.type === 'project' &&
     context.entity.identifier === project?.identifier;
-  const oldProjectName =
-    activity.old_entity_detail?.name ||
-    i18n.global.t('issueActivity.hiddenProjectFrom');
-  const newProjectName =
-    project?.name || i18n.global.t('issueActivity.hiddenProjectTo');
 
   return createActivityMessage(
     createTextPart(
@@ -69,4 +89,19 @@ export const renderIssueMoved: ActivityRenderer = (activity, context) => {
     ),
     ...createIssueWorkspaceContextParts(activity, context),
   );
+};
+
+export const renderIssueTransfer: ActivityRenderer = (activity, context) => {
+  const previous = resolveProjectName(activity.old_entity_detail, activity.old_identifier, context);
+  const next = resolveProjectName(activity.new_entity_detail, activity.new_identifier, context) || activity.project_detail?.name;
+  const from = previous
+    ? i18n.global.t('issueActivity.feed.fromProject', { value: previous })
+    : i18n.global.t('issueActivity.feed.fromHiddenProject');
+  const to = next
+    ? i18n.global.t('issueActivity.feed.toProject', { value: next })
+    : i18n.global.t('issueActivity.feed.toHiddenProject');
+  const message = activity.verb === 'copied'
+    ? i18n.global.t('issueActivity.feed.copied', { from })
+    : i18n.global.t('issueActivity.feed.transferred', { from, to: activity.verb === 'move' ? '' : ` ${to}` });
+  return createActivityMessage(createTextPart(message));
 };

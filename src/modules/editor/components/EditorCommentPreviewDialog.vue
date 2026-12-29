@@ -116,7 +116,9 @@ const contextName = computed(() =>
 );
 const contextHref = computed(() => getEditorCommentContextHref(props.link));
 function authorName(user: DtoDocComment['actor_detail'] | DtoIssueComment['actor_detail']) {
-  return [user?.last_name, user?.first_name].filter(Boolean).join(' ') || user?.username || '';
+  const { first_name, last_name, username } = user ?? {};
+  const names = props.link?.contextType === 'issue' ? [first_name, last_name] : [last_name, first_name];
+  return names.filter(Boolean).join(' ') || username || '';
 }
 const author = computed(() => authorName(comment.value?.actor_detail));
 const createdAt = computed(() => comment.value?.created_at

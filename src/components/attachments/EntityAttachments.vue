@@ -105,9 +105,12 @@
       v-model="listOpen"
       :files="attachments"
       :can-remove="canRemove"
+      :can-download-all="!!source.downloadAll"
+      :downloading="downloading"
       @copy="copyLink"
       @preview="preview = $event"
       @remove="deleteTarget = $event"
+      @download-all="downloadAll"
     />
     <AttachmentPreview v-if="preview" :model-value="true" :file="preview"
       @update:model-value="(visible) => { if (!visible) preview = undefined; }" />
@@ -141,7 +144,7 @@
 
 <script setup lang="ts">
 import { useResizeObserver } from '@vueuse/core';
-import { computed, defineAsyncComponent, ref, shallowRef, toRef, useId, useTemplateRef } from 'vue';
+import { computed, defineAsyncComponent, onScopeDispose, ref, shallowRef, toRef, useId, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ActionMenu from '@/components/menus/ActionMenu.vue';
 import { toast } from '@/modules/toast';
@@ -153,23 +156,27 @@ import { useEntityAttachments } from './useEntityAttachments';
 
 const AttachmentListDialog = defineAsyncComponent(() => import('./AttachmentListDialog.vue'));
 const AttachmentPreview = defineAsyncComponent(() => import('./AttachmentPreview.vue'));
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   target: AttachmentTarget;
   source: AttachmentSource;
   maxSizeGb: number;
   canUpload: boolean;
   canRemove: boolean;
-}>();
+  showSuccessNotifications?: boolean;
+}>(), { showSuccessNotifications: true });
 const { t } = useI18n();
 const {
   attachments, uploads, loading, loadFailed, uploadingCount, hasPendingUploads,
   enqueue, cancel, cancelAll, retry, dismiss, remove, refresh,
-} = useEntityAttachments(props.target, props.source, toRef(props, 'canUpload'));
+} = useEntityAttachments(props.target, props.source, toRef(props, 'canUpload'), toRef(props, 'showSuccessNotifications'));
 defineExpose({ refresh });
 const listOpen = ref(false);
 const preview = shallowRef<SavedAttachment>();
 const deleteTarget = shallowRef<SavedAttachment>();
 const deleting = ref(false);
+const downloading = ref(false);
+const downloadLifetime = new AbortController();
+onScopeDispose(() => downloadLifetime.abort());
 const deleteTitleId = useId();
 const oversized = ref<string[]>([]);
 const scroller = useTemplateRef<HTMLDivElement>('scroller');
@@ -177,6 +184,12 @@ const cards = useTemplateRef<HTMLUListElement>('cards');
 const canScrollBack = ref(false);
 const canScrollForward = ref(false);
 const menuItems = computed(() => [
+  ...(props.source.downloadAll ? [{
+    label: t('attachments.downloadAll'),
+    icon: 'download',
+    onClick: downloadAll,
+    disabledReason: downloading.value ? t('common.states.loading') : undefined,
+  }] : []),
   { label: t('attachments.openList'), icon: 'list', onClick: () => { listOpen.value = true; } },
 ]);
 
@@ -211,9 +224,29 @@ function uploadLabel(status: (typeof uploads.value)[number]['status']) {
 async function copyLink(file: SavedAttachment) {
   try {
     await navigator.clipboard.writeText(props.source.shareLink(file));
-    toast.success(t('attachments.copied'));
+    if (props.showSuccessNotifications) toast.success(t('attachments.copied'));
   } catch {
     toast.error(t('attachments.copyError'));
+  }
+}
+
+async function downloadAll() {
+  if (!props.source.downloadAll || downloading.value) return;
+  const { signal } = downloadLifetime;
+  downloading.value = true;
+  try {
+    const { blob, fileName } = await props.source.downloadAll(signal);
+    if (signal.aborted) return;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch {
+    // The attachment source reports API errors.
+  } finally {
+    downloading.value = false;
   }
 }
 
@@ -223,7 +256,7 @@ async function deleteAttachment() {
   deleting.value = true;
   try {
     await remove(id);
-    toast.success(t('attachments.deleted'));
+    if (props.showSuccessNotifications) toast.success(t('attachments.deleted'));
     deleteTarget.value = undefined;
   } catch {
     // Leave the confirmation open after a failed request.

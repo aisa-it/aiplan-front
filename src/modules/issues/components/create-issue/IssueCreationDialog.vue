@@ -243,6 +243,7 @@
                   :project-id="scope.projectId"
                   :project-identifier="selectedProject?.identifier"
                   :only-authored-by="parentAuthorId"
+                  :initial-parent="prefilledParent"
                   :disabled="formLocked"
                 />
               </IssueCreationField>
@@ -406,14 +407,19 @@ import { useCreateIssueOptions } from '../../composables/useCreateIssueOptions';
 import { useCreateIssueProjects } from '../../composables/useCreateIssueProjects';
 import { issueCreatedEvent } from '../../model/issue-list.events';
 import type { ProjectIssueListScope } from '../../model/issue-list.types';
+import type { IssueSelection } from '../../model/issue-selection';
 import CreateIssueParentSelect from './CreateIssueParentSelect.vue';
 import CreateIssueTagSelect from './CreateIssueTagSelect.vue';
 import IssueCreationAttachments from './IssueCreationAttachments.vue';
 import IssueCreationField from './IssueCreationField.vue';
 import IssueLinks from '../IssueLinks.vue';
 
-const props = defineProps<{ workspaceSlug: string; initialProject?: string }>();
-const emit = defineEmits<{ close: [] }>();
+const props = defineProps<{
+  workspaceSlug: string;
+  initialProject?: string;
+  initialParent?: IssueSelection;
+}>();
+const emit = defineEmits<{ close: []; created: [] }>();
 
 const TargetDatePicker = defineAsyncComponent(
   () => import('../issue-table/TargetDatePicker.vue'),
@@ -456,6 +462,7 @@ const form = reactive({
   sprintIds: [] as string[],
 });
 const selectedTemplateId = ref<string | null>(null);
+const prefilledParent = shallowRef<IssueSelection>();
 
 const editor = shallowRef<Editor | null>(null);
 const nameField = ref<VTextField>();
@@ -553,12 +560,15 @@ const assigneeItems = computed(() => {
 
 watch(
   selectedProject,
-  () => {
+  (project, previousProject) => {
     form.statusId = null;
     form.assigneeIds = [...defaultAssigneeIds.value];
     form.watcherIds = [];
     form.labelIds = [];
-    form.parentId = null;
+    prefilledParent.value = !previousProject && project?.id === props.initialProject
+      ? props.initialParent
+      : undefined;
+    form.parentId = prefilledParent.value?.id ?? null;
     selectedTemplateId.value = null;
   },
   { flush: 'sync' },
@@ -566,6 +576,10 @@ watch(
 
 watch(statuses, () => {
   form.statusId = defaultStatusId.value;
+});
+
+watch(createdIssueId, (id) => {
+  if (id) emit('created');
 });
 
 const validateName = (value: string | null) =>
@@ -588,7 +602,7 @@ const hasEdits = computed(
     (editor.value ? !editor.value.isEmpty : !!form.descriptionHtml) ||
     form.priority !== null ||
     form.targetDate !== null ||
-    form.parentId !== null ||
+    form.parentId !== (prefilledParent.value?.id ?? null) ||
     form.statusId !== defaultStatusId.value ||
     form.draft ||
     form.watcherIds.length > 0 ||
@@ -646,9 +660,11 @@ const submit = async (validation: SubmitEventPromise) => {
     );
 
     if (result?.complete) {
-      toast.success(
-        t(form.draft ? 'issues.create.draftSaved' : 'issues.create.created'),
-      );
+      if (!props.initialParent) {
+        toast.success(
+          t(form.draft ? 'issues.create.draftSaved' : 'issues.create.created'),
+        );
+      }
       closeAfterCreation();
     }
   } catch {

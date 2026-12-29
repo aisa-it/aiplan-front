@@ -10,29 +10,33 @@ import {
 import {
   createIssueContextParts,
   createIssueSubjectContextParts,
+  isCurrentIssue,
 } from './issue-message.helpers';
 
 import type { ActivityRenderer } from '../../activity-renderer.types';
 
-const formatActivityValueDate = (value?: string) => {
+const formatActivityValueDate = (value: string | undefined, dateOnly: boolean) => {
   const normalizedValue = value?.replace(/"/g, '') ?? '';
 
-  return dayjs(normalizedValue).isValid()
-    ? formatDateTime(normalizedValue)
-    : normalizedValue;
+  const date = dayjs(normalizedValue);
+  if (!date.isValid()) return dateOnly ? '' : normalizedValue;
+  return dateOnly ? date.format('DD.MM.YYYY') : formatDateTime(normalizedValue);
 };
 
 export const renderIssueTargetDate: ActivityRenderer = (
   activity,
   context,
 ) => {
-  const oldDate = formatActivityValueDate(activity.old_value);
-  const newDate = formatActivityValueDate(activity.new_value);
+  const dateOnly = isCurrentIssue(context);
+  const oldDate = formatActivityValueDate(activity.old_value, dateOnly);
+  const newDate = formatActivityValueDate(activity.new_value, dateOnly);
 
   if (activity.old_value === '<nil>' || !activity.old_value) {
     return createActivityMessage(
       createTextPart(
-        i18n.global.t('issueActivity.dueDateSet', { value: newDate }),
+        newDate || !dateOnly
+          ? i18n.global.t('issueActivity.dueDateSet', { value: newDate })
+          : i18n.global.t('issueActivity.feed.dueDateSet'),
       ),
       ...createIssueContextParts(activity, context, 'for'),
     );
@@ -49,10 +53,9 @@ export const renderIssueTargetDate: ActivityRenderer = (
 
   return createActivityMessage(
     createTextPart(
-      i18n.global.t('issueActivity.dueDateChanged', {
-        previous: oldDate,
-        next: newDate,
-      }),
+      dateOnly && (!oldDate || !newDate)
+        ? i18n.global.t('issueActivity.feed.dueDateChanged')
+        : i18n.global.t('issueActivity.dueDateChanged', { previous: oldDate, next: newDate }),
     ),
     ...createIssueContextParts(activity, context, 'in'),
   );

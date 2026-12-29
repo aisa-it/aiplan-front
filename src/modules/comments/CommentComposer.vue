@@ -7,7 +7,7 @@
       <v-btn variant="outlined" color="primary" class="comment-composer__cancel" :disabled="busy" @click="emit('cancel')">
         {{ t('editor.cancel') }}
       </v-btn>
-      <v-btn variant="flat" color="primary" :disabled="!hasContent" :loading="busy" @click="emit('submit', html)">
+      <v-btn variant="flat" color="primary" :disabled="!hasContent" :loading="busy" @click="submit">
         {{ submitLabel }}
       </v-btn>
     </div>
@@ -16,25 +16,47 @@
 
 <script setup lang="ts">
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
-import { ref, shallowRef, useId, watch } from 'vue';
+import { useEventListener } from '@vueuse/core';
+import { computed, ref, shallowRef, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Editor } from '@tiptap/vue-3';
 import { EditorTipTap } from '@/modules/editor';
 import type { CommentEditorContext } from './comment.types';
 
-defineProps<{
+const props = defineProps<{
   context: CommentEditorContext;
   busy: boolean;
   submitLabel: string;
   allowFullscreen?: boolean;
 }>();
-const emit = defineEmits<{ submit: [html: string]; cancel: [] }>();
+const emit = defineEmits<{ submit: [html: string, text: string]; cancel: [] }>();
 const { t } = useI18n();
 const html = defineModel<string>({ required: true });
 const editorId = useId();
 const fullscreen = ref(false);
 const hasContent = ref(false);
 const editor = shallowRef<Editor | null>(null);
+
+function getDraft() {
+  const instance = editor.value;
+  if (!instance || isEmptyComment(instance.state.doc)) return;
+  return { html: html.value, text: instance.getText() };
+}
+
+function submit() {
+  const draft = getDraft();
+  if (!props.busy && draft) emit('submit', draft.html, draft.text);
+}
+
+useEventListener(computed(() => editor.value?.view.dom), 'keydown', (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+    event.preventDefault();
+    event.stopPropagation();
+    submit();
+  }
+});
+
+defineExpose({ getDraft, fullscreen });
 
 watch(editor, (instance) => {
   if (!instance) return;

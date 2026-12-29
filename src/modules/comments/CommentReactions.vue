@@ -86,7 +86,7 @@ const groups = computed(() => Object.entries(counts.value).flatMap(([emoji, coun
 const participants = computed(() => (filter.value ? reactionsByEmoji.value.get(filter.value) ?? [] : props.reactions)
   .map(({ id, reaction, user_id }, index) => {
     const member = findMember(user_id);
-    return { key: id ?? index, emoji: reaction, member, name: commentAuthor(member) || t('comments.unknownUser') };
+    return { key: id ?? index, emoji: reaction, member, name: commentAuthor(member, props.context) || t('comments.unknownUser') };
   }));
 
 watch([

@@ -64,9 +64,16 @@
         :rows-number="rows.length"
         :rows-per-page-options="xs ? [5, 10, 15, 0] : [10, 15, 20, 25, 50, 0]"
         class="attachment-list-pagination"
+        :class="{ 'attachment-list-pagination--with-download': showDownloadAll }"
         compact
         show-row-range
       />
+      <v-card-actions v-if="showDownloadAll" class="px-4 pb-4">
+        <v-btn block variant="flat" color="primary" prepend-icon="mdi-download-outline"
+          :loading="downloading" :disabled="downloading" @click="emit('download-all')">
+          {{ t('attachments.downloadAll') }}
+        </v-btn>
+      </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
@@ -79,13 +86,24 @@ import PaginationDefault from '@/components/pagination/PaginationDefault.vue';
 import AttachmentTypeIcon from './AttachmentTypeIcon.vue';
 import { attachmentNameParts, attachmentPreviewKind, formatAttachmentSize, type SavedAttachment } from './entity-attachments';
 
-const props = defineProps<{ files: SavedAttachment[]; canRemove: boolean }>();
+const props = defineProps<{
+  files: SavedAttachment[];
+  canRemove: boolean;
+  canDownloadAll?: boolean;
+  downloading?: boolean;
+}>();
 const open = defineModel<boolean>({ required: true });
-const emit = defineEmits<{ copy: [file: SavedAttachment]; preview: [file: SavedAttachment]; remove: [file: SavedAttachment] }>();
+const emit = defineEmits<{
+  copy: [file: SavedAttachment];
+  preview: [file: SavedAttachment];
+  remove: [file: SavedAttachment];
+  'download-all': [];
+}>();
 const titleId = useId();
 const { t, locale } = useI18n();
 const { width, xs } = useDisplay();
 const compactActions = computed(() => width.value < 1024);
+const showDownloadAll = computed(() => props.canDownloadAll && props.files.length > 0);
 const page = ref(1);
 const pageSize = ref(xs.value ? 5 : 10);
 watch(xs, (narrow) => {
@@ -176,4 +194,6 @@ function rowActions(file: SavedAttachment): RowAction[] {
   .attachment-list-table :deep(th:nth-child(3)) { width: 19%; }
   .attachment-list-pagination { padding-bottom: 20px; }
 }
+
+.attachment-list-pagination--with-download { padding-bottom: 0; }
 </style>

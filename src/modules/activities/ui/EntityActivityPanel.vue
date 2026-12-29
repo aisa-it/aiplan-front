@@ -4,10 +4,14 @@
     <v-tabs v-model="tab" density="compact" color="primary" :aria-labelledby="titleId">
       <v-tab value="comments" class="text-uppercase">{{ t('activities.ui.comments') }}</v-tab>
       <v-tab value="activity" class="text-uppercase">{{ t('activities.ui.title') }}</v-tab>
+      <v-tab v-if="$slots.statuses" value="statuses" class="text-uppercase">{{ t('activities.ui.statuses') }}</v-tab>
     </v-tabs>
     <v-tabs-window v-model="tab">
       <v-tabs-window-item value="comments"><slot name="comments" /></v-tabs-window-item>
       <v-tabs-window-item value="activity"><slot name="activity" :active="tab === 'activity'" /></v-tabs-window-item>
+      <v-tabs-window-item v-if="$slots.statuses" value="statuses">
+        <slot name="statuses" :active="tab === 'statuses'" />
+      </v-tabs-window-item>
     </v-tabs-window>
   </section>
 </template>
@@ -16,7 +20,7 @@
 import { useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-const tab = defineModel<'comments' | 'activity'>({ default: 'comments' });
+const tab = defineModel<'comments' | 'activity' | 'statuses'>({ default: 'comments' });
 const titleId = useId();
 const { t } = useI18n();
 </script>

@@ -41,7 +41,11 @@ export type ActivityEntityReference =
       identifier: string;
     }
   | {
-      type: Exclude<ActivityEntityType, 'project'>;
+      type: 'issue';
+      getProjectName?: (id: string) => string | undefined;
+    }
+  | {
+      type: Exclude<ActivityEntityType, 'project' | 'issue'>;
     };
 
 export type ActivityRenderContext =

@@ -14,24 +14,32 @@ import type { MessageKey } from '@/i18n';
 
 const renderIssueMember = (
   targetKey: MessageKey,
-  isAdded: boolean,
+  verb: 'added' | 'removed' | 'updated',
 ): ActivityRenderer => {
   return (activity, context) => {
-    const detail = isAdded
-      ? activity.new_entity_detail
-      : activity.old_entity_detail;
-    const fallback = isAdded ? activity.new_value : activity.old_value;
+    const target = i18n.global.t(targetKey);
+    const previous = getActivityUserName(activity.old_entity_detail, activity.old_value);
+    const next = getActivityUserName(activity.new_entity_detail, activity.new_value);
+    if (verb === 'updated' && Boolean(previous) === Boolean(next)) {
+      const message = previous
+        ? i18n.global.t('issueActivity.memberChanged', { target, previous, next })
+        : i18n.global.t('issueActivity.changedField', { target });
+      return createActivityMessage(
+        createTextPart(message),
+        ...createIssueContextParts(activity, context, 'in'),
+      );
+    }
+
+    const added = verb === 'added' || (verb === 'updated' && !!next);
+    const action = getActivityVerbText(added ? 'added' : 'removed');
+    const name = added ? next : previous;
 
     return createActivityMessage(
-      createTextPart(
-        `${getActivityVerbText(activity.verb)} ${i18n.global.t(
-          targetKey,
-        )} ${getActivityUserName(detail, fallback)}`,
-      ),
+      createTextPart(`${action} ${target}${name ? ` ${name}` : ''}`),
       ...createIssueContextParts(
         activity,
         context,
-        isAdded ? 'into' : 'from',
+        added ? 'into' : 'from',
       ),
     );
   };
@@ -39,20 +47,24 @@ const renderIssueMember = (
 
 export const renderIssueAssigneeAdded = renderIssueMember(
   'issueActivity.members.assignee',
-  true,
+  'added',
 );
 
 export const renderIssueAssigneeRemoved = renderIssueMember(
   'issueActivity.members.assignee',
-  false,
+  'removed',
 );
 
 export const renderIssueWatcherAdded = renderIssueMember(
   'issueActivity.members.watcher',
-  true,
+  'added',
 );
 
 export const renderIssueWatcherRemoved = renderIssueMember(
   'issueActivity.members.watcher',
-  false,
+  'removed',
 );
+
+export const renderIssueAssigneeChanged = renderIssueMember('issueActivity.members.assignee', 'updated');
+
+export const renderIssueWatcherChanged = renderIssueMember('issueActivity.members.watcher', 'updated');

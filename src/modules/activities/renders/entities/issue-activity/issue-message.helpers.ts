@@ -27,7 +27,7 @@ const ISSUE_FIELD_ACTION_KEY: Readonly<Record<string, MessageKey>> = {
   updated: 'issueActivity.fieldActions.updated',
 };
 
-const isCurrentIssue = (context: ActivityRenderContext) =>
+export const isCurrentIssue = (context: ActivityRenderContext) =>
   context.scope === 'entity' && context.entity.type === 'issue';
 
 export const getChangedValue = (activity: DtoActivityEventFull) =>
@@ -88,7 +88,7 @@ export const createIssueWorkspaceContextParts = (
   activity: DtoActivityEventFull,
   context: ActivityRenderContext,
 ): ActivityMessagePart[] => {
-  if (isWorkspaceScopedActivity(context)) {
+  if (isCurrentIssue(context) || isWorkspaceScopedActivity(context)) {
     return [];
   }
 

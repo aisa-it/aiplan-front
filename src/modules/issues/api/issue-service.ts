@@ -1,8 +1,9 @@
 import { Issues } from '@aisa-it/aiplan-api-ts/src/Issues';
 import { IssuesStatesFlow } from '@aisa-it/aiplan-api-ts/src/IssuesStatesFlow';
 import { isAxiosError } from 'axios';
-import type { AiplanIssueLinkRequest, AiplanNewIssueParam, DtoIssueLockResponse } from '@aisa-it/aiplan-api-ts/src/data-contracts';
+import type { AiplanIssueLinkRequest, AiplanNewIssueParam, DtoActivityEventFull, DtoIssueLockResponse, DtoResponseSubIssueList } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import type { JSONContent } from '@tiptap/core';
+import type { LoadActivityPage } from '@/modules/activities';
 import { withInterceptors } from '@/utils/interceptorsWithInstanceClass';
 import type { IssueFieldPatch } from '../model/issue-list.types';
 
@@ -31,13 +32,16 @@ export type IssuePatch = IssueFieldPatch & {
 };
 
 export type IssueRelation = 'parent' | 'blocker_issues' | 'blocked_issues';
+export type IssueRelationList = 'subIssues' | 'linkedIssues';
 export type IssueLinkValues = Required<AiplanIssueLinkRequest>;
 
 const relationSearch = {
   parent: issueLookupApi.getAvailableParentIssueList,
   blocker_issues: issueLookupApi.getAvailableBlocksIssueList,
   blocked_issues: issueLookupApi.getAvailableBlockersIssueList,
-} satisfies Record<IssueRelation, typeof issueLookupApi.getAvailableParentIssueList>;
+  subIssues: issueLookupApi.getAvailableSubIssueList,
+  linkedIssues: issueLookupApi.getAvailableLinkedIssueList,
+} satisfies Record<IssueRelation | IssueRelationList, typeof issueLookupApi.getAvailableParentIssueList>;
 
 export interface IssueTransferOptions {
   projectId: string;
@@ -52,6 +56,20 @@ export const issueService = {
   async get({ workspaceSlug, projectId, issueId }: IssueTarget, signal?: AbortSignal) {
     const { data } = await issuesApi.getIssue(workspaceSlug, projectId, issueId, { signal });
     return data;
+  },
+
+  async listActivity(target: IssueTarget, query: Parameters<LoadActivityPage>[0] & { field?: 'state' }, signal: AbortSignal) {
+    const [workspace, project, issue] = [target.workspaceSlug, target.projectId, target.issueId].map(encodeURIComponent);
+    // The issue endpoint returns `activities`, while the generated client declares `result`.
+    const { data } = await issuesApi.request<{
+      activities?: DtoActivityEventFull[];
+      result?: DtoActivityEventFull[];
+      count?: number;
+    }>({
+      path: `/api/auth/workspaces/${workspace}/projects/${project}/issues/${issue}/activities/`,
+      method: 'GET', query, secure: true, format: 'json', signal,
+    });
+    return { result: data.activities ?? data.result, count: data.count };
   },
 
   async remove({ workspaceSlug, projectId, issueId }: IssueTarget) {
@@ -112,7 +130,7 @@ export const issueService = {
 
   async searchRelationCandidates(
     { workspaceSlug, projectId, issueId }: IssueTarget,
-    relation: IssueRelation,
+    relation: IssueRelation | IssueRelationList,
     search: string,
     offset: number,
     limit: number,
@@ -122,6 +140,36 @@ export const issueService = {
       offset, limit, order_by: 'sequence_id', desc: true, search_query: search,
     }, { signal });
     return { items: data.result ?? [], total: data.count ?? 0 };
+  },
+
+  async getSubIssues({ workspaceSlug, projectId, issueId }: IssueTarget, manualSort: boolean, signal: AbortSignal) {
+    // The generated getSubIssueList method does not expose the manual_sort query parameter.
+    const { data } = await issueLookupApi.request<DtoResponseSubIssueList>({
+      path: `/api/auth/workspaces/${workspaceSlug}/projects/${projectId}/issues/${issueId}/sub-issues/`,
+      method: 'GET', query: { manual_sort: manualSort }, secure: true, format: 'json', signal,
+    });
+    return data?.sub_issues ?? [];
+  },
+
+  async getLinkedIssues({ workspaceSlug, projectId, issueId }: IssueTarget, signal: AbortSignal) {
+    const { data } = await issueLookupApi.getIssueLinkedIssueList(workspaceSlug, projectId, issueId, { signal });
+    return data ?? [];
+  },
+
+  async addSubIssues({ workspaceSlug, projectId, issueId }: IssueTarget, ids: string[]) {
+    await issuesApi.addSubIssueList(workspaceSlug, projectId, issueId, { sub_issue_ids: ids });
+  },
+
+  async setLinkedIssues({ workspaceSlug, projectId, issueId }: IssueTarget, ids: string[]) {
+    await issuesApi.addIssueLinkedIssueList(workspaceSlug, projectId, issueId, { issue_ids: ids });
+  },
+
+  async moveSubIssue({ workspaceSlug, projectId, issueId }: IssueTarget, childId: string, direction: 'up' | 'down') {
+    // The generated move methods type the project UUID as a number.
+    await issuesApi.request({
+      path: `/api/auth/workspaces/${workspaceSlug}/projects/${projectId}/issues/${issueId}/sub-issues/${childId}/${direction}/`,
+      method: 'POST', secure: true,
+    });
   },
 
   async update(

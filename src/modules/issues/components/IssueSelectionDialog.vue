@@ -109,7 +109,7 @@ watch(open, (isOpen) => {
   page.value = 1;
   total.value = 0;
   selected.value = [...props.initial];
-}, { immediate: true, flush: 'sync' });
+}, { immediate: true });
 
 watch(query, () => { page.value = 1; }, { flush: 'sync' });
 watch([open, query, page, retryCount, () => props.load], ([isOpen, text, pageNumber, , load], previous, onCleanup) => {

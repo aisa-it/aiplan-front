@@ -17,6 +17,7 @@ export default {
   retry: 'Повторить',
   openList: 'Открыть как список',
   download: 'Скачать',
+  downloadAll: 'Скачать все',
   preview: 'Предпросмотр',
   previewError: 'Не удалось открыть предпросмотр вложения',
   audio: {

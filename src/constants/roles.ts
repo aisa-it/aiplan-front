@@ -143,6 +143,8 @@ export const ROLES = {
       'change-issue-secondary',
       'change-issue-basic',
       'change-issue-status',
+      'add-linked-issue',
+      'add-sub-issue',
     ],
   },
 };

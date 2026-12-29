@@ -69,11 +69,13 @@ export const insertImageFiles = (
 ) =>
   insertAsyncEditorContent(editor, () => loadFileNodes(editor, files), position);
 
-async function loadFileNodes(editor: Editor, files: File[], uploadAttachment?: EditorAttachmentUploader) {
+async function loadFileNodes(
+  editor: Editor, files: File[], uploadAttachment?: EditorAttachmentUploader, attachImages?: boolean,
+) {
   const content: JSONContent[] = [];
   for (const file of files) {
     if (editor.isDestroyed || !editor.isEditable) break;
-    if (uploadAttachment && !file.type.startsWith('image/')) {
+    if (uploadAttachment && (attachImages || !file.type.startsWith('image/'))) {
       const attachment = await uploadAttachment(file);
       if (!attachment) continue;
       if (content.length) content.push({ type: 'text', text: ' ' });
@@ -97,7 +99,10 @@ async function loadFileNodes(editor: Editor, files: File[], uploadAttachment?: E
   return content;
 }
 
-export const EditorImage = Image.extend<ImageOptions & { uploadDroppedAttachment?: EditorAttachmentUploader }>({
+export const EditorImage = Image.extend<ImageOptions & {
+  uploadDroppedAttachment?: EditorAttachmentUploader;
+  attachDroppedImages?: boolean;
+}>({
   addAttributes() {
     return {
       src: { default: null },
@@ -140,7 +145,9 @@ export const EditorImage = Image.extend<ImageOptions & { uploadDroppedAttachment
 
             if (position === undefined) return true;
 
-            void insertAsyncEditorContent(this.editor, () => loadFileNodes(this.editor, files, uploadAttachment), position);
+            void insertAsyncEditorContent(
+              this.editor, () => loadFileNodes(this.editor, files, uploadAttachment, this.options.attachDroppedImages), position,
+            );
 
             return true;
           },

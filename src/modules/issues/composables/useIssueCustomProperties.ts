@@ -21,6 +21,7 @@ export function useIssueCustomProperties(target: IssueTarget, editable: () => bo
   const error = ref<{ id: string; incompatible: boolean }>();
   const lifetime = new AbortController();
   const optionRequests = new Map<string, AbortController>();
+  const pendingAutofills = new Map<string, Promise<void>>();
   let activeWrite: Promise<boolean> | undefined;
 
   const readSignal = (signal = lifetime.signal) =>
@@ -64,17 +65,17 @@ export function useIssueCustomProperties(target: IssueTarget, editable: () => bo
     }
   }
 
-  async function refreshChild(child: IssueCustomProperty) {
+  async function refreshChild(child: IssueCustomProperty, mayAutofill: boolean) {
     const id = child.template_id;
     const revision = (revisions[id] ?? 0) + 1;
     revisions[id] = revision;
-    const stillEmpty = () => revisions[id] === revision && !fieldFor(id)?.value;
+    const stillEmpty = () => mayAutofill && revisions[id] === revision && !fieldFor(id)?.value;
     if (hasOptions(child)) {
       const items = await loadOptions(id);
       if (child.type === 'select' && items?.length === 1 && stillEmpty()) {
         await save(id, items[0], stillEmpty);
       }
-    } else if (child.type === 'lookup' && !child.value) {
+    } else if (child.type === 'lookup' && mayAutofill) {
       const signal = readSignal();
       try {
         const result = await issueCustomProperties.available(target, id, signal, { limit: 1 });
@@ -91,7 +92,19 @@ export function useIssueCustomProperties(target: IssueTarget, editable: () => bo
   function refreshChildren(parents: Set<string>) {
     for (const child of fields.value) {
       const parent = child.dependency?.parent_template_id;
-      if (parent && parents.has(parent)) void refreshChild(child);
+      if (!parent || !parents.has(parent)) continue;
+      const id = child.template_id;
+      const mayAutofill = !child.value && (child.type === 'select' || child.type === 'lookup');
+      const refresh = refreshChild(child, mayAutofill);
+      if (!mayAutofill) {
+        pendingAutofills.delete(id);
+        continue;
+      }
+      pendingAutofills.set(id, refresh);
+      const clear = () => {
+        if (pendingAutofills.get(id) === refresh) pendingAutofills.delete(id);
+      };
+      void refresh.then(clear, clear);
     }
   }
 
@@ -162,7 +175,12 @@ export function useIssueCustomProperties(target: IssueTarget, editable: () => bo
 
   async function beforeLeave() {
     if (activeWrite && !await activeWrite) return false;
-    return flushText();
+    if (!await flushText()) return false;
+    // Saving a dependent value can start another autofill further down the chain.
+    while (pendingAutofills.size && !lifetime.signal.aborted) {
+      await Promise.allSettled(pendingAutofills.values());
+    }
+    return true;
   }
 
   function discardPending() {
