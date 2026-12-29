@@ -35,19 +35,23 @@
     <div class="html-editor__outer">
       <transition name="fade">
         <span
-          v-if="canEdit && isReadOnly"
+          v-if="isReadOnly && (canEdit || hasSidePanel)"
           :class="[
             'html-editor__btn-edit',
             classPrevent,
-            { 'html-editor__btn-edit--force': isShowEdit || isTocPopupOpen },
+            {
+              'html-editor__btn-edit--force':
+                isShowEdit || isTocPopupOpen || isSidePanelOpen,
+              'html-editor__btn-edit--joined': isSidePanelOpen,
+            },
           ]"
-          title="Нажмите для редактирования"
-          @click="emits('enableEditing')"
+          :title="canEdit ? 'Нажмите для редактирования' : undefined"
+          @click="canEdit && emits('enableEditing')"
         >
-          <EditIcon />
+          <EditIcon v-if="canEdit" />
 
           <q-btn
-            v-if="props.showHeadings && tocLinks.length"
+            v-if="hasTocButton"
             dense
             flat
             padding="0"
@@ -88,7 +92,42 @@
               </q-card>
             </q-popup-proxy>
           </q-btn>
+
+          <q-btn
+            v-if="hasSidePanel"
+            dense
+            flat
+            padding="0"
+            :class="[
+              'html-editor__btn-toc',
+              classPrevent,
+              {
+                'html-editor__btn-toc--active': isSidePanelOpen,
+                'html-editor__btn-side--after-toc': hasTocButton,
+              },
+            ]"
+            :title="props.sidePanelTitle"
+            @click.stop="isSidePanelOpen = !isSidePanelOpen"
+          >
+            <q-icon :name="props.sidePanelIcon" size="22px" />
+          </q-btn>
         </span>
+      </transition>
+
+      <!-- Панель расширяется влево от плашки кнопок; содержимое — слот
+           вызывающего, редактор о нём ничего не знает -->
+      <transition name="side-panel">
+        <div
+          v-if="hasSidePanel && isSidePanelOpen && isReadOnly"
+          :class="['html-editor__side-panel', classPrevent]"
+        >
+          <div class="html-editor__side-panel-inner">
+            <div class="html-editor__side-panel-title">
+              {{ props.sidePanelTitle }}
+            </div>
+            <slot name="side-panel" />
+          </div>
+        </div>
       </transition>
 
       <div class="html-editor__wrapper">
@@ -283,6 +322,10 @@ interface IEditorV2Props {
   isFullScreenView?: boolean;
   showHeadings?: boolean;
   enableAnchors?: boolean;
+  // sidePanelTitle — кнопка в плашке у правого края и выезжающая панель со
+  // слотом side-panel. Пусто — кнопки нет
+  sidePanelTitle?: string;
+  sidePanelIcon?: string;
 }
 
 interface ContentMention {
@@ -312,6 +355,8 @@ const props = withDefaults(defineProps<IEditorV2Props>(), {
   showHeadings: false,
   enableAnchors: false,
   excludedTabs: undefined,
+  sidePanelTitle: undefined,
+  sidePanelIcon: 'tune',
 });
 
 // Emits
@@ -357,6 +402,11 @@ const isOpenDiagram = ref<boolean>(false);
 const isTocPopupOpen = ref<boolean>(false);
 const tocPopupRef = ref();
 const isTocSheetOpen = ref<boolean>(false);
+const isSidePanelOpen = ref<boolean>(false);
+const hasSidePanel = computed(() => !!props.sidePanelTitle);
+const hasTocButton = computed(
+  () => props.canEdit && props.showHeadings && tocLinks.value.length > 0,
+);
 const pendingTocTarget = ref<null | 'top' | (typeof tocLinks.value)[number]>(
   null,
 );
@@ -389,7 +439,7 @@ const handleMouseMove = (e: any) => {
     isTooltipMention.value = false;
   }
 
-  if (props.canEdit && props.readOnlyEditor) {
+  if ((props.canEdit || hasSidePanel.value) && isReadOnly.value) {
     isShowEdit.value = true;
   }
 };
@@ -714,6 +764,33 @@ defineExpose({
 </script>
 
 <style scoped lang="scss">
+$side-panel-width: 280px;
+
+// Панель раскрывается влево от плашки кнопок: растёт ширина, содержимое
+// проявляется. Классы перехода с классом панели — иначе flex-basis панели,
+// объявленный ниже, перебивает их при равной специфичности
+.html-editor__side-panel {
+  &.side-panel-enter-active,
+  &.side-panel-leave-active {
+    transition:
+      flex-basis 0.22s ease,
+      opacity 0.18s ease;
+  }
+
+  &.side-panel-enter-from,
+  &.side-panel-leave-to {
+    flex-basis: 0;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &.side-panel-enter-active,
+    &.side-panel-leave-active {
+      transition: none;
+    }
+  }
+}
+
 .html-editor {
   // overflow-y: hidden;
   height: 100%;
@@ -776,10 +853,15 @@ defineExpose({
     top: 50px;
     z-index: 10;
     visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.15s ease,
+      visibility 0.15s;
   }
 
   &__btn-edit--force {
     visibility: visible;
+    opacity: 1;
   }
 
   &__btn-toc {
@@ -797,6 +879,56 @@ defineExpose({
 
   &__btn-toc :deep(.q-btn__content) {
     padding: 0;
+  }
+
+  &__btn-toc {
+    transition:
+      color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  // Кнопки плашки прилипают ступенькой: карандаш 50px, оглавление 86px
+  &__btn-side--after-toc {
+    top: 122px;
+  }
+
+  &__btn-toc--active {
+    color: $primary;
+    background-color: rgba(63, 118, 255, 0.12);
+  }
+
+  // Открытая панель и плашка кнопок — один блок
+  &__btn-edit--joined {
+    border-left: none;
+  }
+
+  &__side-panel {
+    flex: 0 0 $side-panel-width;
+    min-width: 0;
+    // Обрезает содержимое при анимации ширины. Не overflow: hidden — он делает
+    // панель контейнером для sticky, и содержимое прыгает на 50px
+    clip-path: inset(0);
+    border-left: 1px solid $dark-border-color;
+    background-color: $bg-color;
+  }
+
+  // Ширина содержимого постоянная: при раскрытии панели меняется только
+  // видимая часть, текст внутри не переносится заново на каждом кадре
+  &__side-panel-inner {
+    position: sticky;
+    top: 50px;
+    box-sizing: border-box;
+    width: $side-panel-width;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+    padding: 6px 12px 12px;
+  }
+
+  &__side-panel-title {
+    padding: 4px 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+    border-bottom: 1px solid $dark-border-color;
   }
 
   &__btn-edit svg {

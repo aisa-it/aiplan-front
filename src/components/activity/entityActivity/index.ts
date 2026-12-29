@@ -29,6 +29,7 @@ import { renderIssueTransfer, renderProject } from './renders/projects';
 import { renderPriority, renderDefault } from './renders/priority';
 import { renderReader, renderReaderRole } from 'src/components/activity/entityActivity/renders/readers';
 import { renderEditor, renderEditorRole } from 'src/components/activity/entityActivity/renders/editors';
+import { renderDocPropertyActivity } from 'src/modules/doc-properties/utils/activity';
 
 const fieldRenderers: Record<string, HistoryRenderer> = {
   blocks: renderBlocks,
@@ -61,6 +62,7 @@ const fieldRenderers: Record<string, HistoryRenderer> = {
   reader_role: renderReaderRole,
   editor_role: renderEditorRole,
   title: renderTitle,
+  doc_property: (m) => renderDocPropertyActivity(m),
 };
 
 export function entityActivityRenderer(
