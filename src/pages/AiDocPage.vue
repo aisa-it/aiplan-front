@@ -709,10 +709,18 @@ onMounted(async () => {
   }
 }
 
-// Шапка с гирляндой выше на 20px, и Quasar опускает дровер inline-стилем top.
-// Меню документов должно начинаться под тулбаром, как .ny-layout в MainLayout.
-.aidoc-page--ny-lights :deep(.q-drawer:not(.q-drawer--mobile)) {
-  top: 50px !important;
+// Меню документов при гирлянде — как .ny-layout в MainLayout: начинается под
+// тулбаром (Quasar опускает его inline-top на высоту шапки, а она выше на 20px)
+// и перекрывает гирлянду. Для этого обёртка не должна быть контекстом наложения:
+// с её z-index: 1 (app.scss) меню оказывается ниже гирлянды с любым своим z-index.
+.aidoc-page--ny-lights {
+  .issue-panel__layout {
+    z-index: auto;
+  }
+
+  :deep(.q-drawer:not(.q-drawer--mobile)) {
+    top: 50px !important;
+  }
 }
 
 :deep(.q-page-container) {
