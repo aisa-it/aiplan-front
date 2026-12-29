@@ -100,8 +100,20 @@
               v-click-outside:prevent-click-issue-outside="{
                 isAutoSave,
               }"
+              :side-panel-title="
+                !isTouch && docProperties.length ? 'Поля документа' : undefined
+              "
               @get-editor="(value) => (editor = value)"
-            />
+            >
+              <template #side-panel>
+                <DocPropertiesBlock
+                  :properties="docProperties"
+                  :saving="docPropertiesSaving"
+                  :can-edit="!!canEdit"
+                  :save="saveDocProperty"
+                />
+              </template>
+            </EditorTipTapV2>
           </div>
 
           <div
@@ -126,6 +138,16 @@
             >
               Сохранить
             </q-btn>
+          </div>
+          <!-- На тач-экранах плашку редактора не открыть наведением: поля под текстом -->
+          <div v-if="isTouch && docProperties.length" class="q-px-sm q-pt-sm">
+            <div class="text-subtitle2">Поля документа</div>
+            <DocPropertiesBlock
+              :properties="docProperties"
+              :saving="docPropertiesSaving"
+              :can-edit="!!canEdit"
+              :save="saveDocProperty"
+            />
           </div>
           <SelectAttachments
             v-if="documentValue.id"
@@ -177,6 +199,8 @@ import SelectAttachments from 'src/components/SelectAttachments.vue';
 import EditorHeader from 'src/components/EditorHeader.vue';
 import DeleteDocDialog from 'src/components/dialogs/AIDocDialogs/DeleteDocDialog.vue';
 import AidocComments from 'src/components/aidoc/AidocComments.vue';
+import DocPropertiesBlock from 'src/modules/doc-properties/ui/DocPropertiesBlock.vue';
+import { useDocProperties } from 'src/modules/doc-properties/composables/useDocProperties';
 import EditorTipTapV2 from 'src/components/editorV2/EditorTipTapV2.vue';
 import {
   scrollToAnchorWhenReady,
@@ -268,6 +292,16 @@ const isAdminOrAuthor = computed(() => {
 });
 
 const isAutoSave = computed(() => user.value?.view_props?.autoSave);
+
+const {
+  properties: docProperties,
+  saving: docPropertiesSaving,
+  save: saveDocProperty,
+} = useDocProperties(
+  computed(() => workspaceInfo.value?.slug),
+  computed(() => documentValue.value?.id),
+);
+const isTouch = $q.platform.has.touch;
 
 const isEmptyDoc = computed(
   () => Object.keys(documentValue.value).length === 0,

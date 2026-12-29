@@ -58,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 
 import { timeAgo, formatDate, formatDateTime } from 'src/utils/time';
@@ -80,7 +80,9 @@ const userStore = useUserStore();
 const { user } = storeToRefs(userStore);
 
 const activity = ref(props.activityRow);
-const activityComponents = ref(transform());
+// computed, а не снимок: рендер может зависеть от данных, пришедших позже
+// (названия кастомных полей документов)
+const activityComponents = computed(transform);
 
 const { navigateToActivityPage } = useUserActivityNavigation();
 
@@ -91,7 +93,6 @@ watch(
   () => props.activityRow,
   () => {
     activity.value = props.activityRow;
-    activityComponents.value = transform();
   },
 );
 </script>

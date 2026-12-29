@@ -1,5 +1,6 @@
 import { DtoEntityActivityFull, DtoUser } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import { valToRole } from 'src/utils/translator';
+import { renderDocPropertyActivity } from 'src/modules/doc-properties/utils/activity';
 
 export function getURLDoc(
   activity: DtoEntityActivityFull,
@@ -89,6 +90,8 @@ export function docActivityRender(activity: DtoEntityActivityFull) {
       const newRole = valToRole(+activity.new_value)?.label ?? activity.new_value;
       return `<span>изменил(-а) роль редактирования документа ${createLinkByDocDetail()} с "${oldRole}" на "${newRole}"<span/>`;
     }
+    case 'doc_property':
+      return renderDocPropertyActivity(activity, createLinkByDocDetail());
     case 'attachment':
       switch (activity.verb) {
         case 'created':

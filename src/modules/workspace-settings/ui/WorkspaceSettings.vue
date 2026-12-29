@@ -132,6 +132,12 @@ const componentTabs = [
         ),
     ),
   },
+  {
+    name: 7,
+    component: asyncImport(
+      () => import('src/modules/doc-properties/ui/DocPropertiesSettings.vue'),
+    ),
+  },
 ];
 const listTabs = [
   {
@@ -167,6 +173,17 @@ const listTabs = [
     label: 'Интеграции',
     dataId: 'integration-workspace-settings',
   },
+  // Шаблонами полей управляет администратор пространства, суперпользователю
+  // в админ-панели сервер откажет
+  ...(props.isInAdminPanel
+    ? []
+    : [
+        {
+          name: 7,
+          label: 'Поля документов',
+          dataId: 'doc-properties-workspace-settings',
+        },
+      ]),
 ];
 
 const activeComponent = computed(
