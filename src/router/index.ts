@@ -10,6 +10,11 @@ import routes from './routes';
 import { useWorkspaceStoreV2 } from 'src/stores/workspace-store-v2';
 import { useWorkspaceStore } from 'src/stores/workspace-store';
 import { useProjectStore } from 'src/stores/project-store';
+import {
+  isAppUpdateReady,
+  isStaleChunkError,
+  reloadToFreshBuild,
+} from 'src/utils/appUpdate';
 
 /*
  * If not building with SSR mode, you can
@@ -35,6 +40,14 @@ export default route(function (/* { store, ssrContext } */) {
     // quasar.conf.js -> build -> vueRouterMode
     // quasar.conf.js -> build -> publicPath
     history: createHistory(process.env.VUE_ROUTER_BASE),
+  });
+
+  // Вышла новая сборка: переход делаем полной загрузкой, чтобы не тянуть
+  // старые чанки, которых на сервере уже нет.
+  Router.beforeEach((to) => {
+    if (isAppUpdateReady() && reloadToFreshBuild(Router.resolve(to).href)) {
+      return false;
+    }
   });
 
   Router.beforeEach((to, from, next) => {
@@ -89,11 +102,13 @@ export default route(function (/* { store, ssrContext } */) {
     localStorage.setItem('next_url', to.fullPath);
   });
 
-  Router.onError((error) => {
-    if (error.message.includes('Failed to fetch dynamically imported module')) {
-      console.log(error);
-      window.location.reload();
-    }
+  Router.onError((error, to) => {
+    if (isStaleChunkError(error)) reloadToFreshBuild(Router.resolve(to).href);
+  });
+
+  // Vite сообщает о любом несработавшем подгружаемом чанке (JS и CSS).
+  window.addEventListener('vite:preloadError', (event) => {
+    if (reloadToFreshBuild()) event.preventDefault();
   });
 
   return Router;
