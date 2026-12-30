@@ -170,6 +170,7 @@ export default {
     draft: 'Save as draft',
     draftSaved: 'Task draft saved',
     created: 'Task created',
+    subIssueCreated: 'Subtask created',
     saveError: 'Could not create the task',
     partialSave: 'The task was created. Some attachments or sprint assignments could not be saved. Try again.',
     retry: 'Try again',

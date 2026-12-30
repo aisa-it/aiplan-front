@@ -1,9 +1,9 @@
 <template>
-  <article class="pinned-issue-card">
+  <article class="pinned-issue-card" :class="{ 'cursor-pointer': routeFor(issue) }"
+    @click="$event.detail <= 1 && openIssue(issue, $event)">
     <div class="flex min-w-0 flex-col gap-1 text-base leading-[22px] tracking-[0.5px]">
-      <span class="font-semibold text-text-default">
-        {{ issue.project_detail?.identifier }}-{{ issue.sequence_id }}
-      </span>
+      <SequenceIdColumn :identifier="issue.project_detail?.identifier" :sequence-id="issue.sequence_id"
+        :to="routeFor(issue)" :open-in-new="openInNew" class="font-semibold text-base! text-text-default" />
       <div class="relative min-w-0 pt-1 text-secondary">
         <span class="block truncate" :title="issue.name">{{ issue.name }}</span>
         <span
@@ -58,10 +58,13 @@ import { useUserStore } from '@/stores/user-store';
 import UserAvatarMenu from '@/components/user-avatar-menu/UserAvatarMenu.vue';
 import ParentIssueChip from '../ParentIssueChip.vue';
 import QuantityChip from '../QuantityChip.vue';
+import SequenceIdColumn from '../issue-table/SequenceIdColumn.vue';
+import { useIssueNavigation } from '../../composables/useIssueNavigation';
 
 const props = defineProps<{ issue: DtoIssueWithCount }>();
 const { t } = useI18n();
 const { user } = storeToRefs(useUserStore());
+const { openIssue, routeFor, openInNew } = useIssueNavigation();
 
 const visibleAssignees = computed(() =>
   [...(props.issue.assignee_details ?? [])]

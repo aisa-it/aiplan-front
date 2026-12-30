@@ -1,6 +1,6 @@
 <template>
-  <section class="issue-details min-w-0 px-2 pb-4 pt-3">
-    <div ref="content" class="issue-details__content">
+  <section class="issue-details flex min-w-0 grow flex-col pt-3">
+    <div ref="content" class="issue-details__content px-2">
       <div class="mb-2 flex min-h-8 items-center gap-1">
         <v-textarea
           v-if="editing" v-model="name" variant="underlined" density="compact"
@@ -56,7 +56,7 @@
       </div>
     </div>
 
-    <div class="mt-1 grid gap-2">
+    <div class="mt-1 grid gap-2 px-2">
       <IssueRelationsSection
         v-if="!project.hide_fields?.includes('sub_issues_count')" kind="subIssues"
         :issue="issue" :target="target" :project-identifier="project.identifier"
@@ -71,10 +71,10 @@
         :max-size-gb="attachmentMaxSizeGb" :can-upload="canUploadAttachments" :can-remove="canRemoveAttachments"
         :show-success-notifications="false"
       />
-      <IssueDiscussion ref="discussion" class="mt-2" :target="target"
-        :project-identifier="project.identifier || issue.project_detail?.identifier" :sequence-id="issue.sequence_id"
-        :can-comment="can('add-comment')" :can-moderate="['admin', 'lead'].includes(projectRole)" />
     </div>
+    <IssueDiscussion ref="discussion" class="mt-4 grow" :target="target"
+      :project-identifier="project.identifier || issue.project_detail?.identifier" :sequence-id="issue.sequence_id"
+      :can-comment="can('add-comment')" :can-moderate="['admin', 'lead'].includes(projectRole)" />
   </section>
 </template>
 
@@ -132,7 +132,7 @@ const autoSave = () => userStore.user?.view_props?.autoSave === true;
 
 const {
   editor, editing, opening, saving, lockedBy, lockFailed, saveFailed, name, description, remaining,
-  resetDraft, beginEdit, cancel, save, beforeLeave: beforeLeaveEditor, isDirty,
+  resetDraft, beginEdit, cancel, save, beforeLeave: beforeLeaveEditor, discardRemovedIssue, isDirty,
 } = useIssueContentEditing(props.target, () => props.issue, autoSave, (updated, saved) => {
   const { name, description_html, description_json, description_stripped, description_type } = updated;
   emit('updated', saved
@@ -181,11 +181,15 @@ function getMentionItems(query: string) {
   return searchEditorMembers(props.target.workspaceSlug, query, props.target.projectId).catch(() => []);
 }
 
-async function prepareTransfer() {
+async function prepareTransfer(moving: boolean) {
   if (uploadingAttachments.value) return false;
+  if (!saving.value && editing.value && isDirty() && !autoSave()) return false;
+  if (moving) {
+    if ((await discussion.value?.beforeLeave()) === false) return false;
+    return beforeLeaveEditor(true);
+  }
   if (saving.value) return save();
-  if (!editing.value || !isDirty()) return true;
-  return autoSave() ? save() : false;
+  return editing.value && isDirty() ? save() : true;
 }
 
 async function beforeLeave() {
@@ -193,7 +197,7 @@ async function beforeLeave() {
   return beforeLeaveEditor();
 }
 
-defineExpose({ beforeLeave, prepareTransfer, cancel });
+defineExpose({ beforeLeave, prepareTransfer, discardRemovedIssue });
 </script>
 
 <style scoped>

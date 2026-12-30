@@ -172,7 +172,7 @@ const props = defineProps<{
   projectRole: string;
   canEditStatus: boolean;
   canEditMembers: boolean;
-  prepareTransfer: () => Promise<boolean>;
+  prepareTransfer: (moving: boolean) => Promise<boolean>;
 }>();
 const open = defineModel<boolean>({ required: true });
 const emit = defineEmits<{ transferred: [result: { source: IssueTarget; moved: boolean }] }>();
@@ -422,7 +422,7 @@ async function submit() {
   submitting.value = true;
   clearErrors();
   try {
-    if (!(await props.prepareTransfer()) || controller.signal.aborted) {
+    if (!(await props.prepareTransfer(moved)) || controller.signal.aborted) {
       submitError.value = t('issues.transfer.saveBeforeTransfer');
       return;
     }

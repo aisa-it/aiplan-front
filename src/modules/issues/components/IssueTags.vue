@@ -8,7 +8,8 @@
       <span class="max-w-60 truncate">{{ tag.name }}</span>
     </v-chip>
     <v-btn
-      v-if="canEdit" :icon="tags.length > 0" variant="text" color="icon" size="32"
+      v-if="canEdit" :icon="tags.length > 0" variant="text" color="icon"
+      :size="tags.length ? 32 : undefined" height="32"
       :class="tags.length ? '-ms-1' : 'px-3'"
       :aria-label="t('issues.details.editTags')" @click="open"
     >

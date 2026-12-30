@@ -58,16 +58,7 @@
                 </v-tooltip>
               </div>
             </div>
-            <a
-              v-if="issueSearchLink(item, true) && item.parent_detail?.sequence_id"
-              :href="issueSearchLink(item, true)"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="shrink-0 no-underline"
-              @click.stop
-            >
-              <ParentIssueChip :issue="item" compact />
-            </a>
+            <ParentIssueChip :issue="item" compact force-new-tab class="shrink-0 no-underline" />
           </div>
         </template>
         <template #item.priority="{ item }">

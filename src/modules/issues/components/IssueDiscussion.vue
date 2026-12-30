@@ -1,6 +1,6 @@
 <template>
-  <div ref="discussion" class="issue-discussion">
-    <EntityActivityPanel v-model="tab">
+  <div ref="discussion" class="issue-discussion" :class="{ 'flex flex-col': tab === 'statuses' }">
+    <EntityActivityPanel v-model="tab" :fill="tab === 'statuses'">
       <template #comments>
         <EntityComments ref="comments" :source="source" :context="context" :user-id="userStore.user?.id"
           :can-comment="canComment" :can-edit-own="canComment" :can-delete-others="canModerate"
@@ -12,7 +12,7 @@
           :empty-text="t('issues.discussion.noActivity')" />
       </template>
       <template #statuses="{ active }">
-        <IssueStatusHistory :target="target" :active="active" />
+        <IssueStatusHistory class="grow" :target="target" :active="active" />
       </template>
     </EntityActivityPanel>
     <EditorCommentPreviewDialog v-if="preview" :model-value="true" :link="preview"

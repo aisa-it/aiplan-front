@@ -12,7 +12,8 @@
                 <span class="sr-only">{{ t('issues.statusHistory.to') }}</span>
               </template>
               <div class="flex min-w-0 items-center gap-2">
-                <span class="size-2 shrink-0 rounded-full bg-primary" :style="{ backgroundColor: color }" aria-hidden="true" />
+                <span class="size-2 shrink-0 rounded-full"
+                  :style="{ backgroundColor: color || 'rgb(var(--v-theme-primary))' }" aria-hidden="true" />
                 <span class="min-w-0 wrap-break-word">{{ name }}</span>
               </div>
             </template>

@@ -1,17 +1,13 @@
 import type { DtoIssueWithCount } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import { useI18n } from 'vue-i18n';
 import { toast } from '@/modules/toast';
+import { issueRowRoute } from '@/modules/issues/model/issue-route';
 
-export const issueSearchLink = (issue: DtoIssueWithCount, parent = false) => {
-  const workspace = issue.workspace_detail?.slug;
-  const project = issue.project_detail?.identifier || issue.project_detail?.id || issue.project;
-  const issueKey = parent
-    ? issue.parent_detail?.sequence_id || issue.parent_detail?.id ||
-      (typeof issue.parent === 'string' ? issue.parent : issue.parent?.uuid)
-    : issue.sequence_id || issue.id;
-  if (!workspace || !project || !issueKey) return undefined;
-  return '/' + encodeURIComponent(workspace) + '/projects/' + encodeURIComponent(project) +
-    '/issues/' + encodeURIComponent(issueKey);
+export const issueSearchLink = (issue: DtoIssueWithCount) => {
+  const route = issueRowRoute(issue);
+  if (!route) return;
+  const { workspace, project, issue: issueKey } = route.params;
+  return `/${encodeURIComponent(workspace)}/projects/${encodeURIComponent(project)}/issues/${encodeURIComponent(issueKey)}`;
 };
 
 export const useSearchLinks = () => {

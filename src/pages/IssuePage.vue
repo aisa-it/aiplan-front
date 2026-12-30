@@ -19,7 +19,7 @@
         :active="panelOpen" @updated="updateProperties"
       />
     </v-navigation-drawer>
-    <v-main class="min-w-0">
+    <v-main class="flex min-w-0 flex-col">
       <IssueDetails
         v-if="issue && project && target" :key="target.issueId"
         ref="details" :issue="issue" :project="project" :target="target"
@@ -105,22 +105,25 @@ function updateProperties(patch: Partial<DtoIssue>) {
   if (issue.value) issue.value = { ...issue.value, ...patch };
 }
 
-async function prepareTransfer() {
+async function prepareTransfer(moving: boolean) {
   if ((await properties.value?.beforeLeave()) === false) return false;
-  return (await details.value?.prepareTransfer()) ?? true;
+  return (await details.value?.prepareTransfer(moving)) ?? true;
 }
 
 async function beforeLeaveIssue() {
+  if (!issue.value) return true;
   if ((await properties.value?.beforeLeave()) === false) return false;
   return details.value?.beforeLeave();
 }
 
 async function leaveRemovedIssue(source: IssueTarget) {
-  if (source.issueId !== target.value?.issueId || source.workspaceSlug !== props.workspaceSlug) return;
+  const current = target.value;
+  if (!current || source.issueId !== current.issueId || source.projectId !== current.projectId ||
+    source.workspaceSlug !== current.workspaceSlug) return;
   const projectKey = props.projectKey;
   properties.value?.discardPending();
-  await details.value?.cancel();
-  if (source.issueId !== target.value?.issueId || source.workspaceSlug !== props.workspaceSlug) return;
+  details.value?.discardRemovedIssue();
+  issue.value = undefined;
   await router.replace({ name: 'project', params: { workspace: source.workspaceSlug, project: projectKey } });
 }
 

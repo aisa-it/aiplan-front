@@ -1,7 +1,8 @@
 <template>
   <div class="calendar-event-card" :style="{ borderTopColor: EVENT_TYPES[eventType].color }">
     <div class="mb-4 flex min-w-0 items-start gap-3">
-      <strong class="shrink-0 text-base">{{ issue.project_detail?.identifier }}-{{ issue.sequence_id }}</strong>
+      <SequenceIdColumn :identifier="issue.project_detail?.identifier" :sequence-id="issue.sequence_id"
+        :to="routeFor(issue)" :open-in-new="openInNew" class="shrink-0 font-bold text-base!" />
       <span v-if="!editing" class="min-w-0 flex-1 wrap-anywhere">{{ issue.name }}</span>
       <v-textarea
         v-else
@@ -53,12 +54,15 @@ import { useI18n } from 'vue-i18n';
 import type { DtoIssueWithCount } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import { formatDateTime } from '@/utils/time';
 import { useIssueFieldEditor } from '../../../composables/useIssueFieldEditor';
+import { useIssueNavigation } from '../../../composables/useIssueNavigation';
+import SequenceIdColumn from '../../issue-table/SequenceIdColumn.vue';
 import StatusColumn from '../../issue-table/StatusColumn.vue';
 import { EVENT_TYPES, eventTypes, type EventType } from '../utils/calendar-events';
 
 const props = defineProps<{ issue: DtoIssueWithCount; eventType: EventType }>();
 const locked = defineModel<boolean>('locked', { required: true });
 const { t } = useI18n();
+const { routeFor, openInNew } = useIssueNavigation();
 const editing = ref(false);
 const statusOpen = ref(false);
 const name = ref('');

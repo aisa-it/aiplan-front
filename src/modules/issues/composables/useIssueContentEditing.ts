@@ -33,6 +33,7 @@ export function useIssueContentEditing(
   let saveRequest: Promise<boolean> | undefined;
   let lockRequest: Promise<void> | undefined;
   let disposed = false;
+  let issueRemoved = false;
 
   function resetDraft(value: DtoIssue) {
     name.value = value.name ?? '';
@@ -45,6 +46,7 @@ export function useIssueContentEditing(
   }
 
   function releaseLock() {
+    if (issueRemoved) return;
     if (releaseRequest) return releaseRequest;
     const shouldUnlock = expiresAt > Date.now();
     expiresAt = 0;
@@ -63,7 +65,7 @@ export function useIssueContentEditing(
   }
 
   async function beginEdit() {
-    if (opening.value || editing.value || saving.value || disposed) return;
+    if (opening.value || editing.value || saving.value || disposed || issueRemoved) return;
     const version = ++openingVersion;
     opening.value = true;
     lockFailed.value = false;
@@ -80,6 +82,7 @@ export function useIssueContentEditing(
   async function acquire(version: number, delay: number) {
     try {
       const lock = await issueService.lockDescription(target);
+      if (issueRemoved) return;
       if (lock.ok) {
         expiresAt = Date.parse(lock.locked_until ?? '') || Date.now() + AUTOSAVE_MS;
         if (version !== openingVersion) {
@@ -134,6 +137,13 @@ export function useIssueContentEditing(
     await releaseLock();
   }
 
+  function discardRemovedIssue() {
+    issueRemoved = true;
+    stopOpening();
+    clearInterval(countdown);
+    editing.value = false;
+  }
+
   async function persist(): Promise<boolean> {
     if (!editing.value) return true;
     if (!isDirty()) {
@@ -145,6 +155,7 @@ export function useIssueContentEditing(
     try {
       if (expiresAt <= Date.now()) {
         const lock = await issueService.lockDescription(target);
+        if (issueRemoved) return false;
         if (!lock.ok) {
           lockedBy.value = lock.locked_by;
           saveFailed.value = true;
@@ -153,6 +164,7 @@ export function useIssueContentEditing(
         expiresAt = Date.parse(lock.locked_until ?? '') || Date.now() + AUTOSAVE_MS;
       }
       const { html, files } = await prepareEditorContentForSave(description.value);
+      if (issueRemoved) return false;
       const value = await issueService.update(target.workspaceSlug, target.projectId, target.issueId, {
         name: name.value.trim() || baseline.name,
         description_html: html,
@@ -160,7 +172,7 @@ export function useIssueContentEditing(
         description_stripped: editor.value?.getText(),
         description_type: 1,
       }, files);
-      if (!disposed) onUpdated(value, true);
+      if (!disposed && !issueRemoved) onUpdated(value, true);
       resetDraft(value);
       editing.value = false;
       lockedBy.value = undefined;
@@ -183,10 +195,11 @@ export function useIssueContentEditing(
     return saveRequest;
   }
 
-  async function beforeLeave() {
+  async function beforeLeave(waitForLock = false) {
     if (saveRequest) return saveRequest;
     if (editing.value && autoSave() && isDirty()) return save();
     await cancel();
+    if (waitForLock) await lockRequest;
     return true;
   }
 
@@ -203,6 +216,6 @@ export function useIssueContentEditing(
 
   return {
     editor, editing, opening, saving, lockedBy, lockFailed, saveFailed, name, description, remaining,
-    resetDraft, beginEdit, cancel, save, beforeLeave, isDirty,
+    resetDraft, beginEdit, cancel, save, beforeLeave, discardRemovedIssue, isDirty,
   };
 }

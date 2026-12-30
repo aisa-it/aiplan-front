@@ -101,7 +101,7 @@ const props = defineProps<{
   target: IssueTarget;
   workspaceRole: string;
   projectRole: string;
-  prepareTransfer: () => Promise<boolean>;
+  prepareTransfer: (moving: boolean) => Promise<boolean>;
 }>();
 const emit = defineEmits<{
   draftChanged: [draft: boolean];

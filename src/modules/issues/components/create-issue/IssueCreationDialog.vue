@@ -386,6 +386,7 @@ import type {
 } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import type { SubmitEventPromise } from 'vuetify';
 import type { VTextField } from 'vuetify/components';
+import { useRouter } from 'vue-router';
 
 import CalendarIcon from '@/components/icons/CalendarIcon.vue';
 import CheckStatusIcon from '@/components/icons/CheckStatusIcon.vue';
@@ -406,6 +407,7 @@ import { useCreateIssue } from '../../composables/useCreateIssue';
 import { useCreateIssueOptions } from '../../composables/useCreateIssueOptions';
 import { useCreateIssueProjects } from '../../composables/useCreateIssueProjects';
 import { issueCreatedEvent } from '../../model/issue-list.events';
+import { issueRoute } from '../../model/issue-route';
 import type { ProjectIssueListScope } from '../../model/issue-list.types';
 import type { IssueSelection } from '../../model/issue-selection';
 import CreateIssueParentSelect from './CreateIssueParentSelect.vue';
@@ -426,6 +428,7 @@ const TargetDatePicker = defineAsyncComponent(
 );
 
 const { t } = useI18n();
+const router = useRouter();
 const userStore = useUserStore();
 const { emit: announceIssueCreated } = useEventBus(issueCreatedEvent);
 const workspaceRole = userStore.workspaceRoleName;
@@ -660,11 +663,10 @@ const submit = async (validation: SubmitEventPromise) => {
     );
 
     if (result?.complete) {
-      if (!props.initialParent) {
-        toast.success(
-          t(form.draft ? 'issues.create.draftSaved' : 'issues.create.created'),
-        );
-      }
+      const { href } = router.resolve(issueRoute(project.workspaceSlug, project.projectId, result.issueId));
+      const text = t(form.draft ? 'issues.create.draftSaved'
+        : props.initialParent ? 'issues.create.subIssueCreated' : 'issues.create.created');
+      toast.success([{ text, href, target: '_blank' }]);
       closeAfterCreation();
     }
   } catch {
