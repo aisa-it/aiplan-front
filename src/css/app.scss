@@ -902,7 +902,7 @@ body .profile-page__save-btn {
 body .issues-list-single-state__title {
   color: var(--issues-list-single-state__title-color);
 }
-body .issue-panel__layout > .q-drawer-container > .q-drawer {
+body .q-drawer:has(> .aidoc-drawer) {
   border-color: var(--issue-side-drawer-border-left);
 }
 body .issue-panel__separator {

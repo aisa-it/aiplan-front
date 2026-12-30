@@ -20,6 +20,7 @@
         />
         <NavBar v-else v-model:mini-state="miniState" />
       </template>
+      <AiDocDrawer v-else />
 
       <q-page-container>
         <router-view v-slot="{ Component, route }">
@@ -68,6 +69,7 @@ import SnowFall from 'src/components/SnowFall.vue';
 import MainHeader from 'src/components/headers/MainHeader.vue';
 import NavBar from 'src/components/drawers/NavBar.vue';
 import MainLayoutDrawer from 'src/components/drawers/MainLayoutDrawer.vue';
+import AiDocDrawer from 'src/components/drawers/AiDocDrawer.vue';
 import { watch } from 'vue';
 import { useWorkspaceStoreV2 } from 'src/stores/workspace-store-v2';
 import { useWorkspaceStore } from 'src/stores/workspace-store';

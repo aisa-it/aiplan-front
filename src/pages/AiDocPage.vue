@@ -1,39 +1,6 @@
 <template>
-  <q-page
-    class="flex justify-center flex-grow"
-    :class="{ 'aidoc-page--ny-lights': isNyLightsVisible }"
-  >
+  <q-page class="flex justify-center flex-grow">
     <div class="issue-panel__layout q-pt-sm flex flex-col no-wrap flex-grow">
-      <q-drawer
-        :model-value="aidocStore.isMenuOpen"
-        @update:model-value="(v) => aidocStore.setMenuOpen(v)"
-        bordered
-        :width="isMobile ? DEFAULT_WIDTH : adaptiveWidth"
-        :breakpoint="760"
-        class="issue-side-drawer"
-        @before-show="updateClientWidth"
-      >
-        <div ref="menuRef" class="nav-menu-bottom-bar">
-          <NavMenuAIDocs
-            data-id="favorites"
-            class="draggable-item"
-            filterBy="favorites"
-            @updateFavoriteState="updateFavoriteState"
-          />
-          <NavMenuAIDocs
-            ref="docsMenu"
-            data-id="docs"
-            class="draggable-item"
-            filterBy="docs"
-          />
-        </div>
-        <div
-          v-show="!isMobile"
-          class="handle-resize"
-          @pointerdown="onPointerDown"
-        ></div>
-      </q-drawer>
-
       <q-page-container
         v-if="loading"
         class="flex flex-center flex-grow"
@@ -180,7 +147,7 @@
 //core
 import { storeToRefs } from 'pinia';
 import { computed, ref, onMounted, watch, nextTick } from 'vue';
-import { Screen, useMeta, useQuasar } from 'quasar';
+import { useMeta, useQuasar } from 'quasar';
 import { useRoute, useRouter } from 'vue-router';
 // stores
 import { useUserStore } from 'src/stores/user-store';
@@ -211,15 +178,11 @@ import {
 import { cleanContent } from 'src/components/editorV2/utils/editorUtils';
 import DefaultLoader from 'src/components/loaders/DefaultLoader.vue';
 import { SUCCESS_UPDATE_DOCUMENT } from 'src/constants/notifications';
-import NavMenuAIDocs from 'src/components/menu/NavMenuAIDocs.vue';
 //utils
 import { handleEditorValue } from 'src/components/editorV2/utils/tiptap';
 import AiDocEmptyPlaceholder from 'src/components/AiDocEmptyPlaceholder.vue';
 import { Editor } from '@tiptap/vue-3';
 import { useAttachmentsWithEditor } from 'src/composables/useAttachmentsWithEditor';
-import { useExpansionGroupResize } from 'src/composables/useExpansionGroupResize';
-import { useSortable } from 'src/composables/useSortable';
-import { useDrawerResize } from 'src/composables/useDrawerResize';
 import { useNyLightsVisible } from 'src/composables/useNyLights';
 //composables
 const route = useRoute();
@@ -241,14 +204,6 @@ const isNyLightsVisible = useNyLightsVisible();
 
 //states
 const aidocEditor = ref();
-const docsMenu = ref();
-const menuRef = ref<HTMLElement | null>(null);
-useExpansionGroupResize(menuRef, 'aidocMenuItemsLayout');
-const { initSortable } = useSortable(menuRef, {
-  draggable: '.draggable-item',
-  filter: '.resizer',
-  preventOnFilter: true,
-});
 const isReadOnlyEditor = ref(true);
 // slug — адрес документа от корня, пока не попал в сгенерированный клиент
 type DocWithPath = DtoDoc & { slug?: string };
@@ -272,7 +227,6 @@ useMeta(() => {
 
 //consts
 const preventClickClass = 'prevent-click-issue-outside';
-const DEFAULT_WIDTH = 300;
 
 //computeds
 const currentUserRole = computed(() =>
@@ -309,34 +263,6 @@ const isTouch = $q.platform.has.touch;
 const isEmptyDoc = computed(
   () => Object.keys(documentValue.value).length === 0,
 );
-
-// ресайз бокового меню (ручка у правой кромки дровера)
-const clientWidth = ref(document.documentElement.clientWidth);
-const isMobile = computed(() => $q.platform.is.mobile && Screen.lt.md);
-const minWidth = computed(() => DEFAULT_WIDTH);
-const maxWidth = computed(() =>
-  isMobile.value ? DEFAULT_WIDTH : clientWidth.value / 2,
-);
-const { adaptiveWidth, onPointerDown, updateClientWidth } = useDrawerResize(
-  minWidth,
-  maxWidth,
-  clientWidth,
-  'aidocSidebarWidth',
-  'left',
-);
-
-// при навигации (выбор документа и т.п.) закрываем меню на мобильных;
-// на десктопе меню не должно закрываться само
-watch(
-  () => route.path,
-  () => {
-    if (Screen.lt.md) aidocStore.setMenuOpen(false);
-  },
-);
-
-const updateFavoriteState = (id: string, state: boolean) => {
-  docsMenu.value?.setFavoriteState(id, state);
-};
 
 //methods
 const getDocDate = (date: string) => {
@@ -595,7 +521,6 @@ watch(
 //hooks
 onMounted(async () => {
   await loadDocument();
-  await initSortable();
 });
 </script>
 
@@ -653,27 +578,6 @@ onMounted(async () => {
   }
 }
 
-.issue-side-drawer {
-  @media screen and (max-width: 760px) {
-    width: 90% !important;
-  }
-}
-
-.handle-resize {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 6px;
-  cursor: col-resize;
-  user-select: none;
-  touch-action: none;
-}
-
-.nav-menu-bottom-bar {
-  height: 100% !important;
-}
-
 .issue-panel__autor-label {
   flex-wrap: nowrap;
 }
@@ -694,32 +598,6 @@ onMounted(async () => {
   gap: 8px;
   @media screen and (max-width: 550px) {
     flex-wrap: nowrap;
-  }
-}
-
-:deep(.q-drawer) {
-  position: fixed;
-  top: 50px;
-  margin-right: 10px !important;
-  background: none;
-
-  // на мобильных дровер на всю высоту, без отступа под шапку (как в обычном меню)
-  @media screen and (max-width: 1319px) {
-    top: 0;
-  }
-}
-
-// Меню документов при гирлянде — как .ny-layout в MainLayout: начинается под
-// тулбаром (Quasar опускает его inline-top на высоту шапки, а она выше на 20px)
-// и перекрывает гирлянду. Для этого обёртка не должна быть контекстом наложения:
-// с её z-index: 1 (app.scss) меню оказывается ниже гирлянды с любым своим z-index.
-.aidoc-page--ny-lights {
-  .issue-panel__layout {
-    z-index: auto;
-  }
-
-  :deep(.q-drawer:not(.q-drawer--mobile)) {
-    top: 50px !important;
   }
 }
 
