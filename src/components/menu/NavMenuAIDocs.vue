@@ -30,6 +30,7 @@
         class="scrollable-content menu-item--open-full"
       >
         <div
+          ref="treeWrapperRef"
           class="tree-wrapper scrollable-content"
           :class="{ 'tree-wrapper--border': favoritesDocs.length }"
         >
@@ -100,10 +101,11 @@
               <q-item
                 class="tree-custom-header justify-between q-pa-none"
                 :active="prop.key === selectedDocId"
+                :data-doc-id="prop.key"
               >
                 <div class="tree-custom-header__name">
                   <span>{{ prop.node.title }}</span>
-                  <HintTooltip max-width="270px">{{
+                  <HintTooltip v-if="!isTreeDragging" max-width="270px">{{
                     prop.node.title
                   }}</HintTooltip>
                 </div>
@@ -128,10 +130,12 @@
                             : addDocToFavorites(prop.node.id)
                       "
                     />
-                    <HintTooltip v-if="prop.node.isFavorite"
-                      >Убрать из избранного</HintTooltip
-                    >
-                    <HintTooltip v-else>Добавить в избранное</HintTooltip>
+                    <template v-if="!isTreeDragging">
+                      <HintTooltip v-if="prop.node.isFavorite"
+                        >Убрать из избранного</HintTooltip
+                      >
+                      <HintTooltip v-else>Добавить в избранное</HintTooltip>
+                    </template>
                   </q-btn>
                   <MenuActions
                     :items="
@@ -145,6 +149,9 @@
                   />
                 </div>
               </q-item>
+            </template>
+            <template v-slot:default-body="prop">
+              <div v-if="isLeafNode(prop.node)" class="doc-tree-dropzone"></div>
             </template>
           </q-tree>
         </div>
@@ -197,6 +204,10 @@ import { useNotificationStore } from 'stores/notification-store';
 import { useUserStore } from 'src/stores/user-store';
 import { useRolesStore } from 'src/stores/roles-store';
 import { findObjectByValue } from 'src/stores/recursionObject';
+import {
+  DocTreeDrop,
+  useDocTreeSortable,
+} from 'src/composables/useDocTreeSortable';
 
 import ExpansionItem from '../ExpansionItem.vue';
 import MenuActions from './MenuActions.vue';
@@ -260,6 +271,7 @@ const {
 } = storeToRefs(docStore);
 
 const treeRef = ref<QTree | null>();
+const treeWrapperRef = ref<HTMLElement | null>(null);
 const selectedId = ref('');
 const treeNode = ref<IDocTreeNode[]>([]);
 const isRulesDialogOpen = ref<boolean>(false);
@@ -344,6 +356,78 @@ const renameNodeSubtree = (node: IDocTreeNode, newPath: string) => {
   };
   walk((node as IDocTreeNode & { children?: IDocTreeNode[] }).children);
 };
+
+type DocTreeNode = IDocTreeNode & { children?: DocTreeNode[] };
+
+// Лист — узел без детей и без неподгруженных детей: в него вкладывают через
+// пустую зону под заголовком, своего списка детей у него в QTree нет.
+const isLeafNode = (node: DocTreeNode) =>
+  !node.children?.length && !(node.lazy && !Array.isArray(node.children));
+
+// список, в котором лежит узел, и его место в нём
+const locateNode = (
+  list: DocTreeNode[],
+  id: string,
+): { list: DocTreeNode[]; index: number } | null => {
+  const index = list.findIndex((node) => node.id === id);
+  if (index !== -1) return { list, index };
+  for (const node of list) {
+    const found = node.children && locateNode(node.children, id);
+    if (found) return found;
+  }
+  return null;
+};
+
+const moveDocInTree = async ({ docId, parentId, index }: DocTreeDrop) => {
+  const workspaceSlug = currentWorkspaceSlug.value;
+  const from = locateNode(treeNode.value, docId);
+  const target = parentId ? locateNode(treeNode.value, parentId) : null;
+  const parent = target ? target.list[target.index] : null;
+  if (!workspaceSlug || !from || (parentId && !parent)) return;
+
+  const [node] = from.list.splice(from.index, 1);
+  const toList = parent ? (parent.children ??= []) : treeNode.value;
+  toList.splice(index, 0, node);
+  if (parentId) treeRef.value?.setExpanded(parentId, true);
+
+  try {
+    await docStore.moveDoc(
+      workspaceSlug,
+      docId,
+      parentId ?? undefined,
+      toList[index - 1]?.id,
+      toList[index + 1]?.id,
+    );
+  } catch {
+    // сервер перенос не принял — узел возвращается на прежнее место
+    toList.splice(toList.indexOf(node), 1);
+    from.list.splice(from.index, 0, node);
+    return;
+  }
+
+  if (from.list === toList) return;
+
+  // перенос к другому родителю меняет адрес документа и всего поддерева
+  const res = await docStore.getAiDoc(workspaceSlug, docId);
+  const slug = (res?.data as { slug?: string } | undefined)?.slug;
+  if (slug) renameNodeSubtree(node, slug);
+
+  const opened = selectedDocId.value
+    ? locateNode([node], selectedDocId.value)
+    : null;
+  if (opened) {
+    const openedNode = opened.list[opened.index];
+    router.replace({
+      path: `/${workspaceSlug}/aidoc/${openedNode.slugPath ?? openedNode.id}`,
+    });
+  }
+};
+
+// дерево есть только в разделе «Документы»
+const { isDragging: isTreeDragging } =
+  props.filterBy === 'docs'
+    ? useDocTreeSortable(treeWrapperRef, moveDocInTree)
+    : { isDragging: ref(false) };
 
 const notifyLazyLoaded = (key: string) => {
   const resolvers = pendingLazyLoads.get(key);
@@ -713,6 +797,34 @@ defineExpose({
   // документов вложенность и так видна по отступу
   :deep(.q-tree__node--child::before) {
     display: none;
+  }
+
+  // тело узла держит только зону вложения (default-body) — отступы и линия
+  // Quasar не нужны, иначе у каждого раскрытого узла появится пустая полоса
+  :deep(.q-tree__node-body) {
+    padding: 0;
+
+    &::after {
+      display: none;
+    }
+  }
+
+  // лист — flex-строка (глобальный стиль), зона вложения уходит под заголовок
+  :deep(.q-tree__node--child) {
+    flex-wrap: wrap;
+
+    > .q-tree__node-body {
+      flex: 0 0 100%;
+    }
+  }
+
+  // отступ как у списка детей: узел над зоной виден уже вложенным
+  :deep(.doc-tree-dropzone) {
+    padding-left: 20px;
+  }
+
+  :deep(.doc-tree-ghost) {
+    opacity: 0.5;
   }
 }
 

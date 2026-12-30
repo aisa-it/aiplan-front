@@ -9,6 +9,8 @@ import {
   Ref,
 } from 'vue';
 
+const INSTANT_CLASS = 'menu-items--instant';
+
 export function useExpansionGroupResize(
   menuRef: Ref<HTMLElement | null>,
   localName: string,
@@ -67,14 +69,14 @@ export function useExpansionGroupResize(
 
     items.push({ ...item, open, weight: Math.max(0, weight) });
     sortItems();
-    updateHeight();
+    updateHeightInstantly();
   };
 
   const unregisterItem = (id: string) => {
     const idx = items.findIndex((p) => p.id === id);
     if (idx !== -1) items.splice(idx, 1);
     heights.delete(id);
-    updateHeight();
+    updateHeightInstantly();
   };
 
   const updateItem = (
@@ -99,7 +101,7 @@ export function useExpansionGroupResize(
 
   const getMenuHeight = () =>
     menuRef.value?.getBoundingClientRect().height ?? 0;
-  
+
   const findPrevOpenIndex = (from: number) => {
     for (let i = from - 1; i >= 0; i--) {
       if (items[i].open) return i;
@@ -143,6 +145,23 @@ export function useExpansionGroupResize(
         heights.set(item.id, item.minHeight);
       }
     }
+  };
+
+  // Пересчёт не по действию пользователя (первая раскладка, смена размера меню)
+  // идёт без анимации высоты: иначе разделы после загрузки плавно доезжают от
+  // запасной высоты до расчётной и нижний блок «прыгает».
+  let instantFrame = 0;
+  const updateHeightInstantly = () => {
+    const el = menuRef.value;
+    el?.classList.add(INSTANT_CLASS);
+    updateHeight();
+    cancelAnimationFrame(instantFrame);
+    // класс снимается, когда новые высоты уже отрисованы
+    instantFrame = requestAnimationFrame(() => {
+      instantFrame = requestAnimationFrame(() =>
+        el?.classList.remove(INSTANT_CLASS),
+      );
+    });
   };
 
   const resizeBy = (id: string, deltaPx: number) => {
@@ -195,15 +214,16 @@ export function useExpansionGroupResize(
 
   onMounted(() => {
     if (menuRef.value) {
-      resizeObserver = new ResizeObserver(() => updateHeight());
+      resizeObserver = new ResizeObserver(() => updateHeightInstantly());
       resizeObserver.observe(menuRef.value);
     }
-    updateHeight();
+    updateHeightInstantly();
   });
 
   onBeforeUnmount(() => {
     resizeObserver?.disconnect();
     resizeObserver = null;
+    cancelAnimationFrame(instantFrame);
   });
 
   provide('menuItems', {

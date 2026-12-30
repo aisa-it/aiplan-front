@@ -118,6 +118,8 @@ const savedOrder = computed(
 // sortable integration
 const { initSortable } = useSortable(menuRef, {
   draggable: '.draggable-item',
+  // раздел тянется только за заголовок, как в меню АИДока
+  handle: '.menu-item-header',
   ghostClass: 'menu-ghost',
   animation: 150,
   forceFallback: true,

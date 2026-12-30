@@ -1019,7 +1019,8 @@ select:-ms-autofill {
     }
   }
 }
-.menu-item--dragging {
+.menu-item--dragging,
+.menu-items--instant .menu-item {
   transition: none;
 }
 .menu-item--help {

@@ -54,6 +54,9 @@ const menuRef = ref<HTMLElement | null>(null);
 useExpansionGroupResize(menuRef, 'aidocMenuItemsLayout');
 const { initSortable } = useSortable(menuRef, {
   draggable: '.draggable-item',
+  // тянуть раздел можно только за заголовок, иначе драг перехватывает
+  // выделение и клики по дереву документов
+  handle: '.menu-item-header',
   filter: '.resizer',
   preventOnFilter: true,
 });
