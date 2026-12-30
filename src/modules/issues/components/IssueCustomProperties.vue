@@ -88,11 +88,12 @@ import IssuePropertyMultiValue from './fields/IssuePropertyMultiValue.vue';
 import IssueLinks from './IssueLinks.vue';
 
 const props = defineProps<{ target: IssueTarget; editable: boolean }>();
+const emit = defineEmits<{ changed: [] }>();
 const { t } = useI18n();
 const {
   fields, options, revisions, drafts, loading, loadFailed, saving, error,
   load, loadOptions, save, setText, flushText, beforeLeave, discardPending,
-} = useIssueCustomProperties(props.target, () => props.editable);
+} = useIssueCustomProperties(props.target, () => props.editable, () => emit('changed'));
 const inputDisabled = computed(() => !props.editable || !!saving.value);
 
 function stringValue(value: unknown) {

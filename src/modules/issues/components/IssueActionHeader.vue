@@ -1,6 +1,6 @@
 <template>
   <header class="issue-action-header flex flex-wrap items-center justify-between gap-2 border-b border-border p-4">
-    <h2 class="wrap-anywhere text-lg/6 font-bold">{{ issueNumber }}</h2>
+    <h2 v-if="!preview" class="wrap-anywhere text-lg/6 font-bold">{{ issueNumber }}</h2>
     <div class="ml-auto flex flex-wrap justify-end gap-2">
       <v-btn
         v-if="canChange" icon size="40" :variant="issue.draft ? 'flat' : 'outlined'"
@@ -101,6 +101,7 @@ const props = defineProps<{
   target: IssueTarget;
   workspaceRole: string;
   projectRole: string;
+  preview?: boolean;
   prepareTransfer: (moving: boolean) => Promise<boolean>;
 }>();
 const emit = defineEmits<{

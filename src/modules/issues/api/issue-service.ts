@@ -53,8 +53,8 @@ export interface IssueTransferOptions {
 }
 
 export const issueService = {
-  async get({ workspaceSlug, projectId, issueId }: IssueTarget, signal?: AbortSignal) {
-    const { data } = await issuesApi.getIssue(workspaceSlug, projectId, issueId, { signal });
+  async get({ workspaceSlug, projectId, issueId }: IssueTarget, signal?: AbortSignal, localErrorCodes?: readonly number[]) {
+    const { data } = await issuesApi.getIssue(workspaceSlug, projectId, issueId, { signal, localErrorCodes });
     return data;
   },
 

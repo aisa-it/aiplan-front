@@ -60,21 +60,22 @@
       <IssueRelationsSection
         v-if="!project.hide_fields?.includes('sub_issues_count')" kind="subIssues"
         :issue="issue" :target="target" :project-identifier="project.identifier"
-        :workspace-role="workspaceRole" :project-role="projectRole"
+        :workspace-role="workspaceRole" :project-role="projectRole" @changed="emit('changed')"
       />
       <IssueRelationsSection
         kind="linkedIssues" :issue="issue" :target="target" :project-identifier="project.identifier"
-        :workspace-role="workspaceRole" :project-role="projectRole"
+        :workspace-role="workspaceRole" :project-role="projectRole" @changed="emit('changed')"
       />
       <EntityAttachments
         ref="attachments" :target="{ type: 'issue', id: target.issueId }" :source="attachmentSource"
         :max-size-gb="attachmentMaxSizeGb" :can-upload="canUploadAttachments" :can-remove="canRemoveAttachments"
-        :show-success-notifications="false"
+        :show-success-notifications="false" @changed="emit('changed')"
       />
     </div>
     <IssueDiscussion ref="discussion" class="mt-4 grow" :target="target"
       :project-identifier="project.identifier || issue.project_detail?.identifier" :sequence-id="issue.sequence_id"
-      :can-comment="can('add-comment')" :can-moderate="['admin', 'lead'].includes(projectRole)" />
+      :can-comment="can('add-comment')" :can-moderate="['admin', 'lead'].includes(projectRole)"
+      :sync-comment-route="!preview" />
   </section>
 </template>
 
@@ -106,8 +107,9 @@ const props = defineProps<{
   target: IssueTarget;
   workspaceRole: string;
   projectRole: string;
+  preview?: boolean;
 }>();
-const emit = defineEmits<{ updated: [issue: DtoIssue] }>();
+const emit = defineEmits<{ updated: [issue: DtoIssue]; changed: [] }>();
 const { t } = useI18n();
 const userStore = useUserStore();
 const content = useTemplateRef('content');
@@ -138,6 +140,7 @@ const {
   emit('updated', saved
     ? { ...props.issue, name, description_html, description_json, description_stripped, description_type }
     : updated);
+  if (saved) emit('changed');
 });
 
 watch(() => props.issue, (issue) => {
@@ -146,7 +149,7 @@ watch(() => props.issue, (issue) => {
 
 onClickOutside(content, () => {
   if (editing.value && !uploadingAttachments.value && isDirty() && autoSave()) void save();
-}, { ignore: ['.v-overlay__content', '.v-overlay__scrim'] });
+}, { ignore: ['.v-overlay__content:not([data-autosave-container])', '.v-overlay__scrim'] });
 
 async function uploadDroppedAttachment(file: File) {
   if (!editing.value || saving.value || !canUploadAttachments.value) return;
@@ -159,6 +162,7 @@ async function uploadDroppedAttachment(file: File) {
   try {
     const asset = await uploadIssueEditorAttachment(props.target, file);
     attachmentUploaded.emit();
+    emit('changed');
     if (!asset?.id) throw new Error('The created attachment did not include an asset ID');
     const url = new URL(getUrlFile(encodeURIComponent(asset.id)), window.location.origin).href;
     return { name: asset.name || file.name, url };
@@ -171,6 +175,7 @@ async function uploadDroppedAttachment(file: File) {
 
 function updateTags(tags: DtoLabelLight[]) {
   emit('updated', { ...props.issue, label_details: tags });
+  emit('changed');
 }
 
 function formatRemaining(seconds: number) {

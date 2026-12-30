@@ -73,6 +73,11 @@ export default {
       watcherRole: '- наблюдатель {names} имеет недостаточную роль для просмотра задачи в целевом проекте {project}',
     },
   },
+  preview: {
+    title: 'Задача',
+    expand: 'Развернуть',
+    resize: 'Изменить ширину превью задачи',
+  },
   details: {
     properties: 'Параметры задачи',
     assignees: 'Исполнители',

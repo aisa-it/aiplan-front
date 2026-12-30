@@ -129,7 +129,8 @@
       v-if="visible('link_count')" :model-value="issue.issue_link ?? []" compact
       :can-add="canAddLink" :can-edit="canEditLinks" :disabled="!!savingField" :operations="linkOperations"
     />
-    <IssueCustomProperties ref="customProperties" :target="target" :editable="canEditCustomProperties" />
+    <IssueCustomProperties ref="customProperties" :target="target" :editable="canEditCustomProperties"
+      @changed="emit('changed')" />
 
     <IssueBoardSprintDialog
       v-if="sprintIssue" v-model="sprintIssue" :workspace-slug="target.workspaceSlug" silent-success
@@ -204,7 +205,7 @@ const props = withDefaults(defineProps<{
   projectRole: string;
   active?: boolean;
 }>(), { active: true });
-const emit = defineEmits<{ updated: [patch: Partial<DtoIssue>] }>();
+const emit = defineEmits<{ updated: [patch: Partial<DtoIssue>]; changed: [] }>();
 const { t, locale } = useI18n();
 const can = useIssuePermissions(props);
 const userStore = useUserStore();
@@ -411,6 +412,7 @@ async function persist(patch: IssuePatch, localUpdate: Partial<DtoIssue>) {
   }
   if (!lifetime.signal.aborted) {
     emit('updated', localUpdate);
+    emit('changed');
     refresh();
   }
   return true;
@@ -546,6 +548,7 @@ async function openSprintEditor() {
 function updateSprints(sprints: DtoIssue['sprints']) {
   if (lifetime.signal.aborted) return;
   emit('updated', { sprints });
+  emit('changed');
   refresh();
 }
 
@@ -597,6 +600,7 @@ async function updateIssueLinks(
     if (!links) return false;
     if (!lifetime.signal.aborted) {
       emit('updated', { issue_link: links, link_count: links.length });
+      emit('changed');
       refresh();
     }
     return true;

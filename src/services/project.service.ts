@@ -30,8 +30,9 @@ export const ProjectService = {
     workspaceSlug: string,
     projectId: string,
     signal?: AbortSignal,
+    localErrorCodes?: readonly number[],
   ) {
-    return (await projectsApi.getProject(workspaceSlug, projectId, { signal }))
+    return (await projectsApi.getProject(workspaceSlug, projectId, { signal, localErrorCodes }))
       .data;
   },
 
@@ -51,10 +52,12 @@ export const ProjectService = {
     workspaceSlug: string,
     projectId: string,
     signal?: AbortSignal,
+    localErrorCodes?: readonly number[],
   ) {
     return (
       await projectsApi.getProjectCurrentMembership(workspaceSlug, projectId, {
         signal,
+        localErrorCodes,
       })
     ).data;
   },

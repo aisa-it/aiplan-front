@@ -1,7 +1,7 @@
 <template>
   <article class="issue-board-card flex min-w-0 flex-col gap-3 rounded-2xl border border-border p-3"
-    @dblclick="width > 1200 && openIssue(issue, $event)"
-    @click="width <= 1200 && $event.detail <= 1 && openIssue(issue, $event)">
+    data-issue-preview-trigger
+    @dblclick="onIssueDoubleClick(issue, $event)" @click="onIssueClick(issue, $event)">
     <div class="flex items-start justify-between gap-2 text-xs">
       <SequenceIdColumn
         :identifier="issue.project_detail?.identifier"
@@ -13,7 +13,7 @@
     </div>
 
     <NameColumn v-if="hasColumn('name')" :issue="issue" />
-    <ParentIssueChip v-else :issue="issue" class="self-start" />
+    <ParentIssueChip v-else :issue="issue" preview class="self-start" />
 
     <div
       v-if="hasColumn('priority') || hasColumn('target_date')"
@@ -96,7 +96,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useDisplay } from 'vuetify';
 import type {
   DtoIssueWithCount,
   DtoProjectPropertyTemplate,
@@ -124,8 +123,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ 'manage-sprints': [] }>();
 const { t } = useI18n();
-const { width } = useDisplay();
-const { openIssue, routeFor, openInNew } = useIssueNavigation();
+const { onIssueClick, onIssueDoubleClick, routeFor, openInNew } = useIssueNavigation();
 const { columns, canEditField } = useIssueListControllerContext();
 const hasColumn = (column: IssueColumnKey) => columns.includes(column);
 const visibleProperties = computed(() =>

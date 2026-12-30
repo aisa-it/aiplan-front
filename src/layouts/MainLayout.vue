@@ -5,6 +5,7 @@
     <v-main :class="{ 'aidoc-main': onAidocPage }">
       <router-view />
     </v-main>
+    <IssuePreview />
     <FormEditorDialog
       v-if="formEditor && workspaceStore.currentWorkspaceSlug"
       :key="workspaceStore.currentWorkspaceSlug"
@@ -47,6 +48,7 @@ import { isAidocRoute } from '@/modules/aidoc/model/aidoc-route'
 import MainHeader from '@/components/headers/MainHeader.vue'
 import MainSidebar from '@/components/sidebar/MainSidebar.vue'
 import DeleteFormDialog from '@/modules/forms/components/DeleteFormDialog.vue'
+import IssuePreview from '@/modules/issues/components/IssuePreview.vue'
 import { provideFormManagement } from '@/modules/forms/composables/useFormManagement'
 import { useReleaseNotes } from '@/modules/release-notes/composables/useReleaseNotes'
 import { openReleaseNotesKey } from '@/modules/release-notes/model/release-notes-events'

@@ -20,6 +20,7 @@ export type BreadcrumbItem = {
   image?: string
   imageSize?: number
   emoji?: string
+  onClickCapture?: (event: MouseEvent) => void
 }
 
 const useAidocDocumentTitle = createSharedComposable(() => shallowRef<string>())
@@ -29,16 +30,34 @@ type IssueBreadcrumbSource = () => {
   project: string
   issueKey: string
   issue?: DtoIssue
-}
+  projectIdentifier?: string
+  issueNumber?: string
+  close?: () => void
+} | undefined
 
-const useIssueBreadcrumbState = createSharedComposable(() => shallowRef<IssueBreadcrumbSource>())
+const useIssueBreadcrumbState = createSharedComposable(() => ({
+  page: shallowRef<IssueBreadcrumbSource>(),
+  preview: shallowRef<IssueBreadcrumbSource>(),
+}))
 
-export function useIssueBreadcrumb(source: IssueBreadcrumbSource) {
-  const active = useIssueBreadcrumbState()
+export function useIssueBreadcrumb(source: IssueBreadcrumbSource, mode: 'page' | 'preview' = 'page') {
+  const active = useIssueBreadcrumbState()[mode]
   active.value = source
   onScopeDispose(() => {
     if (active.value === source) active.value = undefined
   })
+}
+
+function appendIssueBreadcrumbs(
+  trail: BreadcrumbItem[], workspace: string, issue?: DtoIssue, projectIdentifier?: string, fallbackTitle?: string,
+) {
+  const identifier = issue?.project_detail?.identifier || projectIdentifier
+  const parent = issue?.parent_detail
+  if (identifier && parent?.sequence_id != null) {
+    trail.push({ title: `${identifier}-${parent.sequence_id}`, to: issueRoute(workspace, identifier, parent.sequence_id) })
+  }
+  const title = identifier && issue?.sequence_id != null ? `${identifier}-${issue.sequence_id}` : fallbackTitle
+  if (title) trail.push({ title })
 }
 
 const useSprintBreadcrumbState = createSharedComposable(() =>
@@ -62,12 +81,14 @@ export function useBreadcrumbs() {
   const userStore = useUserStore()
   const activeSprint = useSprintBreadcrumbState()
   const aidocDocumentTitle = useAidocDocumentTitle()
-  const activeIssue = useIssueBreadcrumbState()
+  const { page: activeIssue, preview: activePreview } = useIssueBreadcrumbState()
 
   const items = computed<BreadcrumbItem[]>(() => {
     const workspace = getStringParam(route.params.workspace)
     if (!workspace) return []
 
+    const previewSource = route.name === 'project' || route.name === 'sprint' ? activePreview.value?.() : undefined
+    const preview = previewSource?.workspace === workspace ? previewSource : undefined
     const info = workspaceStore.workspaceInfo
     const currentWorkspace = info?.slug === workspace ? info : undefined
     const logo = currentWorkspace?.logo
@@ -95,12 +116,19 @@ export function useBreadcrumbs() {
       if (project?.name && loadedProjectRoute?.workspaceSlug === workspace &&
           loadedProjectRoute.projectKey === projectKey) {
         const emoji = formatProjectEmoji(project.emoji)
+        const close = preview?.close
         trail.push({
           title: project.name,
           to: getProjectRoute(workspace, project) ?? undefined,
           image: emoji && project.logo ? getUrlFile(project.logo) : undefined,
           imageSize: 20,
           emoji,
+          onClickCapture: close ? (event) => {
+            if (event.defaultPrevented || event.button !== 0 ||
+              event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+            event.preventDefault()
+            close()
+          } : undefined,
         })
       }
       if (route.name === 'project-settings') {
@@ -110,14 +138,7 @@ export function useBreadcrumbs() {
         const source = activeIssue.value?.()
         const issue = source?.workspace === workspace && source.project === projectKey &&
           source.issueKey === getStringParam(route.params.issue) ? source.issue : undefined
-        const identifier = issue?.project_detail?.identifier || project?.identifier
-        const parent = issue?.parent_detail
-        if (identifier && parent?.sequence_id != null) {
-          trail.push({ title: `${identifier}-${parent.sequence_id}`, to: issueRoute(workspace, identifier, parent.sequence_id) })
-        }
-        if (identifier && issue?.sequence_id != null) {
-          trail.push({ title: `${identifier}-${issue.sequence_id}` })
-        }
+        appendIssueBreadcrumbs(trail, workspace, issue, project?.identifier)
       }
     } else if (route.name === 'sprint') {
       const sprint = getStringParam(route.params.sprint)
@@ -135,6 +156,9 @@ export function useBreadcrumbs() {
       })
     }
 
+    if (preview) {
+      appendIssueBreadcrumbs(trail, workspace, preview.issue, preview.projectIdentifier, preview.issueNumber)
+    }
     return trail
   })
 

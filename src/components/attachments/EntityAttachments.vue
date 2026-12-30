@@ -164,11 +164,13 @@ const props = withDefaults(defineProps<{
   canRemove: boolean;
   showSuccessNotifications?: boolean;
 }>(), { showSuccessNotifications: true });
+const emit = defineEmits<{ changed: [] }>();
 const { t } = useI18n();
 const {
   attachments, uploads, loading, loadFailed, uploadingCount, hasPendingUploads,
   enqueue, cancel, cancelAll, retry, dismiss, remove, refresh,
-} = useEntityAttachments(props.target, props.source, toRef(props, 'canUpload'), toRef(props, 'showSuccessNotifications'));
+} = useEntityAttachments(props.target, props.source, toRef(props, 'canUpload'), toRef(props, 'showSuccessNotifications'),
+  () => emit('changed'));
 defineExpose({ refresh });
 const listOpen = ref(false);
 const preview = shallowRef<SavedAttachment>();

@@ -37,13 +37,14 @@ import { issueService, type IssueTarget } from '../api/issue-service';
 import { issueRoute } from '../model/issue-route';
 import IssueStatusHistory from './IssueStatusHistory.vue';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   target: IssueTarget;
   projectIdentifier?: string;
   sequenceId?: number;
   canComment: boolean;
   canModerate: boolean;
-}>();
+  syncCommentRoute?: boolean;
+}>(), { syncCommentRoute: true });
 const EditorCommentPreviewDialog = defineAsyncComponent(() => import('@/modules/editor/components/EditorCommentPreviewDialog.vue'));
 const { t } = useI18n();
 const route = useRoute();
@@ -57,7 +58,9 @@ const quote = shallowRef<EntityComment>();
 const { workspaceSlug, projectId, issueId } = props.target;
 const projectKey = computed(() => props.projectIdentifier || projectId);
 const issueKey = computed(() => String(props.sequenceId ?? issueId));
-const routeCommentId = computed(() => typeof route.params.commentId === 'string' ? route.params.commentId : '');
+const routeCommentId = computed(() =>
+  props.syncCommentRoute && typeof route.params.commentId === 'string' ? route.params.commentId : '',
+);
 const context = computed<CommentEditorContext>(() => ({
   workspaceSlug,
   projectIdentifier: projectKey.value,

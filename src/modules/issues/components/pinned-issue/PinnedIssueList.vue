@@ -39,9 +39,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { useTemplateRef } from 'vue';
+import { useEventBus } from '@vueuse/core';
 
 import DocumentIcon from '@/components/icons/DocumentIcon.vue';
 import type { ProjectIssueListScope } from '../../model/issue-list.types';
+import { issuePreviewChanged } from '../../model/issue-preview';
 import { usePinnedIssues } from '../../composables/usePinnedIssues';
 import PinnedIssueCard from './PinnedIssueCard.vue';
 import IssueNavigationMenu from '../IssueNavigationMenu.vue';
@@ -49,9 +51,13 @@ import IssueNavigationMenu from '../IssueNavigationMenu.vue';
 const props = defineProps<{ scope: ProjectIssueListScope }>();
 const { t } = useI18n();
 const navigationMenu = useTemplateRef('navigationMenu');
-const { items, isLoading, isLoadingMore, loadNext } = usePinnedIssues(
+const { items, isLoading, isLoadingMore, loadNext, reload } = usePinnedIssues(
   props.scope,
 );
+
+useEventBus(issuePreviewChanged).on(({ workspaceSlug, projectId }) => {
+  if (workspaceSlug === props.scope.workspaceSlug && projectId === props.scope.projectId) void reload();
+});
 
 const onScroll = (event: Event) => {
   if (isLoadingMore.value) return;

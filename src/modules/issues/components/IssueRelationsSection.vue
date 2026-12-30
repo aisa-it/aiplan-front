@@ -188,6 +188,8 @@ function openSelection() {
   selecting.value = true;
 }
 
+const emit = defineEmits<{ changed: [] }>();
+
 async function update(write: () => Promise<unknown>) {
   if (saving.value) return false;
   saveFailed.value = false;
@@ -195,6 +197,7 @@ async function update(write: () => Promise<unknown>) {
   try {
     await write();
     void refresh();
+    if (!lifetime.signal.aborted) emit('changed');
     return true;
   } catch {
     saveFailed.value = true;

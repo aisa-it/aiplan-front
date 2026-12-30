@@ -10,7 +10,7 @@ import type { IssueTarget } from '../api/issue-service';
 type OptionsState = { items?: string[]; loading: boolean; failed: boolean };
 const hasOptions = (field: IssueCustomProperty) => field.type === 'select' || field.type === 'multiselect';
 
-export function useIssueCustomProperties(target: IssueTarget, editable: () => boolean) {
+export function useIssueCustomProperties(target: IssueTarget, editable: () => boolean, onChanged: () => void) {
   const fields = shallowRef<IssueCustomProperty[]>([]);
   const options = reactive<Record<string, OptionsState>>({});
   const revisions = reactive<Record<string, number>>({});
@@ -129,6 +129,7 @@ export function useIssueCustomProperties(target: IssueTarget, editable: () => bo
         return { ...item, value: item.type === 'multiselect' ? [] : null, value_label: null };
       });
       refreshChildren(changed);
+      onChanged();
       return true;
     } catch (reason) {
       if (lifetime.signal.aborted) return false;

@@ -111,7 +111,8 @@ export function applyInterceptors(instance: AxiosInstance): AxiosInstance {
           if (
             code !== undefined &&
             NOT_FOUND_ERROR_CODES.includes(code) &&
-            !allowedNotFoundServices(error.config?.url ?? '')
+            !allowedNotFoundServices(error.config?.url ?? '') &&
+            !isHandledLocally(error, data)
           ) {
             window.location.href = '/not-found';
             return Promise.reject(error);
