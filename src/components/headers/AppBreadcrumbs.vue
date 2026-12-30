@@ -45,9 +45,10 @@ const { items } = useBreadcrumbs()
 const { t } = useI18n()
 
 const vuetifyItems = computed(() =>
-  items.value.map(({ title, to }) => ({
+  items.value.map(({ title, to, onClickCapture }) => ({
     title,
     to,
+    onClickCapture,
     disabled: !to,
   })),
 )

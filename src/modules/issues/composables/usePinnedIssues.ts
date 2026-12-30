@@ -15,10 +15,10 @@ export const usePinnedIssues = (scope: ProjectIssueListScope) => {
   let controller: AbortController | undefined;
   let requestId = 0;
 
-  const loadNext = async () => {
+  const loadNext = async (replace = false) => {
     if (
       controller ||
-      (total.value !== null && items.value.length >= total.value)
+      (!replace && total.value !== null && items.value.length >= total.value)
     ) {
       return;
     }
@@ -26,20 +26,20 @@ export const usePinnedIssues = (scope: ProjectIssueListScope) => {
     const currentRequest = ++requestId;
     controller = new AbortController();
     const signal = controller.signal;
-    const firstPage = items.value.length === 0;
-    isLoading.value = firstPage;
-    isLoadingMore.value = !firstPage;
+    const offset = replace ? 0 : items.value.length;
+    isLoading.value = items.value.length === 0;
+    isLoadingMore.value = offset > 0;
 
     try {
       const result = await loadPinnedIssues(
         scope,
-        items.value.length,
+        offset,
         PAGE_SIZE,
         signal,
       );
       if (signal.aborted || currentRequest !== requestId) return;
 
-      items.value = [...items.value, ...result.items];
+      items.value = replace ? result.items : [...items.value, ...result.items];
       total.value = result.total;
     } catch {
     } finally {
@@ -51,11 +51,19 @@ export const usePinnedIssues = (scope: ProjectIssueListScope) => {
     }
   };
 
-  onMounted(() => void loadNext());
-  onBeforeUnmount(() => {
+  function cancelRequest() {
     requestId++;
     controller?.abort();
-  });
+    controller = undefined;
+  }
 
-  return { items, isLoading, isLoadingMore, loadNext };
+  function reload() {
+    cancelRequest();
+    return loadNext(true);
+  }
+
+  onMounted(() => void loadNext());
+  onBeforeUnmount(cancelRequest);
+
+  return { items, isLoading, isLoadingMore, loadNext, reload };
 };

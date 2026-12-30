@@ -1,6 +1,6 @@
 <template>
   <div class="flex min-w-0 items-center gap-4">
-    <div class="relative min-w-0 flex-1 px-1 py-2">
+    <div class="relative min-w-0 flex-1 cursor-pointer rounded-sm px-1 py-2 hover:bg-[rgba(var(--v-theme-on-surface),0.18)]">
       <span class="block truncate" :title="issue.name">{{ issue.name }}</span>
       <span
         v-if="issue.draft"
@@ -13,6 +13,7 @@
     <ParentIssueChip
       :issue="issue"
       :hide-parent="hideParent"
+      preview
       compact
       class="shrink-0"
     />

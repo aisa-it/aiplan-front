@@ -53,12 +53,14 @@ import { toast } from '@/modules/toast/toast';
 import { IssueGroupRequestError } from '../api/issue-list.source';
 import { provideIssueListController } from '../model/issue-list.context';
 import { issueCreatedEvent } from '../model/issue-list.events';
+import { issuePreviewChanged } from '../model/issue-preview';
 import { createIssueListInitialState } from '../model/issue-list.defaults';
 import { normalizeIssueGroupBy, type GroupedIssueSource } from '../model/issue-groups';
 import type { IssueListActions, IssueListSource } from '../model/issue-list.types';
 import { useIssueListController } from '../composables/useIssueListController.ts';
 import { useGroupedIssues } from '../composables/useGroupedIssues';
 import { useIssueColumnResize } from '../composables/useIssueColumnResize';
+import { provideIssueNavigation } from '../composables/useIssueNavigation';
 import IssueTable from './IssueTable.vue';
 import GroupedIssueList from './grouped/GroupedIssueList.vue';
 
@@ -161,7 +163,7 @@ function reloadIssues() {
 
 defineExpose({ reload: reloadIssues });
 
-useEventBus(issueCreatedEvent).on(({ workspaceSlug, projectId }) => {
+function onIssueChanged({ workspaceSlug, projectId }: { workspaceSlug: string; projectId: string }) {
   if (
     workspaceSlug !== props.workspaceSlug ||
     (!props.sprint && projectId !== props.projectId)
@@ -171,7 +173,10 @@ useEventBus(issueCreatedEvent).on(({ workspaceSlug, projectId }) => {
 
   if (props.sprint) emit('sprintMembershipChanged');
   void reloadIssues();
-});
+}
+
+useEventBus(issueCreatedEvent).on(onIssueChanged);
+useEventBus(issuePreviewChanged).on(onIssueChanged);
 
 function onSprintsChanged(before: DtoIssueWithCount, after: DtoIssueWithCount) {
   const currentSprintId = props.sprint?.id;
@@ -186,6 +191,7 @@ function onSprintsChanged(before: DtoIssueWithCount, after: DtoIssueWithCount) {
 }
 
 provideIssueListController(controller);
+provideIssueNavigation();
 
 onMounted(() => void controller.load());
 onBeforeUnmount(controller.dispose);

@@ -75,6 +75,11 @@ export default {
       watcherRole: '— watcher {names} does not have permission to view the task in project {project}',
     },
   },
+  preview: {
+    title: 'Issue',
+    expand: 'Expand',
+    resize: 'Resize issue preview',
+  },
   details: {
     properties: 'Issue properties',
     assignees: 'Assignees',

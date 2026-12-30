@@ -1,6 +1,7 @@
 <template>
   <article class="pinned-issue-card" :class="{ 'cursor-pointer': routeFor(issue) }"
-    @click="$event.detail <= 1 && openIssue(issue, $event)">
+    data-issue-preview-trigger
+    @click="$event.detail <= 1 && showPreview(issue, $event, { expandCurrent: true })">
     <div class="flex min-w-0 flex-col gap-1 text-base leading-[22px] tracking-[0.5px]">
       <SequenceIdColumn :identifier="issue.project_detail?.identifier" :sequence-id="issue.sequence_id"
         :to="routeFor(issue)" :open-in-new="openInNew" class="font-semibold text-base! text-text-default" />
@@ -64,7 +65,7 @@ import { useIssueNavigation } from '../../composables/useIssueNavigation';
 const props = defineProps<{ issue: DtoIssueWithCount }>();
 const { t } = useI18n();
 const { user } = storeToRefs(useUserStore());
-const { openIssue, routeFor, openInNew } = useIssueNavigation();
+const { showPreview, routeFor, openInNew } = useIssueNavigation();
 
 const visibleAssignees = computed(() =>
   [...(props.issue.assignee_details ?? [])]

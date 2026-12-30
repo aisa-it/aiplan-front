@@ -23,7 +23,7 @@
         :sort-by="sortBy"
         :loading="isLoading"
         :fixed-header="plainGantt"
-        :row-props="ganttRows"
+        :row-props="rowProps"
         item-value="id"
         no-data-text="Нет задач"
         must-sort
@@ -31,8 +31,8 @@
         hide-default-footer
         class="issue-table"
         @update:sort-by="handleSort"
-        @click:row="openOnNarrowScreen"
-        @dblclick:row="openOnWideScreen"
+        @click:row="onRowClick"
+        @dblclick:row="onRowDoubleClick"
         @contextmenu:row="openNavigationMenu"
       >
         <template #no-data>
@@ -157,7 +157,6 @@
 import { computed, inject, ref, useTemplateRef } from 'vue';
 import { ganttLayoutKey } from './gantt/model/gantt-rows';
 import { useI18n } from 'vue-i18n';
-import { useDisplay } from 'vuetify';
 import type { DtoIssueWithCount, DtoProjectPropertyTemplate } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
 import PaginationDefault from '@/components/pagination/PaginationDefault.vue';
@@ -206,16 +205,15 @@ const emit = defineEmits<{
 
 const countColumns = ISSUE_COUNT_COLUMN_KEYS;
 const { t } = useI18n();
-const { width } = useDisplay();
-const { openIssue, routeFor, openInNew } = useIssueNavigation();
+const { onIssueClick, onIssueDoubleClick, routeFor, openInNew } = useIssueNavigation();
 const navigationMenu = useTemplateRef('navigationMenu');
 
-function openOnNarrowScreen(event: MouseEvent, { item }: { item: DtoIssueWithCount }) {
-  if (width.value <= 1200 && event.detail <= 1) openIssue(item, event);
+function onRowClick(event: MouseEvent, { item }: { item: DtoIssueWithCount }) {
+  onIssueClick(item, event);
 }
 
-function openOnWideScreen(event: MouseEvent, { item }: { item: DtoIssueWithCount }) {
-  if (width.value > 1200) openIssue(item, event);
+function onRowDoubleClick(event: MouseEvent, { item }: { item: DtoIssueWithCount }) {
+  onIssueDoubleClick(item, event);
 }
 
 function openNavigationMenu(event: MouseEvent, { item }: { item: DtoIssueWithCount }) {
@@ -236,6 +234,10 @@ const {
 
 const items = computed(() => props.group?.items ?? listItems.value);
 const ganttRows = inject(ganttLayoutKey, undefined)?.rowProps;
+const rowProps = (row: Parameters<NonNullable<typeof ganttRows>>[0]) => ({
+  ...ganttRows?.(row),
+  'data-issue-preview-trigger': '',
+});
 const plainGantt = computed(() => Boolean(ganttRows) && !props.group);
 const total = computed(() => props.group?.total ?? listTotal.value);
 const isLoading = computed(() => props.group?.loading ?? listLoading.value);

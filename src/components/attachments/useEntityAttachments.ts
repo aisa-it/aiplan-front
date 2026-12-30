@@ -7,6 +7,7 @@ import { toSavedAttachments, type AttachmentSource, type SavedAttachment } from 
 
 export function useEntityAttachments(
   target: AttachmentTarget, source: AttachmentSource, canUpload: Ref<boolean>, showSuccessNotifications: Ref<boolean>,
+  onChanged: () => void,
 ) {
   const { t } = useI18n();
   const queue = useAttachmentUploadQueue(target);
@@ -34,6 +35,7 @@ export function useEntityAttachments(
 
   watch(queue.completed, (completed) => {
     if (showSuccessNotifications.value && completed) toast.success(t('attachments.addedForFile', completed));
+    if (completed) onChanged();
     void refresh();
   }, { flush: 'sync' });
 
@@ -89,6 +91,7 @@ export function useEntityAttachments(
     await source.remove(attachmentId, signal);
     if (signal.aborted) return;
     attachments.value = attachments.value.filter(({ id }) => id !== attachmentId);
+    onChanged();
     void refresh();
   }
 

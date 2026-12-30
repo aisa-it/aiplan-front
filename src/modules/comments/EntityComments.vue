@@ -142,7 +142,10 @@ watch([() => props.active, visibility], pollComments);
 
 onClickOutside(composerRegion, () => {
   if (props.autoSave && props.active && !composer.value?.fullscreen && !selected.value) void saveDraft();
-}, { ignore: ['.comment-item__reply', '.v-overlay__content', '.v-overlay__scrim', '.editor-tiptap-shell--fullscreen'] });
+}, { ignore: [
+  '.comment-item__reply', '.v-overlay__content:not([data-autosave-container])', '.v-overlay__scrim',
+  '.editor-tiptap-shell--fullscreen',
+] });
 
 useEventListener('beforeunload', (event) => {
   if (props.autoSave && (pendingWrite || getDraft())) event.preventDefault();
