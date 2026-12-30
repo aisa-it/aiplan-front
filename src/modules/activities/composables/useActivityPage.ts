@@ -7,6 +7,8 @@ export type LoadActivityPage = (
   signal: AbortSignal,
 ) => Promise<{ result?: DtoActivityEventFull[]; count?: number }>;
 
+const activityRequestTimeoutMs = 8000;
+
 export function useActivityPage(load: LoadActivityPage) {
   const activities = ref<DtoActivityEventFull[]>([]);
   const activitiesCount = ref(0);
@@ -14,13 +16,18 @@ export function useActivityPage(load: LoadActivityPage) {
   const loadFailed = ref(false);
   let pendingRequest: AbortController | undefined;
 
-  onScopeDispose(() => pendingRequest?.abort());
+  function cancelLoad() {
+    pendingRequest?.abort();
+    pendingRequest = undefined;
+  }
+
+  onScopeDispose(cancelLoad);
 
   async function loadActivities({ page, rowsPerPage }: ActivitiesListRequest, background = false) {
     if (background && (pendingRequest || loadFailed.value)) return;
     pendingRequest?.abort();
     const controller = new AbortController();
-    const { signal } = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(activityRequestTimeoutMs)]);
     pendingRequest = controller;
     if (!background) {
       loading.value = true;
@@ -29,18 +36,18 @@ export function useActivityPage(load: LoadActivityPage) {
 
     try {
       const { result, count } = await load({ offset: (page - 1) * rowsPerPage, limit: rowsPerPage }, signal);
-      if (signal.aborted) return;
+      signal.throwIfAborted();
       activities.value = result ?? [];
       activitiesCount.value = count ?? 0;
     } catch {
-      if (!signal.aborted && !background) loadFailed.value = true;
+      if (pendingRequest === controller && !background) loadFailed.value = true;
     } finally {
-      if (!signal.aborted) {
+      if (pendingRequest === controller) {
         pendingRequest = undefined;
         loading.value = false;
       }
     }
   }
 
-  return { activities, activitiesCount, loading, loadFailed, loadActivities };
+  return { activities, activitiesCount, loading, loadFailed, loadActivities, cancelLoad };
 }

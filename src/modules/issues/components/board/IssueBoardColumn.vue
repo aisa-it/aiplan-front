@@ -49,20 +49,23 @@
             :issue="issue"
             :property-templates="propertyTemplates"
             @manage-sprints="emit('manage-sprints', issue)"
+            @contextmenu="navigationMenu?.show($event, issue)"
           />
         </div>
       </div>
     </v-expand-transition>
+    <IssueNavigationMenu ref="navigationMenu" />
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import type {
   DtoIssueWithCount,
   DtoProjectPropertyTemplate,
 } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import PaginationDefault from '@/components/pagination/PaginationDefault.vue';
+import IssueNavigationMenu from '../IssueNavigationMenu.vue';
 import IssueGroupHeading from '../grouped/IssueGroupHeading.vue';
 import type { IssueGroup, IssueGroupHeader } from '../../model/issue-groups';
 import IssueBoardCard from './IssueBoardCard.vue';
@@ -74,6 +77,7 @@ const props = defineProps<{
   initialScrollTop?: number;
   propertyTemplates?: DtoProjectPropertyTemplate[];
 }>();
+const navigationMenu = useTemplateRef('navigationMenu');
 const emit = defineEmits<{
   toggle: [];
   page: [page: number];

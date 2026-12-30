@@ -6,15 +6,16 @@ import {
 import {
   createIssueContextParts,
   getChangedValue,
+  isCurrentIssue,
 } from './issue-message.helpers';
 
 import type { ActivityRenderer } from '../../activity-renderer.types';
 
 export const renderIssueLabel: ActivityRenderer = (activity, context) => {
   const isAdded = Boolean(activity.new_value);
-  const messageKey = isAdded
-    ? 'issueActivity.labelAdded'
-    : 'issueActivity.labelRemoved';
+  const messageKey = isCurrentIssue(context)
+    ? (isAdded ? 'issueActivity.feed.labelAdded' : 'issueActivity.feed.labelRemoved')
+    : (isAdded ? 'issueActivity.labelAdded' : 'issueActivity.labelRemoved');
 
   return createActivityMessage(
     createTextPart(

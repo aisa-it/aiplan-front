@@ -1,5 +1,5 @@
 import type { DtoDocComment } from '@aisa-it/aiplan-api-ts/src/data-contracts';
-import type { CommentDraft, CommentSource } from '@/modules/comments/comment.types';
+import { commentForm, type CommentSource } from '@/modules/comments/comment.types';
 import { docsApi, httpClient } from '@/services/clients';
 import type { AidocDocumentTarget } from './model/aidoc-access';
 
@@ -31,11 +31,4 @@ export function aidocCommentsSource({ workspaceSlug, docId }: AidocDocumentTarge
       return data.result ?? [];
     },
   };
-}
-
-function commentForm({ html, files, replyTo }: CommentDraft) {
-  const form = new FormData();
-  form.append('comment', JSON.stringify({ comment_html: html, reply_to_comment_id: replyTo }));
-  for (const file of files) form.append('files', file);
-  return form;
 }

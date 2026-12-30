@@ -4,7 +4,7 @@
     <p v-else-if="!failed && !comments.length" class="mt-3 mb-4 text-medium-emphasis">{{ emptyText }}</p>
     <div v-if="failed" class="flex flex-wrap items-center gap-2" role="status">
       {{ t('comments.loadFailed') }}
-      <v-btn variant="text" color="primary" @click="load">{{ t('activities.ui.retry') }}</v-btn>
+      <v-btn variant="text" color="primary" @click="load()">{{ t('activities.ui.retry') }}</v-btn>
     </div>
 
     <div v-if="canComment" ref="composerRegion" class="my-2">
@@ -16,21 +16,22 @@
           <v-icon icon="mdi-reply" size="18" aria-hidden="true" />
           <button type="button" class="comment-reply-target__preview" :disabled="!replyTo.id"
             @click="emit('open', replyTo)">
-            <strong>{{ t('comments.replyTo', { author: commentAuthor(replyTo.actor_detail) }) }}</strong>
+            <strong>{{ t('comments.replyTo', { author: commentAuthor(replyTo.actor_detail, context) }) }}</strong>
             <span class="truncate">{{ replyTo.comment_stripped }}</span>
           </button>
           <v-btn type="button" icon="mdi-close" size="24" variant="text" color="icon"
             :aria-label="t('comments.clearReply')" :title="t('comments.clearReply')" :disabled="busy"
             @click="replyTo = undefined" />
         </div>
-        <CommentComposer v-model="draft" :context="context" :busy="busy" :submit-label="t('common.actions.add')" allow-fullscreen
+        <CommentComposer ref="composer" v-model="draft" :context="context" :busy="busy" :submit-label="t('common.actions.add')" allow-fullscreen
           @cancel="closeComposer" @submit="submitComment" />
       </template>
     </div>
 
-    <ul v-if="comments.length" class="comments-list space-y-2 py-2">
+    <ul v-if="comments.length" class="comments-list space-y-2 py-2" :class="{ 'pe-4': utilsStore.ny }">
       <CommentItem v-for="(comment, index) in comments" :key="comment.id ?? index" :comment="comment"
-        :context="context" :user-id="userId" :can-comment="canComment" :busy="busy"
+        :context="context" :user-id="userId" :can-comment="canComment" :can-edit-own="canEditOwn"
+        :can-delete-others="canDeleteOthers" :busy="busy"
         @open="emit('open', $event)" @copy="copyLink(comment)" @reply="startComment(comment)"
         @history="historyId = comment.id" @edit="startEdit(comment)"
         @remove="selected = { kind: 'remove', comment }" @react="(emoji, active) => react(comment, emoji, active)" />
@@ -41,12 +42,12 @@
       </v-btn>
     </div>
 
-    <v-dialog v-if="selected?.kind === 'edit'" :model-value="true" persistent max-width="880"
-      :aria-labelledby="editTitleId">
+    <v-dialog v-if="selected?.kind === 'edit'" :model-value="true" :persistent="busy || !autoSave" max-width="880"
+      :aria-labelledby="editTitleId" @update:model-value="onEditVisibility">
       <v-card rounded="xl">
         <v-card-title :id="editTitleId">{{ t('comments.editTitle') }}</v-card-title>
         <v-card-text>
-          <CommentComposer v-model="editDraft" :context="context" :busy="busy"
+          <CommentComposer ref="editComposer" v-model="editDraft" :context="context" :busy="busy"
             :submit-label="t('common.actions.save')" @cancel="closeDialog(false)" @submit="submitComment" />
         </v-card-text>
       </v-card>
@@ -57,7 +58,7 @@
         <v-card-title :id="deleteTitleId">{{ t('comments.deleteTitle') }}</v-card-title>
         <v-card-text>
           <i18n-t keypath="comments.deleteQuestion" scope="global" tag="p">
-            <template #author><strong>{{ commentAuthor(selected.comment.actor_detail) }}</strong></template>
+            <template #author><strong>{{ commentAuthor(selected.comment.actor_detail, context) }}</strong></template>
             <template #date><strong>{{ selected.comment.created_at ? formatDateTime(selected.comment.created_at) : '—' }}</strong></template>
           </i18n-t>
           <p>{{ t('comments.deleteWarning') }}</p>
@@ -74,29 +75,39 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, onScopeDispose, ref, shallowRef, useId, useTemplateRef } from 'vue';
+import { onClickOutside, useDocumentVisibility, useEventListener, useIntervalFn } from '@vueuse/core';
+import { isAxiosError } from 'axios';
+import { nextTick, onMounted, onScopeDispose, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DefaultLoader from '@/components/loaders/DefaultLoader.vue';
 import { prepareEditorContentForSave } from '@/modules/editor';
 import { toast } from '@/modules/toast';
+import { useUtilsStore } from '@/stores/utils-store';
 import { formatDateTime } from '@/utils/time';
 import CommentComposer from './CommentComposer.vue';
 import CommentHistoryDialog from './CommentHistoryDialog.vue';
 import CommentItem from './CommentItem.vue';
-import { commentAuthor, type CommentEditorContext, type CommentSource, type EntityComment } from './comment.types';
+import { commentAuthor, isCommentAuthor, type CommentEditorContext, type CommentSource, type EntityComment } from './comment.types';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   source: CommentSource;
   context: CommentEditorContext;
   emptyText: string;
   userId?: string;
   canComment: boolean;
-}>();
+  canEditOwn?: boolean;
+  canDeleteOthers?: boolean;
+  initialLimit?: number;
+  autoSave?: boolean;
+  poll?: boolean;
+  active?: boolean;
+}>(), { canEditOwn: true, initialLimit: 100, active: true });
 const emit = defineEmits<{ open: [comment: EntityComment] }>();
 const { t } = useI18n();
+const utilsStore = useUtilsStore();
 const comments = shallowRef<EntityComment[]>([]);
 const count = ref(0);
-const limit = ref(100);
+const limit = ref(props.initialLimit);
 const loading = ref(true);
 const failed = ref(false);
 const busy = ref(false);
@@ -107,32 +118,59 @@ const replyTo = shallowRef<EntityComment>();
 const selected = shallowRef<{ kind: 'edit' | 'remove'; comment: EntityComment }>();
 const historyId = ref<string>();
 const composerRegion = useTemplateRef('composerRegion');
+const composer = useTemplateRef('composer');
+const editComposer = useTemplateRef('editComposer');
 const editTitleId = useId();
 const deleteTitleId = useId();
 const lifetime = new AbortController();
+const visibility = useDocumentVisibility();
 let pendingList: AbortController | undefined;
+let pendingWrite: Promise<boolean> | undefined;
 
-onMounted(load);
+onMounted(() => { void load(); });
 onScopeDispose(() => {
   lifetime.abort();
   pendingList?.abort();
 });
 
-async function load() {
+function pollComments() {
+  if (props.poll && props.active && visibility.value === 'visible' && !pendingList && !busy.value) void load(true);
+}
+
+useIntervalFn(pollComments, 5000);
+watch([() => props.active, visibility], pollComments);
+
+onClickOutside(composerRegion, () => {
+  if (props.autoSave && props.active && !composer.value?.fullscreen && !selected.value) void saveDraft();
+}, { ignore: ['.comment-item__reply', '.v-overlay__content', '.v-overlay__scrim', '.editor-tiptap-shell--fullscreen'] });
+
+useEventListener('beforeunload', (event) => {
+  if (props.autoSave && (pendingWrite || getDraft())) event.preventDefault();
+});
+
+async function load(quiet = false) {
+  if (lifetime.signal.aborted) return;
   pendingList?.abort();
-  pendingList = new AbortController();
-  const { signal } = pendingList;
-  loading.value = true;
-  failed.value = false;
+  const controller = new AbortController();
+  pendingList = controller;
+  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
+  if (!quiet) {
+    loading.value = true;
+    failed.value = false;
+  }
   try {
     const data = await props.source.list(limit.value, signal);
     if (signal.aborted) return;
     comments.value = data.result ?? [];
     count.value = data.count ?? comments.value.length;
+    failed.value = false;
   } catch {
-    if (!signal.aborted) failed.value = true;
+    if (!controller.signal.aborted && !quiet) failed.value = true;
   } finally {
-    if (!signal.aborted) loading.value = false;
+    if (pendingList === controller) {
+      pendingList = undefined;
+      loading.value = false;
+    }
   }
 }
 
@@ -143,7 +181,7 @@ function loadMore() {
 }
 
 function startComment(comment?: EntityComment) {
-  if (!props.canComment) return;
+  if (!props.canComment || busy.value) return;
   replyTo.value = comment;
   composing.value = true;
   void nextTick(() => composerRegion.value?.scrollIntoView({ block: 'nearest' }));
@@ -151,11 +189,12 @@ function startComment(comment?: EntityComment) {
 
 function closeComposer() {
   composing.value = false;
+  if (props.context.projectIdentifier) draft.value = '';
   replyTo.value = undefined;
 }
 
 function startEdit(comment: EntityComment) {
-  if (!comment.id || !isOwn(comment) || busy.value) return;
+  if (!comment.id || !props.canEditOwn || !isCommentAuthor(comment, props.userId) || busy.value) return;
   editDraft.value = comment.comment_html ?? '';
   selected.value = { kind: 'edit', comment };
 }
@@ -164,17 +203,45 @@ function closeDialog(open: boolean) {
   if (!open && !busy.value) selected.value = undefined;
 }
 
-async function submitComment(html: string) {
+function onEditVisibility(open: boolean) {
+  if (open || busy.value || !props.autoSave) return;
+  if (getDraft()) void saveDraft();
+  else closeDialog(false);
+}
+
+function getDraft() {
+  if (selected.value?.kind === 'edit') {
+    if (editDraft.value === (selected.value.comment.comment_html ?? '')) return;
+    return editComposer.value?.getDraft();
+  }
+  if (!selected.value && composing.value) return composer.value?.getDraft();
+}
+
+function saveDraft() {
+  if (pendingWrite) return pendingWrite;
+  const draft = getDraft();
+  return draft ? submitComment(draft.html, draft.text) : Promise.resolve(true);
+}
+
+function beforeLeave() {
+  return pendingWrite ?? (props.autoSave ? saveDraft() : true);
+}
+
+defineExpose({ beforeLeave });
+
+function submitComment(html: string, text: string) {
   const editing = selected.value?.kind === 'edit' ? selected.value.comment : undefined;
-  if (editing ? !editing.id || !isOwn(editing) : !props.canComment) return;
+  if (editing ? !editing.id || !props.canEditOwn || !isCommentAuthor(editing, props.userId) : !props.canComment) {
+    return Promise.resolve(false);
+  }
   const savedReplyId = editing && 'reply_to_comment_id' in editing ? editing.reply_to_comment_id : undefined;
   const replyId = editing
     ? editing.original_comment?.id ?? (typeof savedReplyId === 'string' ? savedReplyId : savedReplyId?.uuid)
     : replyTo.value?.id;
-  await mutate(async (signal) => {
+  return mutate(async (signal) => {
     const prepared = await prepareEditorContentForSave(html);
     if (signal.aborted || !prepared.html) return false;
-    const payload = { ...prepared, replyTo: replyId ?? null };
+    const payload = { ...prepared, text, replyTo: replyId ?? null };
     if (editing?.id) {
       await props.source.update(editing.id, payload, signal);
       selected.value = undefined;
@@ -191,7 +258,8 @@ async function submitComment(html: string) {
 
 async function deleteComment() {
   const comment = selected.value?.comment;
-  if (selected.value?.kind !== 'remove' || !comment?.id || !isOwn(comment)) return;
+  if (selected.value?.kind !== 'remove' || !comment?.id ||
+    (!props.canDeleteOthers && !isCommentAuthor(comment, props.userId))) return;
   const id = comment.id;
   await mutate(async (signal) => {
     await props.source.remove(id, signal);
@@ -210,21 +278,21 @@ function react(comment: EntityComment, emoji: string, active: boolean) {
   }, 'reactionFailed');
 }
 
-function isOwn(comment: EntityComment) {
-  return !!props.userId && comment.actor_detail?.id === props.userId;
-}
-
-async function mutate(action: (signal: AbortSignal) => Promise<boolean>, error: 'saveFailed' | 'deleteFailed' | 'reactionFailed') {
+function mutate(action: (signal: AbortSignal) => Promise<boolean>, error: 'saveFailed' | 'deleteFailed' | 'reactionFailed') {
   const { signal } = lifetime;
-  if (busy.value || signal.aborted) return;
+  if (pendingWrite || signal.aborted) return Promise.resolve(false);
   busy.value = true;
-  try {
-    if (await action(signal) && !signal.aborted) await load();
-  } catch {
-    if (!signal.aborted) toast.error(t(`comments.${error}`));
-  } finally {
+  pendingWrite = action(signal).then((written) => {
+    if (written && !signal.aborted) void load();
+    return written;
+  }).catch((reason) => {
+    if (!signal.aborted && !isAxiosError(reason)) toast.error(t(`comments.${error}`));
+    return false;
+  }).finally(() => {
+    pendingWrite = undefined;
     if (!signal.aborted) busy.value = false;
-  }
+  });
+  return pendingWrite;
 }
 
 async function copyLink(comment: EntityComment) {
@@ -274,6 +342,7 @@ async function copyLink(comment: EntityComment) {
 
 .comments-list {
   max-height: 654px;
+  overflow-x: hidden;
   overflow-y: auto;
 }
 </style>

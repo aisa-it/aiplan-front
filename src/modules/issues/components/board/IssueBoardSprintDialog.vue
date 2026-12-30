@@ -45,6 +45,7 @@
             </div>
           </template>
         </template>
+        <p v-if="saveFailed" class="mt-2 text-error" role="alert">{{ t('issues.board.sprints.saveError') }}</p>
       </v-card-text>
       <v-card-actions class="justify-end">
         <v-btn color="primary" variant="outlined" :disabled="saving" @click="issue = null">
@@ -73,15 +74,20 @@ import type {
 } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import { toast } from '@/modules/toast';
 import { ROOT_SPRINT_FOLDER_ID } from '@/modules/sprints/model/sprint-folders';
-import { issueSprintsService } from '../../api/issue-sprints.service';
+import { issueSprintsService, sprintMembershipMap, type SprintMembershipChange } from '../../api/issue-sprints.service';
 
 type SprintOption = DtoSprintLight & { id: string };
 type SprintFolder = { id: string; name?: string; sprints: SprintOption[] };
 
-const props = defineProps<{ workspaceSlug: string; requiredSprint?: DtoSprintLight }>();
+const props = defineProps<{
+  workspaceSlug: string;
+  requiredSprint?: DtoSprintLight;
+  silentSuccess?: boolean;
+}>();
 const issue = defineModel<DtoIssueWithCount | null>({ required: true });
 const emit = defineEmits<{
   change: [before: DtoIssueWithCount, after: DtoIssueWithCount];
+  saveStarted: [result: Promise<boolean>];
 }>();
 const { t } = useI18n();
 const folders = shallowRef<SprintFolder[]>([]);
@@ -90,6 +96,7 @@ const selected = ref<string[]>([]);
 const loading = ref(false);
 const saving = ref(false);
 const loadFailed = ref(false);
+const saveFailed = ref(false);
 const available = computed(() =>
   new Map(
     folders.value.flatMap(({ sprints }) =>
@@ -103,15 +110,16 @@ const issueLabel = computed(() => {
   const { project_detail, sequence_id, name } = issue.value;
   return `${project_detail?.identifier ?? ''}-${sequence_id ?? ''} ${name ?? ''}`;
 });
-const changes = computed(() => {
+const changes = computed<SprintMembershipChange[]>(() => {
   const checked = new Set(selected.value);
   return [
-    ...selected.value
-      .filter((id) => !confirmed.value.has(id))
-      .map((id) => ({ id, included: true })),
+    ...selected.value.flatMap((id) => {
+      const sprint = available.value.get(id);
+      return sprint && !confirmed.value.has(id) ? [{ id, sprint }] : [];
+    }),
     ...[...confirmed.value.keys()]
       .filter((id) => !checked.has(id))
-      .map((id) => ({ id, included: false })),
+      .map((id) => ({ id, sprint: null })),
   ];
 });
 
@@ -133,14 +141,11 @@ watch(issue, async (target, _, onCleanup) => {
   const controller = new AbortController();
   onCleanup(() => controller.abort());
   const memberships = [...(target.sprints ?? []), ...(props.requiredSprint ? [props.requiredSprint] : [])];
-  confirmed.value = new Map(
-    memberships.flatMap((sprint) =>
-      sprint.id ? [[sprint.id, sprint] as const] : [],
-    ),
-  );
+  confirmed.value = sprintMembershipMap(memberships);
   selected.value = [...confirmed.value.keys()];
   folders.value = [];
   loadFailed.value = false;
+  saveFailed.value = false;
   loading.value = true;
   try {
     const result = await issueSprintsService.list(
@@ -166,7 +171,7 @@ watch(issue, async (target, _, onCleanup) => {
   }
 }, { immediate: true });
 
-async function save() {
+function save() {
   const target = issue.value;
   const issueId = target?.id;
   if (
@@ -178,30 +183,29 @@ async function save() {
     !changes.value.length
   ) return;
 
-  const pending = changes.value;
+  emit('saveStarted', persistChanges(target, issueId, changes.value));
+}
+
+async function persistChanges(target: DtoIssueWithCount, issueId: string, pending: SprintMembershipChange[]) {
   saving.value = true;
+  saveFailed.value = false;
   try {
-    const results = await Promise.allSettled(
-      pending.map(({ id, included }) =>
-        issueSprintsService.setMembership(props.workspaceSlug, id, issueId, included),
-      ),
+    const result = await issueSprintsService.updateMemberships(
+      props.workspaceSlug, issueId, confirmed.value, pending,
     );
-    const saved = new Map(confirmed.value);
-    for (const [index, result] of results.entries()) {
-      if (result.status !== 'fulfilled') continue;
-      const { id, included } = pending[index];
-      const sprint = available.value.get(id);
-      if (included && sprint) saved.set(id, sprint);
-      if (!included) saved.delete(id);
+    if (result.changed) {
+      confirmed.value = result.sprints;
+      emit('change', target, { ...target, sprints: [...result.sprints.values()] });
     }
-    if (results.some((result) => result.status === 'fulfilled')) {
-      emit('change', target, { ...target, sprints: [...saved.values()] });
-      confirmed.value = saved;
-    }
-    if (results.every((result) => result.status === 'fulfilled')) {
-      toast.success();
+    if (result.complete) {
+      if (!props.silentSuccess) toast.success();
       issue.value = null;
     }
+    saveFailed.value = !result.complete;
+    return result.complete;
+  } catch {
+    saveFailed.value = true;
+    return false;
   } finally {
     saving.value = false;
   }

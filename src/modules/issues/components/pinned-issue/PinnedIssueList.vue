@@ -25,25 +25,30 @@
     </div>
 
     <div v-else class="pinned-issue-grid">
-      <PinnedIssueCard v-for="issue in items" :key="issue.id" :issue="issue" />
+      <PinnedIssueCard v-for="issue in items" :key="issue.id" :issue="issue"
+        @contextmenu="navigationMenu?.show($event, issue)" />
     </div>
 
     <div v-if="isLoadingMore" class="flex justify-center py-4" role="status">
       <v-progress-circular indeterminate color="primary" size="24" />
     </div>
+    <IssueNavigationMenu ref="navigationMenu" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { useTemplateRef } from 'vue';
 
 import DocumentIcon from '@/components/icons/DocumentIcon.vue';
 import type { ProjectIssueListScope } from '../../model/issue-list.types';
 import { usePinnedIssues } from '../../composables/usePinnedIssues';
 import PinnedIssueCard from './PinnedIssueCard.vue';
+import IssueNavigationMenu from '../IssueNavigationMenu.vue';
 
 const props = defineProps<{ scope: ProjectIssueListScope }>();
 const { t } = useI18n();
+const navigationMenu = useTemplateRef('navigationMenu');
 const { items, isLoading, isLoadingMore, loadNext } = usePinnedIssues(
   props.scope,
 );

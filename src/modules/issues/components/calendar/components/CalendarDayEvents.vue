@@ -14,6 +14,7 @@
         @pointerenter="inspect(row.event, $event)"
         @pointerleave="emit('leave', row.event.id)"
         @click="inspect(row.event, $event)"
+        @dblclick="openEventIssue(row.event.issueId)"
       >
         {{ row.label }}
       </button>
@@ -59,6 +60,7 @@
               @pointerenter="inspect(row.event, $event)"
               @pointerleave="emit('leave', row.event.id)"
               @click="inspect(row.event, $event)"
+              @dblclick="openEventIssue(row.event.issueId)"
             >
               {{ row.label }}
             </button>
@@ -78,6 +80,7 @@ import { computed, ref, watchPostEffect } from 'vue';
 import { useElementSize } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import type { DtoIssueWithCount } from '@aisa-it/aiplan-api-ts/src/data-contracts';
+import { useIssueNavigation } from '../../../composables/useIssueNavigation';
 import { dayKey } from '../utils/calendar-dates';
 import { EVENT_TYPES, type CalendarEvent } from '../utils/calendar-events';
 
@@ -94,6 +97,7 @@ const emit = defineEmits<{
   leave: [id: string];
 }>();
 const { t, locale } = useI18n();
+const { openIssue } = useIssueNavigation();
 const weekdayLabel = computed(() => props.day.toLocaleDateString(locale.value, { weekday: 'short' }));
 const isToday = computed(() => dayKey(props.day) === dayKey(new Date()));
 const viewport = ref<HTMLElement>();
@@ -133,6 +137,11 @@ function inspect(event: CalendarEvent, pointer: MouseEvent) {
   if (pointer.currentTarget instanceof HTMLElement) {
     emit('inspect', event, pointer.currentTarget);
   }
+}
+
+function openEventIssue(id: string) {
+  const issue = props.issues.get(id);
+  if (issue) openIssue(issue);
 }
 </script>
 

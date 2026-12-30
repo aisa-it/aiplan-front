@@ -45,18 +45,20 @@ import type { DtoIssueWithCount } from '@aisa-it/aiplan-api-ts/src/data-contract
 
 import { searchIssueParents } from '../../api/create-issue-options.source';
 import { usePagedOptionSearch } from '@/composables/usePagedOptionSearch';
+import type { IssueSelection } from '../../model/issue-selection';
 
 const props = defineProps<{
   workspaceSlug: string;
   projectId: string;
   projectIdentifier?: string;
   onlyAuthoredBy?: string;
+  initialParent?: IssueSelection;
   disabled?: boolean;
 }>();
 
 const model = defineModel<string | null>({ required: true });
 const { t } = useI18n();
-const selected = shallowRef<DtoIssueWithCount>();
+const selected = shallowRef<DtoIssueWithCount | undefined>(props.initialParent);
 
 const formatParentTitle = (issue: DtoIssueWithCount | string) => {
   if (typeof issue === 'string') return issue;
@@ -110,9 +112,9 @@ const items = computed(() => {
 });
 
 watch(
-  () => [props.workspaceSlug, props.projectId],
+  () => [props.workspaceSlug, props.projectId, props.initialParent] as const,
   () => {
-    selected.value = undefined;
+    selected.value = props.initialParent;
     menu.value = false;
     search.value = '';
   },

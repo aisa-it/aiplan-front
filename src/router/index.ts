@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { adminPanelRoute } from '@/modules/admin-panel/routes';
 import { getStringParam } from '@/utils/object';
+import { compactIssueRoute, issueRoute } from '@/modules/issues/model/issue-route';
 import {
   AQL_SEARCH_ROUTE,
   FILTER_SEARCH_ROUTE,
@@ -143,6 +144,28 @@ const router = createRouter({
             workspaceSlug: getStringParam(route.params.workspace),
             projectKey: getStringParam(route.params.project),
           }),
+        },
+        {
+          path: ':workspace/projects/:project/issues/:issue/:commentId?',
+          name: 'issue',
+          component: () => import('@/pages/IssuePage.vue'),
+          props: (route) => ({
+            workspaceSlug: getStringParam(route.params.workspace),
+            projectKey: getStringParam(route.params.project),
+            issueKey: getStringParam(route.params.issue),
+          }),
+        },
+        {
+          path: 'i/:workspace/:project/:issue',
+          redirect: (route) => issueRoute(
+            getStringParam(route.params.workspace) ?? '',
+            getStringParam(route.params.project) ?? '',
+            getStringParam(route.params.issue) ?? '',
+          ),
+        },
+        {
+          path: 'i/:ref',
+          redirect: (route) => compactIssueRoute(getStringParam(route.params.ref) ?? '') ?? { name: 'not-found', params: {} },
         },
         {
           path: ':workspace/sprints',

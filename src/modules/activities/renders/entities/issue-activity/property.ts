@@ -4,7 +4,7 @@ import {
   createTextPart,
 } from '../../activity-message.helpers';
 import { getDetailString } from '../../activity-value.helpers';
-import { createIssueContextParts } from './issue-message.helpers';
+import { createIssueContextParts, isCurrentIssue } from './issue-message.helpers';
 
 import type { ActivityRenderer } from '../../activity-renderer.types';
 import type { MessageKey } from '@/i18n';
@@ -17,6 +17,11 @@ const PRIORITY_KEY: Readonly<Record<string, MessageKey>> = {
   null: 'issueActivity.priorities.unset',
   none: 'issueActivity.priorities.unset',
   '<nil>': 'issueActivity.priorities.unset',
+};
+
+const getPriorityText = (value = '') => {
+  const key = PRIORITY_KEY[value];
+  return key ? i18n.global.t(key) : value;
 };
 
 const renderIssueProperty = (labelKey: MessageKey): ActivityRenderer => {
@@ -58,10 +63,20 @@ export const renderIssuePriority: ActivityRenderer = (
   context,
 ) => {
   const isAdded = Boolean(activity.new_value);
-  const priorityKey = PRIORITY_KEY[activity.new_value ?? ''];
-  const priority = priorityKey
-    ? i18n.global.t(priorityKey)
-    : (activity.new_value ?? '');
+  const priority = getPriorityText(activity.new_value);
+
+  if (isCurrentIssue(context)) {
+    const previous = activity.old_value;
+    let message: string;
+    if (!isAdded || activity.new_value === '<nil>') {
+      message = i18n.global.t('issueActivity.feed.priorityRemoved');
+    } else if (!previous || previous === '<nil>') {
+      message = i18n.global.t('issueActivity.feed.prioritySet', { value: priority });
+    } else {
+      message = i18n.global.t('issueActivity.feed.priorityChanged', { previous: getPriorityText(previous), next: priority });
+    }
+    return createActivityMessage(createTextPart(message));
+  }
 
   return createActivityMessage(
     createTextPart(

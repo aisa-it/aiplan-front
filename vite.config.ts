@@ -38,11 +38,17 @@ export default defineConfig(({ mode }) => {
       },
     },
     optimizeDeps: {
-      // Vuetify adds template imports after Vite's initial scan. Pre-bundle them before lazy route navigation.
-      include: ['vuetify/components/*', 'vuetify/directives'],
+      include: [
+        // Vuetify adds template imports after Vite's initial scan.
+        'vuetify/components/*',
+        'vuetify/directives',
+        // Pre-bundle the API client used when opening an issue from a lazy route.
+        '@aisa-it/aiplan-api-ts/src/IssuesStatesFlow',
+      ],
     },
     server: {
       host: true,
+      port: env.DEV_SERVER_PORT ? Number(env.DEV_SERVER_PORT) : undefined,
       proxy: {
         '/api': {
           target: env.VITE_API_URL,

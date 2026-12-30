@@ -32,6 +32,7 @@ export default {
   ui: {
     title: 'Activity',
     comments: 'Comments',
+    statuses: 'Statuses',
     loadMore: 'Load more',
     feedLoadFailed: 'Could not load activity',
     titleWithDate: 'Activity for {date}',

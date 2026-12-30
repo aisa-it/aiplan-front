@@ -3,7 +3,7 @@ import type {
   NotificationMessagePart,
   WorkspaceNotification,
 } from '../models';
-import { linkPart, textPart } from './notification-render.helpers';
+import { getIssueHref, linkPart, textPart } from './notification-render.helpers';
 
 export const renderMessageNotification = (
   notification: WorkspaceNotification,
@@ -12,7 +12,8 @@ export const renderMessageNotification = (
   const message = typeof data.msg === 'string' ? data.msg : '';
   const identifier = notification.detail.project?.identifier;
   const sequenceId = notification.detail.issue?.sequence_id;
-  const issueHref = notification.detail.issue?.url;
+  const issueHref = getIssueHref(notification.detail.workspace?.slug, identifier, sequenceId)
+    ?? notification.detail.issue?.url;
 
   if (!identifier || sequenceId === undefined || !issueHref) {
     return [textPart(message)];

@@ -10,6 +10,7 @@ import {
   renderIssueCreated,
   renderIssueField,
   renderIssueMoved,
+  renderIssueTransfer,
 } from './issue';
 import { renderIssueLabel } from './label';
 import {
@@ -19,8 +20,10 @@ import {
 } from './link';
 import {
   renderIssueAssigneeAdded,
+  renderIssueAssigneeChanged,
   renderIssueAssigneeRemoved,
   renderIssueWatcherAdded,
+  renderIssueWatcherChanged,
   renderIssueWatcherRemoved,
 } from './member';
 import {
@@ -39,6 +42,7 @@ import {
 import {
   renderIssueSprintAdded,
   renderIssueSprintRemoved,
+  renderIssueSprintUpdated,
 } from './sprint';
 
 export const renderIssueActivity = createActivityRenderer({
@@ -49,6 +53,7 @@ export const renderIssueActivity = createActivityRenderer({
   project: {
     move: renderIssueMoved,
   },
+  issue_transfer: renderIssueTransfer,
   issue: renderIssueField,
   name: renderIssueName,
   description: renderIssueDescription,
@@ -57,10 +62,12 @@ export const renderIssueActivity = createActivityRenderer({
   assignees: {
     added: renderIssueAssigneeAdded,
     removed: renderIssueAssigneeRemoved,
+    updated: renderIssueAssigneeChanged,
   },
   watchers: {
     added: renderIssueWatcherAdded,
     removed: renderIssueWatcherRemoved,
+    updated: renderIssueWatcherChanged,
   },
   parent: renderIssueParent,
   sub_issue: renderIssueSubIssue,
@@ -70,6 +77,7 @@ export const renderIssueActivity = createActivityRenderer({
   sprint: {
     added: renderIssueSprintAdded,
     removed: renderIssueSprintRemoved,
+    updated: renderIssueSprintUpdated,
   },
   target_date: {
     updated: renderIssueTargetDate,
@@ -77,9 +85,11 @@ export const renderIssueActivity = createActivityRenderer({
   start_date: renderIssueStartDate,
   completed_at: renderIssueCompletedAt,
   label: renderIssueLabel,
+  labels: renderIssueLabel,
   link: renderIssueLink,
   link_url: renderIssueLinkUrl,
   link_title: renderIssueLinkTitle,
   comment: renderIssueComment,
+  comment_comment_html: renderIssueComment,
   attachment: renderIssueAttachment,
 });

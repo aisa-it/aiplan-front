@@ -31,6 +31,9 @@
         hide-default-footer
         class="issue-table"
         @update:sort-by="handleSort"
+        @click:row="openOnNarrowScreen"
+        @dblclick:row="openOnWideScreen"
+        @contextmenu:row="openNavigationMenu"
       >
         <template #no-data>
           <div
@@ -41,10 +44,8 @@
           </div>
         </template>
         <template #item.sequence_id="{ item }">
-          <SequenceIdColumn
-            :identifier="item.project_detail?.identifier"
-            :sequence-id="item.sequence_id"
-          />
+          <SequenceIdColumn :identifier="item.project_detail?.identifier" :sequence-id="item.sequence_id"
+            :to="routeFor(item)" :open-in-new="openInNew" />
         </template>
         <template #item.name="{ item }">
           <NameColumn :issue="item" :hide-parent="hideParent" />
@@ -148,13 +149,15 @@
         @request="handlePaginationRequest"
       />
     </div>
+    <IssueNavigationMenu ref="navigationMenu" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, inject, ref } from 'vue';
+import { computed, inject, ref, useTemplateRef } from 'vue';
 import { ganttLayoutKey } from './gantt/model/gantt-rows';
 import { useI18n } from 'vue-i18n';
+import { useDisplay } from 'vuetify';
 import type { DtoIssueWithCount, DtoProjectPropertyTemplate } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 
 import PaginationDefault from '@/components/pagination/PaginationDefault.vue';
@@ -168,6 +171,7 @@ import {
 import { isResizableIssueColumn, type useIssueColumnResize } from '../composables/useIssueColumnResize';
 import { useSyncedHorizontalScroll } from '../composables/useSyncedHorizontalScroll';
 import { useIssueListControllerContext } from '../model/issue-list.context';
+import { useIssueNavigation } from '../composables/useIssueNavigation';
 import type { IssueColumnKey } from '../model/issue-list.types';
 import type { IssueGroup } from '../model/issue-groups';
 import '../styles/issue-table-columns.css';
@@ -185,6 +189,7 @@ import ChipCountColumn from './issue-table/ChipCountColumn.vue';
 import PropertyColumn from './issue-table/PropertyColumn.vue';
 import IssueColumnResizer from './issue-table/IssueColumnResizer.vue';
 import IssueTableSkeleton from './IssueTableSkeleton.vue';
+import IssueNavigationMenu from './IssueNavigationMenu.vue';
 
 const props = defineProps<{
   columnResize: ReturnType<typeof useIssueColumnResize>;
@@ -201,6 +206,21 @@ const emit = defineEmits<{
 
 const countColumns = ISSUE_COUNT_COLUMN_KEYS;
 const { t } = useI18n();
+const { width } = useDisplay();
+const { openIssue, routeFor, openInNew } = useIssueNavigation();
+const navigationMenu = useTemplateRef('navigationMenu');
+
+function openOnNarrowScreen(event: MouseEvent, { item }: { item: DtoIssueWithCount }) {
+  if (width.value <= 1200 && event.detail <= 1) openIssue(item, event);
+}
+
+function openOnWideScreen(event: MouseEvent, { item }: { item: DtoIssueWithCount }) {
+  if (width.value > 1200) openIssue(item, event);
+}
+
+function openNavigationMenu(event: MouseEvent, { item }: { item: DtoIssueWithCount }) {
+  void navigationMenu.value?.show(event, item);
+}
 
 const {
   items: listItems,

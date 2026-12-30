@@ -32,6 +32,7 @@ export default {
   ui: {
     title: 'Активность',
     comments: 'Комментарии',
+    statuses: 'Статусы',
     loadMore: 'Загрузить ещё',
     feedLoadFailed: 'Не удалось загрузить активность',
     titleWithDate: 'Активность {date} г.',

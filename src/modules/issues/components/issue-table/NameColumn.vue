@@ -10,7 +10,6 @@
       </span>
     </div>
 
-    <!-- TODO: открывать предпросмотр родителя после переноса панели задачи. -->
     <ParentIssueChip
       :issue="issue"
       :hide-parent="hideParent"

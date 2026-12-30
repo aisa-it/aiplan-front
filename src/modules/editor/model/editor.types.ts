@@ -37,6 +37,7 @@ export interface EditorTipTapProps {
   resolveIssueLink?: EditorIssueLinkResolver;
   resolveAttachmentLink?: EditorAttachmentLinkResolver;
   uploadDroppedAttachment?: EditorAttachmentUploader;
+  attachDroppedImages?: boolean;
   navigateToDocumentAnchor?: (target: EditorDocumentAnchorTarget) => void;
   scrollToComments?: () => void;
 }

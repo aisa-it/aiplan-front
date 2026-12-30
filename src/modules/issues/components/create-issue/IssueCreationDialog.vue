@@ -243,6 +243,7 @@
                   :project-id="scope.projectId"
                   :project-identifier="selectedProject?.identifier"
                   :only-authored-by="parentAuthorId"
+                  :initial-parent="prefilledParent"
                   :disabled="formLocked"
                 />
               </IssueCreationField>
@@ -282,7 +283,7 @@
             </div>
 
             <div class="mt-6">
-              <IssueCreationLinks v-model="form.links" :disabled="formLocked" />
+              <IssueLinks v-model="form.links" :disabled="formLocked" />
             </div>
             <IssueCreationAttachments
               v-model="form.attachments"
@@ -385,6 +386,7 @@ import type {
 } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import type { SubmitEventPromise } from 'vuetify';
 import type { VTextField } from 'vuetify/components';
+import { useRouter } from 'vue-router';
 
 import CalendarIcon from '@/components/icons/CalendarIcon.vue';
 import CheckStatusIcon from '@/components/icons/CheckStatusIcon.vue';
@@ -405,21 +407,28 @@ import { useCreateIssue } from '../../composables/useCreateIssue';
 import { useCreateIssueOptions } from '../../composables/useCreateIssueOptions';
 import { useCreateIssueProjects } from '../../composables/useCreateIssueProjects';
 import { issueCreatedEvent } from '../../model/issue-list.events';
+import { issueRoute } from '../../model/issue-route';
 import type { ProjectIssueListScope } from '../../model/issue-list.types';
+import type { IssueSelection } from '../../model/issue-selection';
 import CreateIssueParentSelect from './CreateIssueParentSelect.vue';
 import CreateIssueTagSelect from './CreateIssueTagSelect.vue';
 import IssueCreationAttachments from './IssueCreationAttachments.vue';
 import IssueCreationField from './IssueCreationField.vue';
-import IssueCreationLinks from './IssueCreationLinks.vue';
+import IssueLinks from '../IssueLinks.vue';
 
-const props = defineProps<{ workspaceSlug: string; initialProject?: string }>();
-const emit = defineEmits<{ close: [] }>();
+const props = defineProps<{
+  workspaceSlug: string;
+  initialProject?: string;
+  initialParent?: IssueSelection;
+}>();
+const emit = defineEmits<{ close: []; created: [] }>();
 
 const TargetDatePicker = defineAsyncComponent(
   () => import('../issue-table/TargetDatePicker.vue'),
 );
 
 const { t } = useI18n();
+const router = useRouter();
 const userStore = useUserStore();
 const { emit: announceIssueCreated } = useEventBus(issueCreatedEvent);
 const workspaceRole = userStore.workspaceRoleName;
@@ -456,6 +465,7 @@ const form = reactive({
   sprintIds: [] as string[],
 });
 const selectedTemplateId = ref<string | null>(null);
+const prefilledParent = shallowRef<IssueSelection>();
 
 const editor = shallowRef<Editor | null>(null);
 const nameField = ref<VTextField>();
@@ -553,12 +563,15 @@ const assigneeItems = computed(() => {
 
 watch(
   selectedProject,
-  () => {
+  (project, previousProject) => {
     form.statusId = null;
     form.assigneeIds = [...defaultAssigneeIds.value];
     form.watcherIds = [];
     form.labelIds = [];
-    form.parentId = null;
+    prefilledParent.value = !previousProject && project?.id === props.initialProject
+      ? props.initialParent
+      : undefined;
+    form.parentId = prefilledParent.value?.id ?? null;
     selectedTemplateId.value = null;
   },
   { flush: 'sync' },
@@ -566,6 +579,10 @@ watch(
 
 watch(statuses, () => {
   form.statusId = defaultStatusId.value;
+});
+
+watch(createdIssueId, (id) => {
+  if (id) emit('created');
 });
 
 const validateName = (value: string | null) =>
@@ -588,7 +605,7 @@ const hasEdits = computed(
     (editor.value ? !editor.value.isEmpty : !!form.descriptionHtml) ||
     form.priority !== null ||
     form.targetDate !== null ||
-    form.parentId !== null ||
+    form.parentId !== (prefilledParent.value?.id ?? null) ||
     form.statusId !== defaultStatusId.value ||
     form.draft ||
     form.watcherIds.length > 0 ||
@@ -646,9 +663,10 @@ const submit = async (validation: SubmitEventPromise) => {
     );
 
     if (result?.complete) {
-      toast.success(
-        t(form.draft ? 'issues.create.draftSaved' : 'issues.create.created'),
-      );
+      const { href } = router.resolve(issueRoute(project.workspaceSlug, project.projectId, result.issueId));
+      const text = t(form.draft ? 'issues.create.draftSaved'
+        : props.initialParent ? 'issues.create.subIssueCreated' : 'issues.create.created');
+      toast.success([{ text, href, target: '_blank' }]);
       closeAfterCreation();
     }
   } catch {

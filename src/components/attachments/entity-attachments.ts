@@ -5,6 +5,7 @@ export type AttachmentSource = {
   list: (signal: AbortSignal) => Promise<DtoAttachment[]>;
   remove: (attachmentId: string, signal: AbortSignal) => Promise<void>;
   shareLink: (file: SavedAttachment) => string;
+  downloadAll?: (signal: AbortSignal) => Promise<{ blob: Blob; fileName: string }>;
 };
 
 export type SavedAttachment = {
@@ -70,7 +71,7 @@ export function toSavedAttachments(rows: DtoAttachment[], unnamed: string): Save
 }
 
 const previewExtensions = {
-  image: ['png', 'jpeg', 'jpg', 'gif'],
+  image: ['png', 'jpeg', 'jpg', 'gif', 'webp', 'bmp'],
   video: ['mp4', 'mov', 'wmv', 'webm', 'mkv'],
   audio: ['mp3', 'wav', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'flac', 'aiff', 'aif', 'ape', 'weba', 'wma'],
   pdf: ['pdf'],

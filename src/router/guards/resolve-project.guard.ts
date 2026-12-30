@@ -5,7 +5,7 @@ import { getRouteLoadSignal } from './route-load';
 
 export const resolveProjectGuard: NavigationGuard = (to, from) => {
   if (
-    (to.name !== 'project' && to.name !== 'project-settings') ||
+    (to.name !== 'project' && to.name !== 'project-settings' && to.name !== 'issue') ||
     (from.name === to.name &&
       to.params.workspace === from.params.workspace &&
       to.params.project === from.params.project)

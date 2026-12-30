@@ -1,9 +1,13 @@
 <template>
-  <article class="issue-board-card flex min-w-0 flex-col gap-3 rounded-2xl border border-border p-3">
+  <article class="issue-board-card flex min-w-0 flex-col gap-3 rounded-2xl border border-border p-3"
+    @dblclick="width > 1200 && openIssue(issue, $event)"
+    @click="width <= 1200 && $event.detail <= 1 && openIssue(issue, $event)">
     <div class="flex items-start justify-between gap-2 text-xs">
       <SequenceIdColumn
         :identifier="issue.project_detail?.identifier"
         :sequence-id="issue.sequence_id"
+        :to="routeFor(issue)"
+        :open-in-new="openInNew"
       />
       <DateColumn :date="issue.created_at" />
     </div>
@@ -92,11 +96,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useDisplay } from 'vuetify';
 import type {
   DtoIssueWithCount,
   DtoProjectPropertyTemplate,
 } from '@aisa-it/aiplan-api-ts/src/data-contracts';
 import { useIssueListControllerContext } from '../../model/issue-list.context';
+import { useIssueNavigation } from '../../composables/useIssueNavigation';
 import type { IssueColumnKey } from '../../model/issue-list.types';
 import { ISSUE_COUNT_COLUMN_KEYS } from '../../constants/issue-table-columns';
 import AuthorColumn from '../issue-table/AuthorColumn.vue';
@@ -118,6 +124,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ 'manage-sprints': [] }>();
 const { t } = useI18n();
+const { width } = useDisplay();
+const { openIssue, routeFor, openInNew } = useIssueNavigation();
 const { columns, canEditField } = useIssueListControllerContext();
 const hasColumn = (column: IssueColumnKey) => columns.includes(column);
 const visibleProperties = computed(() =>
